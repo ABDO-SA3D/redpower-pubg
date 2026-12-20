@@ -1,0 +1,321 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOrderNumber(id) {
+      return id is string && id.size() >= 7 && id.size() <= 16 && id.matches('^RP-[0-9]{4,10}$');
+    }
+
+    function isValidCouponCode(code) {
+      return code is string && code.size() >= 2 && code.size() <= 20 && code.matches('^[A-Z0-9_-]{2,20}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        (request.auth.token.email is string && request.auth.token.email.lower() == 'saadabdo380@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'defaultPubgId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'defaultPubgId', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.defaultPubgId is string && data.defaultPubgId.size() <= 16 && data.defaultPubgId.matches('^[0-9]{0,16}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: RechargeOrder
+    function isValidOrderStatus(status) {
+      return status in ['pending_review', 'processing', 'completed', 'rejected'];
+    }
+
+    function isValidOrder(data, orderNumber) {
+      return data.keys().hasAll([
+          'orderNumber', 'ownerUid', 'customerName', 'gameId', 'gameTitleAr',
+          'playerId', 'playerName', 'packageId', 'itemsSummaryAr', 'totalUc',
+          'totalEgp', 'paymentMethod', 'walletProvider', 'senderAccount',
+          'transferRef', 'receiptName', 'receiptThumb', 'status', 'adminNote',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'ownerUid', 'customerName', 'customerPhone', 'gameId', 'gameTitleAr',
+          'playerId', 'playerName', 'packageId', 'itemsSummaryAr', 'totalUc',
+          'totalEgp', 'paymentMethod', 'walletProvider', 'senderAccount',
+          'transferRef', 'receiptName', 'receiptThumb', 'status', 'adminNote',
+          'createdAt', 'updatedAt'
+        ])
+        && data.orderNumber is string && data.orderNumber == orderNumber && isValidOrderNumber(data.orderNumber)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
+        && (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 24 && data.customerPhone.matches('^[0-9+ ]{0,24}$')))
+        && data.gameId is string && data.gameId in ['pubg-global', 'pubg-kr']
+        && data.gameTitleAr is string && data.gameTitleAr.size() >= 2 && data.gameTitleAr.size() <= 60
+        && data.playerId is string && data.playerId.size() >= 8 && data.playerId.size() <= 12 && data.playerId.matches('^[0-9]{8,12}$')
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 64
+        && data.packageId is string && data.packageId.size() >= 2 && data.packageId.size() <= 32 && isValidId(data.packageId)
+        && data.itemsSummaryAr is string && data.itemsSummaryAr.size() >= 2 && data.itemsSummaryAr.size() <= 140
+        && data.totalUc is number && data.totalUc >= 60 && data.totalUc <= 200000
+        && data.totalEgp is number && data.totalEgp >= 10 && data.totalEgp <= 500000
+        && data.paymentMethod is string && data.paymentMethod in ['instapay', 'ewallet']
+        && data.walletProvider is string && data.walletProvider.size() >= 2 && data.walletProvider.size() <= 40
+        && data.senderAccount is string && data.senderAccount.size() >= 4 && data.senderAccount.size() <= 80
+        && data.transferRef is string && data.transferRef.size() >= 3 && data.transferRef.size() <= 80
+        && data.receiptName is string && data.receiptName.size() >= 1 && data.receiptName.size() <= 140
+        && data.receiptThumb is string && data.receiptThumb.size() <= 220000
+        && data.status is string && isValidOrderStatus(data.status)
+        && data.adminNote is string && data.adminNote.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: OrderTrackingPublic (Zero PII)
+    function isValidOrderTracking(data, orderNumber) {
+      return data.keys().hasAll([
+          'orderNumber', 'ownerUid', 'gameTitleAr', 'playerName',
+          'itemsSummaryAr', 'totalUc', 'totalEgp', 'status', 'adminNote',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'ownerUid', 'gameTitleAr', 'playerName',
+          'itemsSummaryAr', 'totalUc', 'totalEgp', 'status', 'adminNote',
+          'createdAt', 'updatedAt'
+        ])
+        && data.orderNumber is string && data.orderNumber == orderNumber && isValidOrderNumber(data.orderNumber)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.gameTitleAr is string && data.gameTitleAr.size() >= 2 && data.gameTitleAr.size() <= 60
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 64
+        && data.itemsSummaryAr is string && data.itemsSummaryAr.size() >= 2 && data.itemsSummaryAr.size() <= 140
+        && data.totalUc is number && data.totalUc >= 60 && data.totalUc <= 200000
+        && data.totalEgp is number && data.totalEgp >= 10 && data.totalEgp <= 500000
+        && data.status is string && isValidOrderStatus(data.status)
+        && data.adminNote is string && data.adminNote.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CustomerReviewDoc
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'authorUid', 'nameAr', 'cityAr', 'packAr',
+          'deliveryMinutes', 'commentAr', 'rating', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid', 'nameAr', 'cityAr', 'packAr',
+          'deliveryMinutes', 'commentAr', 'rating', 'createdAt'
+        ])
+        && data.authorUid is string && isValidId(data.authorUid)
+        && data.nameAr is string && data.nameAr.size() >= 2 && data.nameAr.size() <= 60
+        && data.cityAr is string && data.cityAr.size() >= 2 && data.cityAr.size() <= 40
+        && data.packAr is string && data.packAr.size() >= 2 && data.packAr.size() <= 40
+        && data.deliveryMinutes is number && data.deliveryMinutes >= 1 && data.deliveryMinutes <= 60
+        && data.commentAr is string && data.commentAr.size() >= 8 && data.commentAr.size() <= 280
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: CouponOffer
+    function isValidCoupon(data, code) {
+      return data.keys().hasAll([
+          'code', 'titleAr', 'discountEgp', 'minOrderEgp', 'descriptionAr',
+          'active', 'unlockCondition', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'titleAr', 'discountEgp', 'minOrderEgp', 'descriptionAr',
+          'active', 'unlockCondition', 'unlockTargetValue', 'createdAt', 'updatedAt'
+        ])
+        && data.code is string && data.code == code && isValidCouponCode(data.code)
+        && data.titleAr is string && data.titleAr.size() >= 2 && data.titleAr.size() <= 80
+        && data.discountEgp is number && data.discountEgp >= 1 && data.discountEgp <= 5000
+        && data.minOrderEgp is number && data.minOrderEgp >= 0 && data.minOrderEgp <= 100000
+        && data.descriptionAr is string && data.descriptionAr.size() <= 200
+        && data.active is bool
+        && data.unlockCondition is string && data.unlockCondition in ['all', 'first_order', 'vip_1000', 'orders_count', 'spend_amount']
+        && (!('unlockTargetValue' in data) || (data.unlockTargetValue is number && data.unlockTargetValue >= 1 && data.unlockTargetValue <= 1000000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: StoreSettings (Singleton 'store')
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'whatsappNumber', 'instapayAccount', 'instapayRecipient',
+          'ewalletNumber', 'ewalletRecipient', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'whatsappNumber', 'instapayAccount', 'instapayRecipient',
+          'ewalletNumber', 'ewalletRecipient', 'updatedAt'
+        ])
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9]{0,20}$')
+        && data.instapayAccount is string && data.instapayAccount.size() >= 3 && data.instapayAccount.size() <= 80
+        && data.instapayRecipient is string && data.instapayRecipient.size() >= 2 && data.instapayRecipient.size() <= 80
+        && data.ewalletNumber is string && data.ewalletNumber.size() >= 8 && data.ewalletNumber.size() <= 24 && data.ewalletNumber.matches('^[0-9+ ]{8,24}$')
+        && data.ewalletRecipient is string && data.ewalletRecipient.size() >= 2 && data.ewalletRecipient.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    // Admin registry (client read-only for own record, write forbidden)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isVerifiedUser() && (request.auth.uid == adminId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Customer private profiles (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && request.auth.token.email is string
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && (isOwner(userId) || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'defaultPubgId', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Private recharge orders (contains payment proof & sender PII)
+    match /orders/{orderNumber} {
+      allow get: if isValidOrderNumber(orderNumber)
+        && isSignedIn()
+        && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidOrderNumber(orderNumber)
+        && isValidOrder(incoming(), orderNumber)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'pending_review'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/orderTracking/$(orderNumber));
+      allow update: if isVerifiedUser()
+        && isValidOrderNumber(orderNumber)
+        && isValidOrder(incoming(), orderNumber)
+        && isAdmin()
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().playerId == existing().playerId
+        && incoming().totalUc == existing().totalUc
+        && incoming().totalEgp == existing().totalEgp
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // PII-free public order tracking mirror (exact ID get only, list forbidden)
+    match /orderTracking/{orderNumber} {
+      allow get: if isValidOrderNumber(orderNumber);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidOrderNumber(orderNumber)
+        && isValidOrderTracking(incoming(), orderNumber)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'pending_review'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/orders/$(orderNumber));
+      allow update: if isVerifiedUser()
+        && isValidOrderNumber(orderNumber)
+        && isValidOrderTracking(incoming(), orderNumber)
+        && isAdmin()
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().totalUc == existing().totalUc
+        && incoming().totalEgp == existing().totalEgp
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Public customer reviews
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    // Public promo coupons (zero PII; admin-managed)
+    match /coupons/{code} {
+      allow get: if isValidCouponCode(code);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidCouponCode(code)
+        && isValidCoupon(incoming(), code)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidCouponCode(code)
+        && isValidCoupon(incoming(), code)
+        && incoming().code == existing().code
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidCouponCode(code);
+    }
+
+    // Store checkout & contact settings (singleton doc 'store'; admin-managed)
+    match /settings/{settingId} {
+      allow get: if settingId == 'store';
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && settingId == 'store'
+        && isValidStoreSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

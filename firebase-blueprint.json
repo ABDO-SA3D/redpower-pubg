@@ -1,0 +1,341 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer profile storing display name, verified email, and optional saved PUBG Mobile Player ID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Customer display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Verified customer email address (PII)."
+        },
+        "defaultPubgId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 16,
+          "pattern": "^[0-9]{0,16}$",
+          "description": "Optional saved numeric PUBG Mobile Player ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "email", "defaultPubgId", "createdAt", "updatedAt"]
+    },
+    "RechargeOrder": {
+      "title": "RechargeOrder",
+      "description": "Customer PUBG Mobile UC recharge order containing payment transfer proof and fulfillment status.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 16,
+          "pattern": "^RP-[0-9]{4,10}$",
+          "description": "Unique order tracking ID matching the document ID."
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the customer who placed the order."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Customer account display name."
+        },
+        "gameId": {
+          "type": "string",
+          "enum": ["pubg-global", "pubg-kr"],
+          "description": "Target game edition identifier."
+        },
+        "gameTitleAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Arabic game title."
+        },
+        "playerId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 12,
+          "pattern": "^[0-9]{8,12}$",
+          "description": "Verified numeric PUBG Mobile Player ID."
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Verified PUBG Mobile in-game player name."
+        },
+        "packageId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Primary selected UC package identifier."
+        },
+        "itemsSummaryAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Summary of selected UC packages."
+        },
+        "totalUc": {
+          "type": "number",
+          "description": "Total UC including bonus."
+        },
+        "totalEgp": {
+          "type": "number",
+          "description": "Total price in Egyptian Pounds."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["instapay", "ewallet"],
+          "description": "Selected payment rail."
+        },
+        "walletProvider": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Specific provider label such as InstaPay or Vodafone Cash."
+        },
+        "senderAccount": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80,
+          "description": "Phone number or InstaPay handle the customer transferred from (PII)."
+        },
+        "transferRef": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "description": "Transfer reference or transaction ID from payment receipt."
+        },
+        "receiptName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Uploaded receipt filename."
+        },
+        "receiptThumb": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 220000,
+          "description": "Compressed receipt preview data URL for admin verification."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_review", "processing", "completed", "rejected"],
+          "description": "Order fulfillment status."
+        },
+        "adminNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Optional note from admin to customer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was last updated."
+        }
+      },
+      "required": [
+        "orderNumber",
+        "ownerUid",
+        "customerName",
+        "gameId",
+        "gameTitleAr",
+        "playerId",
+        "playerName",
+        "packageId",
+        "itemsSummaryAr",
+        "totalUc",
+        "totalEgp",
+        "paymentMethod",
+        "walletProvider",
+        "senderAccount",
+        "transferRef",
+        "receiptName",
+        "receiptThumb",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderTrackingPublic": {
+      "title": "OrderTrackingPublic",
+      "description": "PII-free public lookup mirror allowing status check strictly by exact orderNumber document ID.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 16,
+          "pattern": "^RP-[0-9]{4,10}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameTitleAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "itemsSummaryAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "totalUc": {
+          "type": "number"
+        },
+        "totalEgp": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_review", "processing", "completed", "rejected"]
+        },
+        "adminNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderNumber",
+        "ownerUid",
+        "gameTitleAr",
+        "playerName",
+        "itemsSummaryAr",
+        "totalUc",
+        "totalEgp",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerReviewDoc": {
+      "title": "CustomerReviewDoc",
+      "description": "Verified customer review displayed on the Red Power storefront.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nameAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "cityAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "packAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "deliveryMinutes": {
+          "type": "number"
+        },
+        "commentAr": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 280
+        },
+        "rating": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorUid",
+        "nameAr",
+        "cityAr",
+        "packAr",
+        "deliveryMinutes",
+        "commentAr",
+        "rating",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profiles scoped strictly to owner or admin."
+    },
+    "/orders/{orderNumber}": {
+      "schema": { "$ref": "#/entities/RechargeOrder" },
+      "description": "Private customer recharge orders with payment proof scoped to owner and admin."
+    },
+    "/orderTracking/{orderNumber}": {
+      "schema": { "$ref": "#/entities/OrderTrackingPublic" },
+      "description": "PII-free public order status lookup by exact orderNumber (list forbidden)."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/CustomerReviewDoc" },
+      "description": "Public customer reviews with authenticated creation and admin moderation."
+    }
+  }
+}
