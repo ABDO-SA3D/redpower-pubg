@@ -1,12 +1,12 @@
 {
-  "projectId": "electric-dahlia-sskhn",
-  "appId": "1:193254580732:web:f6b2dd7a60e63d03a09279",
-  "apiKey": "AIzaSyAziG9qSbk8ej6kxNJvyiTcKDn3OLXDmLs",
-  "authDomain": "electric-dahlia-sskhn.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-5116e3c4-e7ba-4ebe-9f84-6b0fd7ede4b4",
-  "storageBucket": "electric-dahlia-sskhn.firebasestorage.app",
-  "messagingSenderId": "193254580732",
-  "measurementId": "",
-  "oAuthClientId": "193254580732-g4lf56fhistdjbrq5hl2q8un6e3slqog.apps.googleusercontent.com",
+  "projectId": "red-power-pubg",
+  "appId": "1:287900822436:web:eb4ff73e58dbbb2f672f31",
+  "apiKey": "AIzaSyAvXWhElp7t2x4xG-3Z97KspazrIyz0Sgw",
+  "authDomain": "red-power-pubg.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "red-power-pubg.firebasestorage.app",
+  "messagingSenderId": "287900822436",
+  "measurementId": "G-J62MWPJ4QB",
+  "oAuthClientId": "",
   "recaptchaSiteKey": ""
 }
