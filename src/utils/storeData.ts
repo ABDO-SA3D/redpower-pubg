@@ -209,40 +209,47 @@ export const ORDER_NUMBER_PATTERN = /^RP-[0-9]{4,10}$/;
 export const PUBG_ID_PATTERN = /^[0-9]{8,12}$/;
 
 // High-craft visual assets (Frosty mode key art + user-supplied official PUBG Mobile logos & UC PNGs)
+const assetBasePath = import.meta.env?.BASE_URL ?? '/';
+const assetPath = (path: string) => `${assetBasePath}${path}`;
+
 export const PUBG_HERO_ERANGEL_ASSET =
-  '/src/assets/images/pubg_hero_erangel_keyart_1797646536851.jpg';
+  assetPath('src/assets/images/pubg_hero_erangel_keyart_1797646536851.jpg');
 export const PUBG_FROST_MODE_ASSET =
-  '/src/assets/images/pubg_frost_mode_keyart_1797650972192.jpg';
-export const PUBG_GLOBAL_HELMET_ASSET = '/src/assets/images/pubg_global_lvl3_cutout.png';
-export const PUBG_GLOBAL_CLASSIC_ASSET = '/src/assets/images/pubg_global_classic_cutout.png';
-export const PUBG_KR_MYTHIC_ASSET = '/src/assets/images/pubg_kr_mythic_cutout.png';
-export const PUBG_C130_PLANE_ASSET = '/src/assets/images/pubg_c130_plane_cutout.png';
-export const PUBG_OFFICIAL_ICE_JUMP_ASSET = '/src/assets/images/pubg_official_ice_jump.jpg';
-export const PUBG_OFFICIAL_AKM_CHARGE_ASSET = '/src/assets/images/pubg_official_akm_charge.jpg';
-export const PUBG_OFFICIAL_XSUIT_VOID_ASSET = '/src/assets/images/pubg_official_xsuit_void.jpg';
-export const PUBG_OFFICIAL_PHARAOH_ASSET = '/src/assets/images/pubg_official_pharaoh_xsuit.jpg';
-export const PUBG_OFFICIAL_SUBZERO_ASSET = '/src/assets/images/pubg_official_erangel_subzero.jpg';
-export const PUBG_OFFICIAL_SQUAD_ASSET = '/src/assets/images/pubg_official_squad_battle.jpg';
-export const PUBG_OFFICIAL_PLANE_SQUAD_ASSET = '/src/assets/images/pubg_official_plane_squad.jpg';
-export const PUBG_OFFICIAL_BATTLEGROUNDS_ASSET = '/src/assets/images/pubg_official_battlegrounds.jpg';
-export const PUBG_GAME_ICON_ASSET = '/src/assets/images/pubg_mobile_app_icon.png';
-export const PUBG_ID_BADGE_ASSET = '/src/assets/images/pubg_id_badge_cutout.png';
-export const KR_ROYALE_PASS_ASSET = '/src/assets/images/kr_royale_pass_cutout.png';
-export const KR_DONKATSU_BUNDLE_ASSET = '/src/assets/images/kr_donkatsu_bundle_cutout.png';
-export const KR_UC_CRATE_ASSET = '/src/assets/images/kr_uc_crate_cutout.png';
-export const KR_MYTHIC_CHEST_ASSET = '/src/assets/images/kr_mythic_chest_cutout.png';
+  assetPath('src/assets/images/pubg_frost_mode_keyart_1797650972192.jpg');
+export const PUBG_GLOBAL_HELMET_ASSET = assetPath('src/assets/images/pubg_global_lvl3_cutout.png');
+export const PUBG_GLOBAL_CLASSIC_ASSET = assetPath('src/assets/images/pubg_global_classic_cutout.png');
+export const PUBG_KR_MYTHIC_ASSET = assetPath('src/assets/images/pubg_kr_mythic_cutout.png');
+export const PUBG_C130_PLANE_ASSET = assetPath('src/assets/images/pubg_c130_plane_cutout.png');
+export const PUBG_OFFICIAL_ICE_JUMP_ASSET = assetPath('src/assets/images/pubg_official_ice_jump.jpg');
+export const PUBG_OFFICIAL_AKM_CHARGE_ASSET = assetPath('src/assets/images/pubg_official_akm_charge.jpg');
+export const PUBG_OFFICIAL_XSUIT_VOID_ASSET = assetPath('src/assets/images/pubg_official_xsuit_void.jpg');
+export const PUBG_OFFICIAL_PHARAOH_ASSET = assetPath('src/assets/images/pubg_official_pharaoh_xsuit.jpg');
+export const PUBG_OFFICIAL_SUBZERO_ASSET = assetPath('src/assets/images/pubg_official_erangel_subzero.jpg');
+export const PUBG_OFFICIAL_SQUAD_ASSET = assetPath('src/assets/images/pubg_official_squad_battle.jpg');
+export const PUBG_OFFICIAL_PLANE_SQUAD_ASSET = assetPath('src/assets/images/pubg_official_plane_squad.jpg');
+export const PUBG_OFFICIAL_BATTLEGROUNDS_ASSET = assetPath(
+  'src/assets/images/pubg_official_battlegrounds.jpg',
+);
+export const PUBG_GAME_ICON_ASSET = assetPath('src/assets/images/pubg_mobile_app_icon.png');
+export const PUBG_ID_BADGE_ASSET = assetPath('src/assets/images/pubg_id_badge_cutout.png');
+export const KR_ROYALE_PASS_ASSET = assetPath('src/assets/images/kr_royale_pass_cutout.png');
+export const KR_DONKATSU_BUNDLE_ASSET = assetPath(
+  'src/assets/images/kr_donkatsu_bundle_cutout.png',
+);
+export const KR_UC_CRATE_ASSET = assetPath('src/assets/images/kr_uc_crate_cutout.png');
+export const KR_MYTHIC_CHEST_ASSET = assetPath('src/assets/images/kr_mythic_chest_cutout.png');
 
-export const RED_POWER_LOGO_ASSET = '/assets/aistudio/Red_0b174b5f.png';
-export const RED_POWER_LIGHT_LOGO_ASSET = '/assets/aistudio/Red_light_header.png';
-export const PUBG_LOGO_WHITE_ASSET = '/assets/aistudio/PUBG_175bf2ea.png';
-export const PUBG_LOGO_DARK_ASSET = '/assets/aistudio/PUBG1_36addb71.png';
+export const RED_POWER_LOGO_ASSET = assetPath('assets/aistudio/Red_0b174b5f.png');
+export const RED_POWER_LIGHT_LOGO_ASSET = assetPath('assets/aistudio/Red_light_header.png');
+export const PUBG_LOGO_WHITE_ASSET = assetPath('assets/aistudio/PUBG_175bf2ea.png');
+export const PUBG_LOGO_DARK_ASSET = assetPath('assets/aistudio/PUBG1_36addb71.png');
 
-export const UC_60_ASSET = '/assets/aistudio/60uc_f96e0858.png';
-export const UC_300_ASSET = '/assets/aistudio/300uc_c1f9d601.png';
-export const UC_600_ASSET = '/assets/aistudio/600uc_4c22f4a2.png';
-export const UC_1800_ASSET = '/assets/aistudio/1800uc_15b14bc0.png';
-export const UC_3850_ASSET = '/assets/aistudio/3850uc_061f664b.png';
-export const UC_8100_ASSET = '/assets/aistudio/8100uc_5e1ed74d.png';
+export const UC_60_ASSET = assetPath('assets/aistudio/60uc_f96e0858.png');
+export const UC_300_ASSET = assetPath('assets/aistudio/300uc_c1f9d601.png');
+export const UC_600_ASSET = assetPath('assets/aistudio/600uc_4c22f4a2.png');
+export const UC_1800_ASSET = assetPath('assets/aistudio/1800uc_15b14bc0.png');
+export const UC_3850_ASSET = assetPath('assets/aistudio/3850uc_061f664b.png');
+export const UC_8100_ASSET = assetPath('assets/aistudio/8100uc_5e1ed74d.png');
 
 export const GAME_ITEMS: readonly GameItem[] = [
   {
@@ -798,7 +805,14 @@ function isSafeImageSrc(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > 550000) return false;
-  if (trimmed.startsWith('/src/assets/') || trimmed.startsWith('/assets/')) return true;
+  if (
+    trimmed.startsWith(`${assetBasePath}src/assets/`) ||
+    trimmed.startsWith(`${assetBasePath}assets/`) ||
+    trimmed.startsWith('/src/assets/') ||
+    trimmed.startsWith('/assets/')
+  ) {
+    return true;
+  }
   if (/^https:\/\/[^\s"'<>]+$/i.test(trimmed)) return true;
   if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) return true;
   return false;

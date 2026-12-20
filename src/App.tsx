@@ -127,11 +127,18 @@ function getInitialCouponCode(): string {
   return new URLSearchParams(window.location.search).get('coupon')?.trim().toUpperCase() ?? '';
 }
 
+function appRelativePathname(pathname: string): string {
+  const normalizedPath = pathname.replace(/\/+$/, '').toLowerCase();
+  const basePath = (import.meta.env?.BASE_URL ?? '/').replace(/\/+$/, '').toLowerCase();
+  return basePath && normalizedPath.startsWith(`${basePath}/`)
+    ? normalizedPath.slice(basePath.length)
+    : normalizedPath;
+}
+
 function isHiddenAdminLocation(): boolean {
   if (typeof window === 'undefined') return false;
-  const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase();
   const hash = window.location.hash.toLowerCase();
-  return pathname === '/rp-admin' || hash === '#rp-admin';
+  return appRelativePathname(window.location.pathname) === '/rp-admin' || hash === '#rp-admin';
 }
 
 export default function App() {
@@ -625,8 +632,8 @@ export default function App() {
   const handleOpenHome = () => {
     const url = new URL(window.location.href);
     let urlChanged = false;
-    if (url.pathname.replace(/\/+$/, '').toLowerCase() === '/rp-admin') {
-      url.pathname = '/';
+    if (appRelativePathname(url.pathname) === '/rp-admin') {
+      url.pathname = import.meta.env?.BASE_URL ?? '/';
       urlChanged = true;
     }
     if (url.hash.startsWith('#policy-') || url.hash.toLowerCase() === '#rp-admin') {
