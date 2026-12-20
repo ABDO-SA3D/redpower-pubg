@@ -1,0 +1,883 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { X } from 'lucide-react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { AccountOrdersView } from './components/AccountOrdersView';
+import { AnnouncementBar } from './components/AnnouncementBar';
+import { AdminDashboardView } from './components/AdminDashboardView';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { FaqPoliciesSection } from './components/FaqPoliciesSection';
+import { HeroSection } from './components/HeroSection';
+import { HowItWorksSection } from './components/HowItWorksSection';
+import { IntroSlashCurtain } from './components/IntroSlashCurtain';
+import { OrderTrackingView } from './components/OrderTrackingView';
+import { PaymentLogosStrip } from './components/PaymentLogosStrip';
+import { PolicyPageView } from './components/PolicyPageView';
+import { ReviewsSection } from './components/ReviewsSection';
+import { SiteHeader } from './components/SiteHeader';
+import { StoreFooter } from './components/StoreFooter';
+import { TopUpFlowPage } from './components/TopUpFlowPage';
+import {
+  auth,
+  consumeGoogleRedirectResult,
+  firebaseUserToAppUser,
+  formatFirebaseAuthErrorAr,
+  isAdminUser,
+  signInWithGooglePopup,
+  signOutAccount,
+} from './lib/firebase';
+import type { AppUser } from './lib/auth';
+import {
+  deleteServerCoupon,
+  deleteServerReview,
+  fetchLocalSession,
+  fetchServerCoupons,
+  fetchServerOrders,
+  fetchServerReviews,
+  fetchServerStoreSettings,
+  loginAdminWithPassword,
+  logoutLocalSession,
+  saveServerCoupon,
+  saveServerStoreSettings,
+  syncFirebaseSession,
+  updateServerOrderStatus,
+} from './services/localApi';
+import {
+  deleteCouponInFirestore,
+  deleteReviewInFirestore,
+  saveStoreSettingsInFirestore,
+  subscribeAllAdminOrders,
+  subscribeCloudCoupons,
+  subscribeCloudReviews,
+  subscribeCustomerOrders,
+  subscribeStoreSettings,
+  syncUserProfile,
+  updateOrderStatusInFirestore,
+  upsertCouponInFirestore,
+} from './services/orderService';
+import { applyViewSeo } from './utils/seo';
+import { playConfirmChime } from './utils/soundEffects';
+import { useTheme } from './utils/theme';
+import {
+  DEFAULT_STORE_SETTINGS,
+  getOrderStatusMeta,
+  loadSavedPreferences,
+  loadSiteContentConfig,
+  loadStoredCoupons,
+  loadStoredOrders,
+  mergeCloudAndLocalOrders,
+  saveSiteContentConfig,
+  saveStoredCoupons,
+  saveStoredOrders,
+  saveUserPreferences,
+  type CouponOffer,
+  type CustomerReview,
+  type OrderStatus,
+  type PolicyKey,
+  type SavedUserPreferences,
+  type SiteContentConfig,
+  type StoreNotification,
+  type StoreOrder,
+  type StoreSettings,
+} from './utils/storeData';
+
+const READ_NOTIFS_STORAGE_KEY = 'red_power_read_notifs_v1';
+
+function loadReadNotificationIds(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.localStorage.getItem(READ_NOTIFS_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveReadNotificationIds(ids: Set<string>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(READ_NOTIFS_STORAGE_KEY, JSON.stringify(Array.from(ids).slice(-100)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+type AppView = 'home' | 'topup' | 'track' | 'account' | 'admin' | 'policy';
+
+const VALID_POLICY_KEYS: readonly PolicyKey[] = ['refund', 'terms', 'privacy', 'faq'];
+
+function shouldShowIntroOnBoot(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('autostart') === '1') return false;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+  return true;
+}
+
+function getInitialTrackCode(): string {
+  if (typeof window === 'undefined') return '';
+  return new URLSearchParams(window.location.search).get('track')?.trim().toUpperCase() ?? '';
+}
+
+/** Promo posters / QR codes link to `/?coupon=RP25` — hydrate that code straight into checkout. */
+function getInitialCouponCode(): string {
+  if (typeof window === 'undefined') return '';
+  return new URLSearchParams(window.location.search).get('coupon')?.trim().toUpperCase() ?? '';
+}
+
+function isHiddenAdminLocation(): boolean {
+  if (typeof window === 'undefined') return false;
+  const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  return pathname === '/rp-admin' || hash === '#rp-admin';
+}
+
+export default function App() {
+  const { isDark, toggleTheme } = useTheme();
+  const initialTrack = useMemo(() => getInitialTrackCode(), []);
+  const initialCoupon = useMemo(() => getInitialCouponCode(), []);
+  const initialHiddenAdmin = useMemo(() => isHiddenAdminLocation(), []);
+  const [showIntro, setShowIntro] = useState<boolean>(
+    () => !initialTrack && !initialCoupon && !initialHiddenAdmin && shouldShowIntroOnBoot(),
+  );
+  const [activeView, setActiveView] = useState<AppView>(() =>
+    initialHiddenAdmin ? 'admin' : initialTrack ? 'track' : initialCoupon ? 'topup' : 'home',
+  );
+  const [activePolicyKey, setActivePolicyKey] = useState<PolicyKey>('refund');
+  const [accountInitialCode, setAccountInitialCode] = useState<string>(initialTrack);
+  const [trackInitialCode, setTrackInitialCode] = useState<string>(initialTrack);
+  const [pendingCouponCode, setPendingCouponCode] = useState<string>(initialCoupon);
+  const [savedPrefs, setSavedPrefs] = useState<SavedUserPreferences>(loadSavedPreferences);
+  const [coupons, setCoupons] = useState<CouponOffer[]>(loadStoredCoupons);
+  const [cloudReviews, setCloudReviews] = useState<CustomerReview[]>([]);
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+  const [siteContent, setSiteContent] = useState<SiteContentConfig>(loadSiteContentConfig);
+  const [studioDarkOverride, setStudioDarkOverride] = useState<boolean | null>(null);
+  const [readNotifIds, setReadNotifIds] = useState<Set<string>>(loadReadNotificationIds);
+  const seenPendingRef = useRef<Set<string> | null>(null);
+
+  // Live Same-Origin Web Studio iframe preview sync (`/?autostart=1&studioPreview=1`)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const isStudioPreview = new URLSearchParams(window.location.search).get('studioPreview') === '1';
+    if (!isStudioPreview) return;
+
+    const handleStudioMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const msg = event.data as {
+        type?: string;
+        siteContent?: SiteContentConfig;
+        previewDark?: boolean;
+      } | null;
+      if (!msg || msg.type !== 'RP_STUDIO_SYNC') return;
+      if (msg.siteContent) {
+        setSiteContent(msg.siteContent);
+      }
+      if (typeof msg.previewDark === 'boolean') {
+        setStudioDarkOverride(msg.previewDark);
+        document.documentElement.classList.toggle('dark', msg.previewDark);
+      }
+    };
+
+    window.addEventListener('message', handleStudioMessage);
+    window.parent?.postMessage({ type: 'RP_STUDIO_READY' }, window.location.origin);
+    return () => window.removeEventListener('message', handleStudioMessage);
+  }, []);
+
+  const effectiveIsDark = studioDarkOverride ?? isDark;
+
+  // Combined Firebase Auth + Local Server Session state
+  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [localUser, setLocalUser] = useState<AppUser | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [cloudSyncNotice, setCloudSyncNotice] = useState<string | null>(null);
+
+  const authUser = useMemo<AppUser | null>(() => {
+    if (localUser?.role === 'admin') return localUser;
+    if (firebaseUser) return firebaseUserToAppUser(firebaseUser);
+    return localUser;
+  }, [firebaseUser, localUser]);
+
+  const isFirebaseAdmin = useMemo(() => isAdminUser(firebaseUser), [firebaseUser]);
+  const isAdmin = useMemo(
+    () => localUser?.role === 'admin' || isFirebaseAdmin,
+    [localUser, isFirebaseAdmin],
+  );
+
+  useEffect(() => {
+    if (!authError && !cloudSyncNotice) return;
+    const timer = window.setTimeout(() => {
+      setAuthError(null);
+      setCloudSyncNotice(null);
+    }, 6500);
+    return () => window.clearTimeout(timer);
+  }, [authError, cloudSyncNotice]);
+
+  // Orders: local persisted + server persisted + real-time Firestore cloud sync
+  const [localOrders, setLocalOrders] = useState<StoreOrder[]>(loadStoredOrders);
+  const [serverOrders, setServerOrders] = useState<StoreOrder[]>([]);
+  const [cloudOrders, setCloudOrders] = useState<StoreOrder[]>([]);
+
+  // Sync browser hash & path navigation for hidden admin (/rp-admin or #rp-admin) and policy routes
+  useEffect(() => {
+    const syncFromLocation = () => {
+      if (isHiddenAdminLocation()) {
+        setShowIntro(false);
+        setActiveView('admin');
+        return;
+      }
+      const hash = window.location.hash;
+      if (hash.startsWith('#policy-')) {
+        const key = hash.replace('#policy-', '') as PolicyKey;
+        if (VALID_POLICY_KEYS.includes(key)) {
+          setActivePolicyKey(key);
+          setActiveView('policy');
+          return;
+        }
+      }
+      if (activeView === 'policy' && !hash.startsWith('#policy-')) {
+        setActiveView('home');
+      }
+    };
+    window.addEventListener('hashchange', syncFromLocation);
+    window.addEventListener('popstate', syncFromLocation);
+    return () => {
+      window.removeEventListener('hashchange', syncFromLocation);
+      window.removeEventListener('popstate', syncFromLocation);
+    };
+  }, [activeView]);
+
+  // Hydrate local server session + store settings + coupons + reviews on boot
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const [session, serverSettings, srvCoupons, srvReviews] = await Promise.all([
+        fetchLocalSession(),
+        fetchServerStoreSettings(),
+        fetchServerCoupons(),
+        fetchServerReviews(),
+      ]);
+      if (!active) return;
+      setLocalUser(session.user);
+      if (serverSettings) {
+        setStoreSettings(serverSettings);
+      }
+      if (srvCoupons.length > 0) {
+        setCoupons(srvCoupons);
+        saveStoredCoupons(srvCoupons);
+      }
+      if (srvReviews.length > 0) {
+        setCloudReviews(srvReviews);
+      }
+    })();
+    void consumeGoogleRedirectResult();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Keep page title, meta description, canonical URL, and robots tags synced per active view
+  useEffect(() => {
+    applyViewSeo(activeView, activePolicyKey);
+  }, [activeView, activePolicyKey]);
+
+  // Refresh server orders whenever signed-in user or admin state changes
+  useEffect(() => {
+    if (!authUser) {
+      setServerOrders([]);
+      return;
+    }
+    let active = true;
+    void fetchServerOrders().then((orders) => {
+      if (active) setServerOrders(orders);
+    });
+    return () => {
+      active = false;
+    };
+  }, [authUser?.uid, isAdmin]);
+
+  // Subscribe to Firebase Auth state & seamlessly sync verified Google session with Express API
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+      setAuthReady(true);
+      setAuthError(null);
+      if (user && user.emailVerified) {
+        void syncUserProfile(user);
+        void user
+          .getIdToken()
+          .then((token) => syncFirebaseSession(token))
+          .then((synced) => {
+            if (synced.user) {
+              setLocalUser(synced.user);
+            }
+          })
+          .catch(() => {});
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  // Subscribe to public Firestore coupons, reviews & store settings
+  useEffect(() => {
+    const unsubCoupons = subscribeCloudCoupons((cloudCoupons) => {
+      if (cloudCoupons.length > 0) {
+        setCoupons(cloudCoupons);
+        saveStoredCoupons(cloudCoupons);
+      }
+    });
+    const unsubReviews = subscribeCloudReviews((reviews) => {
+      setCloudReviews(reviews);
+    });
+    const unsubSettings = subscribeStoreSettings((settings) => {
+      setStoreSettings(settings);
+    });
+    return () => {
+      unsubCoupons();
+      unsubReviews();
+      unsubSettings();
+    };
+  }, []);
+
+  // Subscribe to Firestore orders strictly when Firebase Auth is ready & user is signed in
+  const firebaseUid = firebaseUser?.uid ?? null;
+  useEffect(() => {
+    if (!authReady || !firebaseUid) {
+      setCloudOrders([]);
+      setCloudSyncNotice(null);
+      seenPendingRef.current = null;
+      return;
+    }
+
+    setCloudSyncNotice(null);
+    seenPendingRef.current = null;
+    const handleSyncOrders = (orders: StoreOrder[]) => {
+      setCloudSyncNotice(null);
+      if (isFirebaseAdmin) {
+        const pendingIds = new Set(
+          orders.filter((o) => o.status === 'pending_review').map((o) => o.orderNumber),
+        );
+        if (seenPendingRef.current !== null) {
+          for (const id of pendingIds) {
+            if (!seenPendingRef.current.has(id)) {
+              playConfirmChime();
+              break;
+            }
+          }
+        }
+        seenPendingRef.current = pendingIds;
+      }
+      setCloudOrders(orders);
+    };
+    const handleSyncError = (messageAr: string) => {
+      setCloudSyncNotice(messageAr);
+    };
+
+    const unsubscribe = isFirebaseAdmin
+      ? subscribeAllAdminOrders(handleSyncOrders, handleSyncError)
+      : subscribeCustomerOrders(firebaseUid, handleSyncOrders, handleSyncError);
+
+    return unsubscribe;
+  }, [authReady, firebaseUid, isFirebaseAdmin]);
+
+  // Persist local orders
+  useEffect(() => {
+    saveStoredOrders(localOrders);
+  }, [localOrders]);
+
+  const allOrders = useMemo(
+    () => mergeCloudAndLocalOrders([...cloudOrders, ...serverOrders], localOrders),
+    [cloudOrders, serverOrders, localOrders],
+  );
+
+  const activeOrdersCount = useMemo(
+    () => allOrders.filter((o) => o.status === 'pending_review' || o.status === 'processing').length,
+    [allOrders],
+  );
+
+  // Real notifications derived strictly from actual orders (empty when none exist)
+  const realNotifications = useMemo<StoreNotification[]>(() => {
+    return allOrders.slice(0, 8).map((order) => {
+      const meta = getOrderStatusMeta(order.status);
+      const timeLabel = (() => {
+        try {
+          return new Date(order.updatedAtIso || order.createdAtIso).toLocaleDateString('ar-EG', {
+            month: 'short',
+            day: 'numeric',
+          });
+        } catch {
+          return '';
+        }
+      })();
+      return {
+        id: `${order.orderNumber}:${order.status}`,
+        titleAr: `طلب ${order.orderNumber} — ${meta.labelAr}`,
+        bodyAr: order.adminNote?.trim() || `${order.itemsSummaryAr} · ${order.playerName}`,
+        timeAr: timeLabel,
+      };
+    });
+  }, [allOrders]);
+
+  const unreadNotifications = useMemo(
+    () => realNotifications.filter((n) => !readNotifIds.has(n.id)).length,
+    [realNotifications, readNotifIds],
+  );
+
+  const handleMarkNotificationsRead = useCallback(() => {
+    setReadNotifIds((prev) => {
+      const next = new Set(prev);
+      for (const n of realNotifications) next.add(n.id);
+      saveReadNotificationIds(next);
+      return next;
+    });
+  }, [realNotifications]);
+
+  const handleIntroComplete = useCallback(() => {
+    setShowIntro(false);
+  }, []);
+
+  const handleSavePrefs = useCallback((next: SavedUserPreferences) => {
+    setSavedPrefs(next);
+    saveUserPreferences(next);
+  }, []);
+
+  const handleUpdateCoupons = useCallback((next: CouponOffer[]) => {
+    setCoupons(next);
+    saveStoredCoupons(next);
+  }, []);
+
+  const handleSaveCoupon = useCallback(
+    async (coupon: CouponOffer, isNew: boolean) => {
+      if (isFirebaseAdmin) {
+        try {
+          await upsertCouponInFirestore(coupon, isNew);
+        } catch (err) {
+          console.warn('Firestore coupon sync skipped:', err);
+        }
+      }
+      if (localUser?.role === 'admin') {
+        await saveServerCoupon(coupon);
+      }
+      setCoupons((prev) => {
+        const exists = prev.some((c) => c.code.toUpperCase() === coupon.code.toUpperCase());
+        const next = exists
+          ? prev.map((c) => (c.code.toUpperCase() === coupon.code.toUpperCase() ? coupon : c))
+          : [coupon, ...prev];
+        saveStoredCoupons(next);
+        return next;
+      });
+    },
+    [isFirebaseAdmin, localUser],
+  );
+
+  const handleDeleteCoupon = useCallback(
+    async (code: string) => {
+      if (isFirebaseAdmin) {
+        try {
+          await deleteCouponInFirestore(code);
+        } catch (err) {
+          console.warn('Firestore coupon delete skipped:', err);
+        }
+      }
+      if (localUser?.role === 'admin') {
+        await deleteServerCoupon(code);
+      }
+      setCoupons((prev) => {
+        const next = prev.filter((c) => c.code.toUpperCase() !== code.toUpperCase());
+        saveStoredCoupons(next);
+        return next;
+      });
+    },
+    [isFirebaseAdmin, localUser],
+  );
+
+  const handleDeleteReview = useCallback(
+    async (reviewId: string) => {
+      if (isFirebaseAdmin) {
+        try {
+          await deleteReviewInFirestore(reviewId);
+        } catch (err) {
+          console.warn('Firestore review delete skipped:', err);
+        }
+      }
+      if (localUser?.role === 'admin') {
+        await deleteServerReview(reviewId);
+      }
+      setCloudReviews((prev) => prev.filter((r) => r.id !== reviewId));
+    },
+    [isFirebaseAdmin, localUser],
+  );
+
+  const handleSaveSettings = useCallback(
+    async (next: StoreSettings) => {
+      if (isFirebaseAdmin) {
+        try {
+          await saveStoreSettingsInFirestore(next);
+        } catch (err) {
+          console.warn('Firestore settings sync skipped:', err);
+        }
+      }
+      if (localUser?.role === 'admin') {
+        const saved = await saveServerStoreSettings(next);
+        setStoreSettings(saved);
+        return;
+      }
+      setStoreSettings(next);
+    },
+    [isFirebaseAdmin, localUser],
+  );
+
+  const handleSaveSiteContent = useCallback((next: SiteContentConfig) => {
+    setSiteContent(next);
+    saveSiteContentConfig(next);
+  }, []);
+
+  const handleSignInGoogle = useCallback(async () => {
+    setAuthError(null);
+    try {
+      await signInWithGooglePopup();
+    } catch (error) {
+      const msg = formatFirebaseAuthErrorAr(error);
+      if (!msg) return;
+      console.error('Google sign-in failed:', error);
+      setAuthError(msg);
+    }
+  }, []);
+
+  const handleAdminPasswordLogin = useCallback(async (username: string, password: string) => {
+    setAuthError(null);
+    const result = await loginAdminWithPassword({ username, password });
+    setLocalUser(result.user);
+    const orders = await fetchServerOrders();
+    setServerOrders(orders);
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    setAuthError(null);
+    try {
+      await logoutLocalSession();
+      setLocalUser(null);
+      setServerOrders([]);
+    } catch (error) {
+      console.error('Local sign-out failed:', error);
+    }
+    try {
+      if (firebaseUser) {
+        await signOutAccount();
+      }
+    } catch (error) {
+      console.error('Firebase sign-out failed:', error);
+    }
+  }, [firebaseUser]);
+
+  const handleOrderCreated = useCallback((newOrder: StoreOrder) => {
+    setLocalOrders((prev) => [newOrder, ...prev.filter((o) => o.orderNumber !== newOrder.orderNumber)]);
+    setServerOrders((prev) => [newOrder, ...prev.filter((o) => o.orderNumber !== newOrder.orderNumber)]);
+    setPendingCouponCode('');
+    if (newOrder.customerPhone) {
+      setSavedPrefs((prev) => {
+        const next = { ...prev, savedPhone: newOrder.customerPhone };
+        saveUserPreferences(next);
+        return next;
+      });
+    }
+  }, []);
+
+  const handleUpdateOrderStatus = useCallback(
+    async (orderNumber: string, status: OrderStatus, adminNote: string) => {
+      const target = allOrders.find((o) => o.orderNumber === orderNumber);
+      if (target?.source === 'cloud' && isFirebaseAdmin) {
+        try {
+          await updateOrderStatusInFirestore(orderNumber, status, adminNote);
+        } catch (err) {
+          console.warn('Firestore order update skipped:', err);
+        }
+      }
+      if (localUser?.role === 'admin') {
+        try {
+          await updateServerOrderStatus(orderNumber, status, adminNote);
+        } catch (err) {
+          console.warn('Server order update skipped:', err);
+        }
+      }
+      const nowIso = new Date().toISOString();
+      setServerOrders((prev) =>
+        prev.map((order) =>
+          order.orderNumber === orderNumber
+            ? { ...order, status, adminNote, updatedAtIso: nowIso }
+            : order,
+        ),
+      );
+      setLocalOrders((prev) =>
+        prev.map((order) =>
+          order.orderNumber === orderNumber
+            ? { ...order, status, adminNote, updatedAtIso: nowIso }
+            : order,
+        ),
+      );
+    },
+    [allOrders, isFirebaseAdmin, localUser],
+  );
+
+  const handleOpenHome = () => {
+    const url = new URL(window.location.href);
+    let urlChanged = false;
+    if (url.pathname.replace(/\/+$/, '').toLowerCase() === '/rp-admin') {
+      url.pathname = '/';
+      urlChanged = true;
+    }
+    if (url.hash.startsWith('#policy-') || url.hash.toLowerCase() === '#rp-admin') {
+      url.hash = '';
+      urlChanged = true;
+    }
+    if (url.searchParams.has('track')) {
+      url.searchParams.delete('track');
+      urlChanged = true;
+    }
+    if (url.searchParams.has('coupon')) {
+      url.searchParams.delete('coupon');
+      urlChanged = true;
+    }
+    if (urlChanged) {
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+    setActiveView('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenTopUp = () => {
+    setActiveView('topup');
+  };
+
+  const handleApplyCouponToTopUp = (couponCode: string) => {
+    setPendingCouponCode(couponCode);
+    setActiveView('topup');
+  };
+
+  const handleOpenTrack = (orderCode = '') => {
+    setTrackInitialCode(orderCode);
+    setActiveView('track');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+
+  const handleOpenAccount = (orderCode = '') => {
+    setAccountInitialCode(orderCode);
+    setActiveView('account');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+
+  const handleOpenAdmin = () => {
+    setActiveView('admin');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+
+  const handleOpenPolicy = (policyKey: PolicyKey) => {
+    setActivePolicyKey(policyKey);
+    setActiveView('policy');
+    window.history.pushState(null, '', `#policy-${policyKey}`);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+
+  const handleSwitchPolicyTab = (policyKey: PolicyKey) => {
+    setActivePolicyKey(policyKey);
+    window.history.replaceState(null, '', `#policy-${policyKey}`);
+  };
+
+  return (
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#F3F5F8] text-[#14171F] transition-colors duration-200 selection:bg-[#8C0C10] selection:text-white dark:bg-[#0B0D12] dark:text-[#F2F4F8]">
+          {showIntro && (
+            <IntroSlashCurtain siteContent={siteContent} onComplete={handleIntroComplete} />
+          )}
+
+          {/* Sleek Floating Top Toast for Auth / Sync Notices (never yellow inside a section) */}
+          <AnimatePresence>
+            {(authError || cloudSyncNotice) && (
+              <motion.div
+                key="global-notice-toast"
+                role="status"
+                initial={{ opacity: 0, y: -16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -16 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="fixed top-4 left-1/2 z-[90] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#111318]/92 px-4 py-3 text-right text-xs font-semibold text-white shadow-[0_18px_40px_-14px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+              >
+                <span className="leading-relaxed">{authError || cloudSyncNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthError(null);
+                    setCloudSyncNotice(null);
+                  }}
+                  aria-label="إغلاق التنبيه"
+                  className="tap-press flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/12 text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* VIEW 1: Clean Home Landing Page */}
+          {activeView === 'home' && (
+            <>
+              <AnnouncementBar
+                enabled={siteContent.announcementEnabled}
+                text={siteContent.announcementText}
+              />
+              <SiteHeader
+                notifications={realNotifications}
+                unreadNotifications={unreadNotifications}
+                activeOrdersCount={activeOrdersCount}
+                userDisplayName={authUser?.displayName ?? null}
+                isAdmin={isAdmin}
+                isDark={effectiveIsDark}
+                onToggleTheme={toggleTheme}
+                onMarkNotificationsRead={handleMarkNotificationsRead}
+                onOpenAccount={() => handleOpenAccount()}
+                onOpenAdmin={handleOpenAdmin}
+                onScrollTop={handleOpenHome}
+              />
+
+              <main>
+                <HeroSection
+                  whatsappNumber={storeSettings.whatsappNumber}
+                  siteContent={siteContent}
+                  onStartTopUp={handleOpenTopUp}
+                  onOpenTrack={() => handleOpenTrack()}
+                />
+
+                <HowItWorksSection siteContent={siteContent} />
+
+                <PaymentLogosStrip />
+
+                <ReviewsSection
+                  reviews={cloudReviews}
+                  authUser={authUser}
+                  onSignInGoogle={handleSignInGoogle}
+                  onReviewCreated={(rev) => setCloudReviews((prev) => [rev, ...prev])}
+                />
+
+                <FaqPoliciesSection onOpenPolicy={handleOpenPolicy} />
+              </main>
+
+              <StoreFooter
+                whatsappNumber={storeSettings.whatsappNumber}
+                onStartTopUp={handleOpenTopUp}
+                onOpenTrack={() => handleOpenTrack()}
+                onOpenAccount={() => handleOpenAccount()}
+                onOpenPolicy={handleOpenPolicy}
+              />
+            </>
+          )}
+
+          {/* VIEW 2: Distraction-Free Full-Screen 5-Step Top-Up Flow */}
+          {activeView === 'topup' && (
+            <TopUpFlowPage
+              authUser={authUser}
+              coupons={coupons}
+              orders={allOrders}
+              storeSettings={storeSettings}
+              siteContent={siteContent}
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+              defaultPubgId={savedPrefs.savedPubgId}
+              defaultProviderId={savedPrefs.preferredProviderId}
+              defaultPhone={savedPrefs.savedPhone ?? ''}
+              initialCouponCode={pendingCouponCode}
+              onSignInGoogle={handleSignInGoogle}
+              onOrderCreated={handleOrderCreated}
+              onExitToHome={handleOpenHome}
+              onGoToAccount={(orderCode) =>
+                authUser ? handleOpenAccount(orderCode ?? '') : handleOpenTrack(orderCode ?? '')
+              }
+            />
+          )}
+
+          {/* VIEW 2.5: Standalone Guest-Friendly Order Tracking (Zero Login Wall) */}
+          {activeView === 'track' && (
+            <OrderTrackingView
+              authUser={authUser}
+              orders={allOrders}
+              initialCode={trackInitialCode}
+              whatsappNumber={storeSettings.whatsappNumber}
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+              onStartTopUp={handleOpenTopUp}
+              onOpenAccount={() => handleOpenAccount()}
+              onBackHome={handleOpenHome}
+            />
+          )}
+
+          {/* VIEW 3: 4-Tab Customer Account Portal */}
+          {activeView === 'account' && (
+            <AccountOrdersView
+              authUser={authUser}
+              isAdmin={isAdmin}
+              orders={allOrders}
+              coupons={coupons}
+              initialSearchCode={accountInitialCode}
+              savedPrefs={savedPrefs}
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+              authError={authError}
+              cloudSyncNotice={cloudSyncNotice}
+              onSavePrefs={handleSavePrefs}
+              onApplyCouponToTopUp={handleApplyCouponToTopUp}
+              onSignInGoogle={handleSignInGoogle}
+              onSignOut={handleSignOut}
+              onStartTopUp={handleOpenTopUp}
+              onOpenTrack={() => handleOpenTrack()}
+              onOpenAdmin={handleOpenAdmin}
+              onBackHome={handleOpenHome}
+            />
+          )}
+
+          {/* VIEW 4: Executive Admin Dashboard */}
+          {activeView === 'admin' && (
+            <AdminDashboardView
+              authUser={authUser}
+              isAdmin={isAdmin}
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+              orders={allOrders}
+              coupons={coupons}
+              reviews={cloudReviews}
+              storeSettings={storeSettings}
+              siteContent={siteContent}
+              cloudSyncNotice={cloudSyncNotice}
+              authError={authError}
+              onSignInGoogle={handleSignInGoogle}
+              onAdminPasswordLogin={handleAdminPasswordLogin}
+              onSignOut={handleSignOut}
+              onUpdateOrderStatus={handleUpdateOrderStatus}
+              onSaveCoupon={handleSaveCoupon}
+              onDeleteCoupon={handleDeleteCoupon}
+              onDeleteReview={handleDeleteReview}
+              onSaveSettings={handleSaveSettings}
+              onSaveSiteContent={handleSaveSiteContent}
+              onUpdateCoupons={handleUpdateCoupons}
+              onBackHome={handleOpenHome}
+            />
+          )}
+
+          {/* VIEW 5: Dedicated Full-Page Policy & Guarantee Center */}
+          {activeView === 'policy' && (
+            <PolicyPageView
+              activePolicyKey={activePolicyKey}
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+              onSelectPolicy={handleSwitchPolicyTab}
+              onStartTopUp={handleOpenTopUp}
+              onBackHome={handleOpenHome}
+            />
+          )}
+        </div>
+      </MotionConfig>
+    </ErrorBoundary>
+  );
+}
