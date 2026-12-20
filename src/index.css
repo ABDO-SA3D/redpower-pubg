@@ -1,0 +1,481 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Restful Cool Platinum & Graphite Slate Palette (60-30-10) */
+  --canvas-bg: #f3f5f8;
+  --canvas-band: #eaedf2;
+  --surface-white: #ffffff;
+  --surface-subtle: #f7f8fa;
+
+  /* Architectural Graphite Ink & Borders */
+  --ink-primary: #14171f;
+  --ink-secondary: #475061;
+  --ink-muted: #6c7689;
+  --hairline: rgba(20, 23, 31, 0.09);
+
+  /* Red Power Brand Accents — Deep Dark Crimson matching the RED wordmark */
+  --brand-red: #8c0c10;
+  --brand-red-deep: #5a060a;
+  --brand-gold: #b8862b;
+  --brand-gold-soft: #dfb962;
+}
+
+.dark {
+  --canvas-bg: #0b0d12;
+  --canvas-band: #11151d;
+  --surface-white: #141822;
+  --surface-subtle: #1b202d;
+
+  --ink-primary: #f2f4f8;
+  --ink-secondary: #b4bccb;
+  --ink-muted: #848fa3;
+  --hairline: rgba(255, 255, 255, 0.1);
+
+  --brand-red: #c92a32;
+  --brand-red-deep: #7a090d;
+}
+
+@layer base {
+  html {
+    font-family: 'Tajawal', 'Cairo', system-ui, -apple-system, sans-serif;
+    color: var(--ink-primary);
+    background-color: var(--canvas-bg);
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    width: 100%;
+    overflow-x: clip;
+    max-width: 100%;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    max-width: 100%;
+    color: var(--ink-primary);
+    background:
+      radial-gradient(ellipse 75% 45% at 85% -5%, rgba(140, 12, 16, 0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 70% 50% at 15% 15%, rgba(148, 163, 184, 0.12) 0%, transparent 62%),
+      linear-gradient(180deg, #eff2f6 0%, #f4f6f9 45%, #eef1f5 100%);
+    background-attachment: fixed;
+    overflow-x: clip;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  .dark body {
+    background:
+      radial-gradient(ellipse 75% 45% at 85% -5%, rgba(140, 12, 16, 0.14) 0%, transparent 60%),
+      radial-gradient(ellipse 70% 50% at 15% 15%, rgba(30, 41, 59, 0.35) 0%, transparent 62%),
+      linear-gradient(180deg, #0b0d12 0%, #0e1118 50%, #0a0c11 100%);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  .font-brand-en {
+    font-family: 'Outfit', 'Cairo', system-ui, sans-serif;
+  }
+
+  .font-mono-code,
+  .font-mono-num {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Clean Architectural Card Surface */
+.glass-surface {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(20, 23, 31, 0.08);
+  box-shadow: 0 12px 32px -20px rgba(15, 19, 28, 0.14);
+}
+
+.dark .glass-surface {
+  background: rgba(20, 24, 34, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 16px 36px -22px rgba(0, 0, 0, 0.6);
+}
+
+/* Genuine Translucent Frosted Glass Sticky Header Bar */
+.site-header-bar {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-bottom: 1px solid rgba(20, 23, 31, 0.08);
+  box-shadow: 0 10px 30px -22px rgba(15, 19, 28, 0.14);
+}
+
+.dark .site-header-bar {
+  background: rgba(14, 17, 24, 0.8);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 32px -22px rgba(0, 0, 0, 0.7);
+}
+
+/* Rich Deep Dark Crimson matching the RED wordmark in Red Power logo */
+.btn-crimson-gradient {
+  background: linear-gradient(135deg, #5a060a 0%, #8c0c10 55%, #a31116 100%);
+}
+
+/* Solid deep logo-red accent text */
+.text-logo-red {
+  color: #8c0c10;
+}
+
+.dark .text-logo-red {
+  color: #d6363f;
+}
+
+.text-crimson-gradient {
+  color: #8c0c10;
+}
+
+.dark .text-crimson-gradient {
+  color: #d6363f;
+}
+
+/* Subtle metallic accent strictly for optional UC numerals */
+.gold-metallic-text {
+  background: linear-gradient(135deg, #8e6215 0%, #c18d2a 42%, #ddb760 65%, #996c1a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle Tap Micro-Interaction */
+.tap-press {
+  transition:
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 140ms ease;
+}
+
+.tap-press:active {
+  transform: scale(0.972);
+  opacity: 0.92;
+}
+
+.tap-card {
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 160ms ease;
+}
+
+.tap-card:active {
+  transform: scale(0.985);
+}
+
+/* Soft bottom feather for upper-body 3D pop-out character busts */
+.bust-feather {
+  mask-image: linear-gradient(to bottom, black 82%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 82%, transparent 100%);
+}
+
+/* Sharp slanted parallelogram rectangle behind the Red Power logo (flat horizontal top & bottom) */
+.rp-logo-ribbon {
+  clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%);
+}
+
+/* Smooth infinite PUBG marquee divider between Hero and Steps */
+@keyframes rp-marquee-track {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.rp-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: rp-marquee-track 34s linear infinite;
+  will-change: transform;
+}
+
+.rp-marquee-wrap:hover .rp-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-marquee-track {
+    animation: none;
+  }
+}
+
+/* Comprehensive Dark Mode theme for inner Top-Up, Account & Admin workspaces */
+.dark [data-testid="topup-flow-page"] :is(
+  .bg-white,
+  .bg-white\/95,
+  .bg-white\/94,
+  .bg-white\/92,
+  .bg-white\/90,
+  .bg-white\/88,
+  .bg-white\/85,
+  .bg-white\/84,
+  .bg-white\/82,
+  .bg-white\/80,
+  .bg-white\/78,
+  .bg-white\/75,
+  .bg-white\/74,
+  .bg-white\/70,
+  .bg-white\/66
+),
+.dark [data-testid="account-orders-view"] :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85) {
+  background-color: rgba(20, 24, 34, 0.92);
+}
+
+.dark [data-testid="topup-flow-page"] :is(.bg-\[\#F4F6F9\], .bg-\[\#F4F6F9\]\/85, .bg-\[\#F4F6F9\]\/90, .bg-\[\#F4F6F9\]\/92, .bg-\[\#F6F8FB\], .bg-\[\#F7F8FA\], .bg-\[\#F7F8FA\]\/85, .bg-\[\#F8F9FB\]),
+.dark [data-testid="account-orders-view"] :is(.bg-\[\#F4F6F9\], .bg-\[\#F6F8FB\], .bg-\[\#F7F8FA\], .bg-\[\#F8F9FB\]) {
+  background-color: #1b202d;
+}
+
+.dark [data-testid="topup-flow-page"] .bg-\[\#FDF5F7\],
+.dark [data-testid="topup-flow-page"] .bg-\[\#FDF2F4\],
+.dark [data-testid="topup-flow-page"] .bg-\[\#FDF4F6\]\/92 {
+  background-color: rgba(140, 12, 16, 0.22);
+}
+
+.dark [data-testid="topup-flow-page"] :is(.text-\[\#14171F\], .text-\[\#111318\]),
+.dark [data-testid="account-orders-view"] :is(.text-\[\#14171F\], .text-\[\#111318\]) {
+  color: #f2f4f8;
+}
+
+.dark [data-testid="topup-flow-page"] :is(.text-\[\#475061\], .text-\[\#525D70\], .text-\[\#6C7689\]),
+.dark [data-testid="account-orders-view"] :is(.text-\[\#475061\], .text-\[\#525D70\], .text-\[\#6C7689\], .text-\[\#7C8698\]) {
+  color: #a8b0be;
+}
+
+.dark [data-testid="topup-flow-page"] :is(.text-\[\#8F1426\], .text-\[\#8C0C10\]),
+.dark [data-testid="account-orders-view"] :is(.text-\[\#8F1426\], .text-\[\#8C0C10\]) {
+  color: #f26870;
+}
+
+.dark [data-testid="topup-flow-page"] .text-\[\#9A6E1B\],
+.dark [data-testid="account-orders-view"] .text-\[\#9A6E1B\] {
+  color: #dfb962;
+}
+
+.dark [data-testid="topup-flow-page"] button.bg-\[\#14171F\],
+.dark [data-testid="account-orders-view"] button.bg-\[\#14171F\] {
+  background-color: #283044;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.dark [data-testid="topup-flow-page"] :is(.border-white\/85, .border-\[\#14171F\]\/8, .border-\[\#14171F\]\/10, .border-\[\#14171F\]\/12, .border-\[\#14171F\]\/14, .border-\[\#14171F\]\/16, .border-\[\#14171F\]\/18, .border-\[\#111318\]\/8, .border-\[\#111318\]\/10, .border-\[\#111318\]\/12, .border-\[\#111318\]\/14, .border-\[\#111318\]\/16),
+.dark [data-testid="account-orders-view"] :is(.border-\[\#14171F\]\/6, .border-\[\#14171F\]\/8, .border-\[\#14171F\]\/10, .border-\[\#14171F\]\/12, .border-\[\#14171F\]\/14) {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.dark [data-testid="topup-flow-page"] [data-testid^="pay-provider-"] {
+  background-color: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.dark [data-testid="topup-flow-page"] [data-testid^="pay-provider-"]:hover {
+  background-color: rgba(255, 255, 255, 0.095);
+}
+.dark [data-testid="topup-flow-page"] [data-testid^="pay-provider-"] p {
+  color: #f2f4f8;
+}
+.dark [data-testid="topup-flow-page"] [data-testid^="pay-provider-"] p.text-\[\#525D70\] {
+  color: #a8b0be;
+}
+.dark [data-testid="topup-flow-page"] [data-testid^="pay-provider-"][data-selected="true"] {
+  border-color: rgba(214, 54, 63, 0.58);
+  background-color: rgba(140, 12, 16, 0.18);
+  box-shadow:
+    0 16px 32px -16px rgba(140, 12, 16, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.dark [data-testid="topup-flow-page"] [data-testid="step5-provider-logo"] {
+  background-color: transparent;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+/* Red Power Architectural Surface Utilities for Admin Operations & Web Studio */
+.rp-admin-surface {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(20, 23, 31, 0.08);
+  box-shadow: 0 10px 28px -20px rgba(15, 19, 28, 0.14);
+}
+
+.dark .rp-admin-surface {
+  background: rgba(20, 24, 34, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 16px 36px -22px rgba(0, 0, 0, 0.65);
+}
+
+.rp-admin-subcard {
+  background: rgba(247, 248, 250, 0.84);
+  border: 1px solid rgba(20, 23, 31, 0.07);
+}
+
+.dark .rp-admin-subcard {
+  background: rgba(27, 32, 45, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Genuine iPhone-style Frosted Red Glass for Active Order Stage Cards */
+.rp-red-glass-card {
+  background: linear-gradient(
+    135deg,
+    rgba(166, 17, 24, 0.88) 0%,
+    rgba(128, 10, 15, 0.82) 55%,
+    rgba(88, 6, 10, 0.9) 100%
+  );
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 18px 36px -16px rgba(140, 12, 16, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+}
+
+.dark .rp-red-glass-card {
+  background: linear-gradient(
+    135deg,
+    rgba(184, 24, 32, 0.82) 0%,
+    rgba(132, 12, 18, 0.78) 55%,
+    rgba(84, 6, 10, 0.88) 100%
+  );
+  border: 1px solid rgba(255, 196, 198, 0.24);
+  box-shadow:
+    0 20px 42px -16px rgba(140, 12, 16, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+}
+
+.rp-glass-stage-idle {
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid rgba(20, 23, 31, 0.08);
+  box-shadow:
+    0 10px 24px -18px rgba(15, 19, 28, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.dark .rp-glass-stage-idle {
+  background: rgba(22, 27, 38, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 12px 26px -18px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Animated Frosted Red Glass Button with Moving Light Sweep for "جاري العمل" */
+@keyframes rp-glass-sweep {
+  0% {
+    transform: translateX(130%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(-160%) skewX(-22deg);
+  }
+}
+
+.rp-red-glass-moving {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    rgba(176, 20, 28, 0.88) 0%,
+    rgba(134, 11, 16, 0.84) 55%,
+    rgba(92, 6, 10, 0.92) 100%
+  );
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    0 14px 30px -14px rgba(140, 12, 16, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.rp-red-glass-moving::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 100%
+  );
+  animation: rp-glass-sweep 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-red-glass-moving::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* Subtle slim scrollbar strictly for the independent Orders Queue pane */
+.rp-thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(140, 12, 16, 0.28) transparent;
+}
+.rp-thin-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.rp-thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.rp-thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(140, 12, 16, 0.28);
+  border-radius: 999px;
+}
+.dark .rp-thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(214, 54, 63, 0.35);
+}
+
+.dark [data-testid="topup-flow-page"] input::placeholder,
+.dark [data-testid="account-orders-view"] input::placeholder {
+  color: #7d8699;
+}
+.dark [data-testid="topup-flow-page"] select option {
+  background-color: #141822;
+  color: #f2f4f8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .tap-press,
+  .tap-card {
+    transition: none;
+  }
+
+  .tap-press:active,
+  .tap-card:active {
+    transform: none;
+  }
+}
