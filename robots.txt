@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /rp-admin
+Disallow: /api/
+
+Sitemap: /sitemap.xml
