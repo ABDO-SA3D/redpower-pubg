@@ -1,0 +1,27 @@
+{
+  "name": "Red Power Egypt — شحن شدات ببجي موبايل مصر",
+  "short_name": "Red Power",
+  "description": "المتجر المصري الأسرع لشحن شدات ببجي موبايل العالمية والكورية بالـ ID فقط عبر إنستا باي وفودافون كاش والمحافظ المصرية.",
+  "lang": "ar-EG",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B0D12",
+  "theme_color": "#8C0C10",
+  "categories": ["games", "shopping"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

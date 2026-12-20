@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="rpBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#191C24"/>
+      <stop offset="100%" stop-color="#0B0D12"/>
+    </linearGradient>
+    <linearGradient id="rpCrimson" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C91D26"/>
+      <stop offset="55%" stop-color="#8C0C10"/>
+      <stop offset="100%" stop-color="#5E070A"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded Obsidian Base -->
+  <rect width="64" height="64" rx="16" fill="url(#rpBg)"/>
+  <!-- Signature Angled Crimson Slash Band -->
+  <path d="M18 0H64V64H42L18 0Z" fill="url(#rpCrimson)" opacity="0.92"/>
+  <path d="M12 0H18L42 64H36L12 0Z" fill="#EF4444" opacity="0.35"/>
+  <!-- Crisp RP Power Monogram -->
+  <path d="M11 45V19H22.8C27.5 19 30.4 21.6 30.4 25.8C30.4 28.9 28.7 31.2 25.7 32.1L31.4 45H24.8L19.8 33.1H16.8V45H11ZM16.8 28.6H21.9C23.8 28.6 24.8 27.6 24.8 26C24.8 24.4 23.8 23.5 21.9 23.5H16.8V28.6Z" fill="#FFFFFF"/>
+  <path d="M35.5 45V19H46.8C51.6 19 54.6 21.8 54.6 26.3C54.6 30.8 51.6 33.6 46.8 33.6H41.3V45H35.5ZM41.3 29.1H45.9C47.8 29.1 48.9 28 48.9 26.3C48.9 24.6 47.8 23.5 45.9 23.5H41.3V29.1Z" fill="#FFFFFF"/>
+  <!-- Subtle Inner Border -->
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="white" stroke-opacity="0.16" stroke-width="1.5"/>
+</svg>
