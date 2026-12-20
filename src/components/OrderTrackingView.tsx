@@ -153,7 +153,7 @@ function extractSearchToken(raw: string): string {
       const url = new URL(
         trimmed.startsWith('http')
           ? trimmed
-          : `https://local.test/${trimmed.replace(/^\?/, '?')}`,
+          : `https://local.test/${trimmed}`,
       );
       const param = url.searchParams.get('track');
       if (param) return param.trim().toUpperCase();
