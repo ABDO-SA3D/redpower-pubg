@@ -4,5 +4,5 @@ export interface AppUser {
   email: string | null;
   emailVerified: boolean;
   role?: 'admin' | 'customer';
-  provider: 'google' | 'local' | 'admin';
+  provider: 'google' | 'firebase' | 'local' | 'admin';
 }

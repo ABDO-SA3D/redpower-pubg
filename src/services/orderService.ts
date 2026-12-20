@@ -142,12 +142,18 @@ function mapDocToStoreOrder(data: Record<string, unknown>): StoreOrder {
   };
 }
 
-export async function syncUserProfile(user: User, defaultPubgId = ''): Promise<void> {
-  if (!user.emailVerified || !user.email) return;
+export async function syncUserProfile(
+  user: User,
+  defaultPubgId?: string,
+): Promise<string> {
+  if (!user.emailVerified || !user.email) return '';
   const userPath = `users/${user.uid}`;
   const ref = doc(db, 'users', user.uid);
   const safeName = (user.displayName || user.email.split('@')[0] || 'عميل').trim().slice(0, 80) || 'عميل';
-  const safePubgId = PUBG_ID_PATTERN.test(defaultPubgId) ? defaultPubgId : '';
+  const safePubgId = defaultPubgId?.trim();
+  if (safePubgId && !PUBG_ID_PATTERN.test(safePubgId)) {
+    throw new Error('رقم PUBG ID يجب أن يتكون من 8 إلى 12 رقماً.');
+  }
 
   try {
     const snap = await getDoc(ref);
@@ -156,19 +162,29 @@ export async function syncUserProfile(user: User, defaultPubgId = ''): Promise<v
         uid: user.uid,
         displayName: safeName,
         email: user.email.trim().toLowerCase().slice(0, 120),
-        defaultPubgId: safePubgId,
+        defaultPubgId: safePubgId ?? '',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-    } else if (safePubgId && snap.data()?.defaultPubgId !== safePubgId) {
+      return safePubgId ?? '';
+    }
+
+    const storedPubgId = snap.data()?.defaultPubgId;
+    const linkedPubgId =
+      typeof storedPubgId === 'string' && PUBG_ID_PATTERN.test(storedPubgId)
+        ? storedPubgId
+        : '';
+    if (safePubgId !== undefined && safePubgId !== linkedPubgId) {
       await updateDoc(ref, {
         displayName: safeName,
         defaultPubgId: safePubgId,
         updatedAt: serverTimestamp(),
       });
     }
+    return safePubgId ?? linkedPubgId;
   } catch (error) {
     logFirestoreError(error, OperationType.WRITE, userPath);
+    throw error;
   }
 }
 

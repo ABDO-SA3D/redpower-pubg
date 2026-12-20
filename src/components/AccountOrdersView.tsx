@@ -10,6 +10,7 @@ import {
   Lock,
   LogIn,
   LogOut,
+  Mail,
   Moon,
   RotateCcw,
   Search,
@@ -24,6 +25,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { AppUser } from '../lib/auth';
+import { formatFirebaseAuthErrorAr } from '../lib/firebase';
 import { RedPowerRibbonLogo } from './IntroSlashCurtain';
 import { ProviderIcon } from './PaymentLogosStrip';
 import {
@@ -62,9 +64,12 @@ interface AccountOrdersViewProps {
   onToggleTheme?: () => void;
   authError?: string | null;
   cloudSyncNotice?: string | null;
-  onSavePrefs: (prefs: SavedUserPreferences) => void;
+  canSyncGameAccount: boolean;
+  onSavePrefs: (prefs: SavedUserPreferences) => Promise<void>;
   onApplyCouponToTopUp: (couponCode: string) => void;
   onSignInGoogle: () => Promise<void>;
+  onSignInEmail: (email: string, password: string) => Promise<void>;
+  onSignUpEmail: (displayName: string, email: string, password: string) => Promise<void>;
   onSignOut: () => Promise<void>;
   onStartTopUp: () => void;
   onOpenTrack: () => void;
@@ -95,9 +100,12 @@ export function AccountOrdersView({
   onToggleTheme,
   authError = null,
   cloudSyncNotice = null,
+  canSyncGameAccount,
   onSavePrefs,
   onApplyCouponToTopUp,
   onSignInGoogle,
+  onSignInEmail,
+  onSignUpEmail,
   onSignOut,
   onStartTopUp,
   onOpenTrack,
@@ -119,6 +127,14 @@ export function AccountOrdersView({
     savedPrefs.preferredProviderId,
   );
   const [prefsFeedback, setPrefsFeedback] = useState<string | null>(null);
+  const [isSavingPreferences, setIsSavingPreferences] = useState(false);
+  const [emailAuthMode, setEmailAuthMode] = useState<'signin' | 'signup' | null>(null);
+  const [emailAuthName, setEmailAuthName] = useState('');
+  const [emailAuthEmail, setEmailAuthEmail] = useState('');
+  const [emailAuthPassword, setEmailAuthPassword] = useState('');
+  const [emailAuthError, setEmailAuthError] = useState<string | null>(null);
+  const [emailAuthNotice, setEmailAuthNotice] = useState<string | null>(null);
+  const [isEmailAuthBusy, setIsEmailAuthBusy] = useState(false);
 
   useEffect(() => {
     setDraftPubgId(savedPrefs.savedPubgId);
@@ -233,18 +249,61 @@ export function AccountOrdersView({
     }
   };
 
-  const handleSavePreferences = () => {
+  const handleSavePreferences = async () => {
     const cleaned = sanitizePubgId(draftPubgId);
     if (cleaned.length > 0 && cleaned.length < 8) {
       setPrefsFeedback('أدخل رقم ID صحيح (من 8 إلى 12 رقماً) أو اتركه فارغاً.');
       return;
     }
-    onSavePrefs({
-      savedPubgId: cleaned,
-      preferredProviderId: draftProviderId,
-    });
-    setPrefsFeedback('تم حفظ بيانات الشحن السريع — ستظهر جاهزة تلقائياً في طلبك القادم.');
-    window.setTimeout(() => setPrefsFeedback(null), 3200);
+    setIsSavingPreferences(true);
+    try {
+      await onSavePrefs({
+        savedPubgId: cleaned,
+        preferredProviderId: draftProviderId,
+      });
+      setPrefsFeedback(
+        canSyncGameAccount
+          ? 'تم ربط PUBG ID بحسابك وحفظ بيانات الشحن.'
+          : 'تم حفظ البيانات على هذا الجهاز فقط. سجّل الدخول بحساب Google لمزامنة PUBG ID مع حسابك.',
+      );
+    } catch {
+      setPrefsFeedback('تعذر ربط PUBG ID بقاعدة البيانات. تحقق من اتصالك وحاول مرة أخرى.');
+    } finally {
+      setIsSavingPreferences(false);
+    }
+    window.setTimeout(() => setPrefsFeedback(null), 5000);
+  };
+
+  const handleEmailAuth = async () => {
+    if (!emailAuthMode) return;
+    setEmailAuthError(null);
+    setEmailAuthNotice(null);
+    if (emailAuthMode === 'signup' && emailAuthName.trim().length < 2) {
+      setEmailAuthError('اكتب اسمك (حرفين على الأقل).');
+      return;
+    }
+    if (emailAuthPassword.length < 6) {
+      setEmailAuthError('كلمة المرور يجب ألا تقل عن 6 أحرف.');
+      return;
+    }
+
+    setIsEmailAuthBusy(true);
+    try {
+      if (emailAuthMode === 'signup') {
+        await onSignUpEmail(emailAuthName, emailAuthEmail, emailAuthPassword);
+        setEmailAuthMode('signin');
+        setEmailAuthPassword('');
+        setEmailAuthNotice('تم إنشاء الحساب. افتح رسالة التحقق في بريدك، ثم سجّل الدخول.');
+      } else {
+        await onSignInEmail(emailAuthEmail, emailAuthPassword);
+      }
+    } catch (error) {
+      setEmailAuthError(
+        formatFirebaseAuthErrorAr(error) ?? 'تم إلغاء تسجيل الدخول.',
+      );
+    } finally {
+      setIsEmailAuthBusy(false);
+    }
   };
 
   const renderOrderCard = (order: StoreOrder) => {
@@ -480,7 +539,7 @@ export function AccountOrdersView({
               تسجيل الدخول أو إنشاء حساب
             </h1>
             <p className="relative z-10 mt-2 max-w-xs text-xs leading-relaxed font-medium text-[#475061] sm:text-sm dark:text-[#A8B0BE]">
-              سجّل دخولك أو أنشئ حساباً جديداً بحساب Google لحفظ طلباتك والكوبونات ومتابعة شحنك من أي جهاز.
+              استخدم Google أو البريد الإلكتروني لحفظ طلباتك وبيانات PUBG ومتابعة شحنك من أي جهاز.
             </p>
 
             <div className="relative z-10 mt-7 flex w-full flex-col gap-3">
@@ -494,15 +553,116 @@ export function AccountOrdersView({
                 <span>تسجيل الدخول بحساب Google</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => void onSignInGoogle()}
-                data-testid="account-signup-btn"
-                className="tap-press inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[#14171F]/16 bg-white/85 px-5 text-sm font-bold text-[#14171F] shadow-2xs backdrop-blur-md dark:border-white/14 dark:bg-[#1B202D]/85 dark:text-[#F2F4F8]"
-              >
-                <UserPlus className="h-4.5 w-4.5" strokeWidth={2.1} />
-                <span>إنشاء حساب جديد</span>
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailAuthMode('signin');
+                    setEmailAuthError(null);
+                    setEmailAuthNotice(null);
+                  }}
+                  className="tap-press inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#14171F]/16 bg-white/85 px-3 text-xs font-bold text-[#14171F] dark:border-white/14 dark:bg-[#1B202D]/85 dark:text-[#F2F4F8]"
+                >
+                  <Mail className="h-4 w-4" />
+                  دخول بالبريد
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailAuthMode('signup');
+                    setEmailAuthError(null);
+                    setEmailAuthNotice(null);
+                  }}
+                  data-testid="account-signup-btn"
+                  className="tap-press inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#14171F]/16 bg-white/85 px-3 text-xs font-bold text-[#14171F] dark:border-white/14 dark:bg-[#1B202D]/85 dark:text-[#F2F4F8]"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  إنشاء حساب
+                </button>
+              </div>
+
+              {emailAuthMode && (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void handleEmailAuth();
+                  }}
+                  className="space-y-3 rounded-2xl border border-[#14171F]/12 bg-white/85 p-4 text-right dark:border-white/12 dark:bg-[#1B202D]/85"
+                >
+                  <h2 className="text-sm font-bold text-[#14171F] dark:text-[#F2F4F8]">
+                    {emailAuthMode === 'signup' ? 'إنشاء حساب بالبريد' : 'تسجيل الدخول بالبريد'}
+                  </h2>
+                  {emailAuthMode === 'signup' && (
+                    <input
+                      type="text"
+                      autoComplete="name"
+                      required
+                      minLength={2}
+                      maxLength={80}
+                      value={emailAuthName}
+                      onChange={(event) => setEmailAuthName(event.target.value)}
+                      placeholder="الاسم"
+                      aria-label="الاسم"
+                      className="min-h-[44px] w-full rounded-xl border border-[#14171F]/14 bg-[#F7F8FA] px-3 text-sm text-[#14171F] outline-none focus-visible:border-[#8F1426]"
+                    />
+                  )}
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    required
+                    maxLength={120}
+                    value={emailAuthEmail}
+                    onChange={(event) => setEmailAuthEmail(event.target.value)}
+                    placeholder="البريد الإلكتروني"
+                    aria-label="البريد الإلكتروني"
+                    dir="ltr"
+                    className="min-h-[44px] w-full rounded-xl border border-[#14171F]/14 bg-[#F7F8FA] px-3 text-left text-sm text-[#14171F] outline-none focus-visible:border-[#8F1426]"
+                  />
+                  <input
+                    type="password"
+                    autoComplete={emailAuthMode === 'signup' ? 'new-password' : 'current-password'}
+                    required
+                    minLength={6}
+                    maxLength={128}
+                    value={emailAuthPassword}
+                    onChange={(event) => setEmailAuthPassword(event.target.value)}
+                    placeholder="كلمة المرور (6 أحرف على الأقل)"
+                    aria-label="كلمة المرور"
+                    dir="ltr"
+                    className="min-h-[44px] w-full rounded-xl border border-[#14171F]/14 bg-[#F7F8FA] px-3 text-left text-sm text-[#14171F] outline-none focus-visible:border-[#8F1426]"
+                  />
+                  {emailAuthError && (
+                    <p role="alert" className="text-xs font-bold text-[#8F1426]">
+                      {emailAuthError}
+                    </p>
+                  )}
+                  {emailAuthNotice && (
+                    <p role="status" className="text-xs font-bold text-emerald-700">
+                      {emailAuthNotice}
+                    </p>
+                  )}
+                  <div className="flex gap-2">
+                    <button
+                      type="submit"
+                      disabled={isEmailAuthBusy}
+                      className="tap-press min-h-[44px] flex-1 rounded-xl btn-crimson-gradient px-3 text-xs font-bold text-white disabled:opacity-55"
+                    >
+                      {isEmailAuthBusy
+                        ? 'جارٍ المعالجة...'
+                        : emailAuthMode === 'signup'
+                          ? 'إنشاء الحساب'
+                          : 'تسجيل الدخول'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEmailAuthMode(null)}
+                      className="tap-press min-h-[44px] rounded-xl border border-[#14171F]/12 px-4 text-xs font-bold text-[#475061]"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                </form>
+              )}
 
               <div className="my-1 flex items-center gap-3">
                 <span className="h-px flex-1 bg-[#14171F]/12 dark:bg-white/12" />
@@ -985,6 +1145,11 @@ export function AccountOrdersView({
                 <p className="mt-1 text-xs text-[#6C7689]">
                   احفظ رقم الـ ID ووسيلة الدفع المفضلة لديك ليظهرا جاهزين فوراً عند بدء أي عملية شحن.
                 </p>
+                <p className="mt-1 text-xs text-[#6C7689]">
+                  {canSyncGameAccount
+                    ? 'سيُحفظ PUBG ID في حسابك ويمكن استخدامه بعد تسجيل الدخول من جهاز آخر.'
+                    : 'اربط حساب Google أولاً لمزامنة PUBG ID مع قاعدة البيانات واستخدامه من أجهزة أخرى.'}
+                </p>
 
                 {/* Default PUBG ID */}
                 <div className="mt-5">
@@ -1088,11 +1253,16 @@ export function AccountOrdersView({
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={handleSavePreferences}
+                    onClick={() => void handleSavePreferences()}
+                    disabled={isSavingPreferences}
                     data-testid="save-preferences-btn"
-                    className="tap-press inline-flex min-h-[46px] items-center justify-center rounded-xl bg-[#14171F] px-6 text-sm font-bold text-white"
+                    className="tap-press inline-flex min-h-[46px] items-center justify-center rounded-xl bg-[#14171F] px-6 text-sm font-bold text-white disabled:opacity-55"
                   >
-                    حفظ الإعدادات
+                    {isSavingPreferences
+                      ? 'جاري الحفظ...'
+                      : canSyncGameAccount
+                        ? 'حفظ وربط ID بحسابي'
+                        : 'حفظ الإعدادات'}
                   </button>
                   <button
                     type="button"

@@ -895,7 +895,11 @@ export function TopUpFlowPage({
     let orderNumber = operationCode || generateOrderNumber();
     let savedInCloud = false;
 
-    if (isSignedInVerified && authUser && authUser.provider === 'google') {
+    if (
+      isSignedInVerified &&
+      authUser &&
+      (authUser.provider === 'google' || authUser.provider === 'firebase')
+    ) {
       try {
         for (let attempt = 0; attempt < 3; attempt++) {
           const exists = await orderNumberExistsInTracking(orderNumber);

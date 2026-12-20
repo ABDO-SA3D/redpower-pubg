@@ -6,7 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: process.env.GITHUB_ACTIONS === 'true' ? '/redpower-pubg/' : '/',
+    base:
+      process.env.GITHUB_PAGES_BASE_PATH ||
+      (process.env.GITHUB_ACTIONS === 'true' ? '/redpower-pubg/' : '/'),
     plugins: [
       react(),
       tailwindcss(),

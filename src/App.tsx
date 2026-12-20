@@ -20,10 +20,12 @@ import { TopUpFlowPage } from './components/TopUpFlowPage';
 import {
   auth,
   consumeGoogleRedirectResult,
+  createEmailAccount,
   firebaseUserToAppUser,
   formatFirebaseAuthErrorAr,
   isAdminUser,
   signInWithGooglePopup,
+  signInWithEmailPassword,
   signOutAccount,
 } from './lib/firebase';
 import type { AppUser } from './lib/auth';
@@ -313,7 +315,19 @@ export default function App() {
       setAuthReady(true);
       setAuthError(null);
       if (user && user.emailVerified) {
-        void syncUserProfile(user);
+        void syncUserProfile(user)
+          .then((linkedPubgId) => {
+            if (!linkedPubgId) return;
+            setSavedPrefs((current) => {
+              if (current.savedPubgId === linkedPubgId) return current;
+              const next = { ...current, savedPubgId: linkedPubgId };
+              saveUserPreferences(next);
+              return next;
+            });
+          })
+          .catch(() => {
+            setCloudSyncNotice('تعذر تحميل معرف PUBG المرتبط بحسابك حالياً.');
+          });
         void user
           .getIdToken()
           .then((token) => syncFirebaseSession(token))
@@ -446,10 +460,13 @@ export default function App() {
     setShowIntro(false);
   }, []);
 
-  const handleSavePrefs = useCallback((next: SavedUserPreferences) => {
+  const handleSavePrefs = useCallback(async (next: SavedUserPreferences) => {
+    if (firebaseUser?.emailVerified) {
+      await syncUserProfile(firebaseUser, next.savedPubgId);
+    }
     setSavedPrefs(next);
     saveUserPreferences(next);
-  }, []);
+  }, [firebaseUser]);
 
   const handleUpdateCoupons = useCallback((next: CouponOffer[]) => {
     setCoupons(next);
@@ -553,6 +570,17 @@ export default function App() {
       setAuthError(msg);
     }
   }, []);
+
+  const handleSignInEmail = useCallback((email: string, password: string) => {
+    return signInWithEmailPassword(email, password);
+  }, []);
+
+  const handleSignUpEmail = useCallback(
+    (displayName: string, email: string, password: string) => {
+      return createEmailAccount(displayName, email, password);
+    },
+    [],
+  );
 
   const handleAdminPasswordLogin = useCallback(async (username: string, password: string) => {
     setAuthError(null);
@@ -833,9 +861,12 @@ export default function App() {
               onToggleTheme={toggleTheme}
               authError={authError}
               cloudSyncNotice={cloudSyncNotice}
+              canSyncGameAccount={Boolean(firebaseUser?.emailVerified)}
               onSavePrefs={handleSavePrefs}
               onApplyCouponToTopUp={handleApplyCouponToTopUp}
               onSignInGoogle={handleSignInGoogle}
+              onSignInEmail={handleSignInEmail}
+              onSignUpEmail={handleSignUpEmail}
               onSignOut={handleSignOut}
               onStartTopUp={handleOpenTopUp}
               onOpenTrack={() => handleOpenTrack()}

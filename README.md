@@ -39,8 +39,12 @@
 
 ## إعداد Firebase الخاص بك
 
-1. أنشئ مشروع Firebase وفعّل **Authentication → Google Sign-In** وأضف دومينك في **Authorized domains**.
+1. أنشئ مشروع Firebase وفعّل **Google** و**Email/Password** من **Authentication → Sign-in method**. أضف `abdo-sa3d.github.io` وأي دومين مخصص إلى **Authorized domains**. حسابات البريد تحتاج تأكيد البريد قبل مزامنة PUBG ID والطلبات.
 2. أنشئ قاعدة **Firestore** وطبّق قواعد [firestore.rules](firestore.rules).
 3. استبدل القيم في `firebase-applet-config.json` بإعدادات مشروعك.
 4. غيّر `BOOTSTRAPPED_ADMIN_EMAIL` في `src/lib/firebase.ts` والإيميل المماثل في `firestore.rules` (أو أضف الـ UID في collection `/admins/{uid}`).
 5. من لوحة الإدارة اضبط رقم الواتساب وحسابات InstaPay والمحافظ الإلكترونية وفعّل الكوبونات.
+
+## GitHub Pages والدومين المخصص
+
+يستخدم بناء GitHub Pages مسار المشروع `/redpower-pubg/`. عند ربط دومين مخصص على جذر الموقع، ابنِ الواجهة باستخدام `GITHUB_PAGES_BASE_PATH=/` حتى تعمل الصور والملفات على الدومين الجديد.

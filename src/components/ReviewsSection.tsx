@@ -81,7 +81,7 @@ export function ReviewsSection({
       rating,
     };
     try {
-      if (authUser.provider === 'google') {
+      if (authUser.provider === 'google' || authUser.provider === 'firebase') {
         await createReviewInFirestore({
           authorUid: authUser.uid,
           ...payload,
