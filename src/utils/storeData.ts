@@ -387,7 +387,6 @@ export const UC_CATALOG: readonly UcPackage[] = [
     imageSrc: UC_1800_ASSET,
     imageAlt: 'حزمة الموسم VIP 1920 شدة ببجي موبايل',
   },
-  // Prime (العادي) — Midasbuy Egypt pricing
   {
     id: 'prime-1m',
     category: 'prime',
@@ -421,7 +420,6 @@ export const UC_CATALOG: readonly UcPackage[] = [
     imageSrc: UC_600_ASSET,
     imageAlt: 'اشتراك ببجي موبايل Prime ستة شهور',
   },
-  // Prime Plus (برايم بلس) — Midasbuy Egypt pricing
   {
     id: 'prime-plus-1m',
     category: 'prime_plus',
@@ -458,7 +456,6 @@ export const UC_CATALOG: readonly UcPackage[] = [
     imageSrc: UC_3850_ASSET,
     imageAlt: 'اشتراك ببجي موبايل Prime Plus ستة شهور',
   },
-  // WOW Packs (عروض WOW)
   {
     id: 'wow-starter',
     category: 'wow',
@@ -495,11 +492,6 @@ export const UC_CATALOG: readonly UcPackage[] = [
   },
 ] as const;
 
-/**
- * PUBG Mobile KR (South Korea / Japan) Catalog.
- * Converted from official KRW tiers (1 KRW ≈ 0.0405 EGP) + ~6% Visa FX fee (~0.043 EGP/KRW) + ~20% margin.
- * KR does NOT have Global Prime/WOW subscriptions; includes standard KR UC tiers + exclusive KR UC Packages & Medal offers.
- */
 export const UC_KR_CATALOG: readonly UcPackage[] = [
   {
     id: 'kr-uc-60',
@@ -572,7 +564,6 @@ export const UC_KR_CATALOG: readonly UcPackage[] = [
     imageSrc: UC_8100_ASSET,
     imageAlt: 'حزمة 8300 شدة ببجي الكورية UC',
   },
-  // Exclusive KR Special Offers & UC Packages (ميداليات دونكاتسو + الرويال الكورية + باقات UC المميزة)
   {
     id: 'kr-offer-90',
     category: 'kr_offers',
@@ -844,7 +835,6 @@ export function loadSiteContentConfig(): SiteContentConfig {
             }))
         : DEFAULT_HERO_CHARACTERS.map((c) => ({ ...c }));
 
-    // One-time migration: bring back the 3 core hero characters (Global / KR / Classic) with their side art
     try {
       if (!window.localStorage.getItem(HERO_CORE_RESTORED_KEY)) {
         const missing = DEFAULT_HERO_CHARACTERS.slice(0, 3)
@@ -1099,7 +1089,6 @@ export function evaluateCouponEligibility(
       progressPct: Math.min(99, Math.round((completedOrders.length / needed) * 100)),
     };
   }
-  // vip_1000 or custom spend_amount
   const targetSpend =
     coupon.unlockCondition === 'vip_1000'
       ? 1000
@@ -1486,9 +1475,14 @@ export function lookupPubgPlayer(rawId: string): {
   };
 }
 
-export function warmMidasbuySession(): void {
-  if (typeof window === 'undefined') return;
-  fetch('/api/pubg/warm', { method: 'POST' }).catch(() => {
+const AZURE_LOOKUP_BASE =
+  'https://red-power-lookup.ashybeach-0d13aea3.spaincentral.azurecontainerapps.io';
+
+export function warmMidasbuySession(
+  gameId: 'pubg-global' | 'pubg-kr' = 'pubg-global',
+): void {
+  if (typeof window === 'undefined' || gameId !== 'pubg-global') return;
+  fetch(`${AZURE_LOOKUP_BASE}/api/pubg/warm`, { method: 'POST' }).catch(() => {
     // Non-blocking background warm-up
   });
 }
@@ -1501,6 +1495,13 @@ export async function fetchLivePubgPlayer(
   errorAr: string | null;
   notFound?: boolean;
 }> {
+  if (gameId !== 'pubg-global') {
+    return {
+      player: null,
+      errorAr: 'التحقق التلقائي متاح للنسخة العالمية فقط.',
+    };
+  }
+
   const cleaned = sanitizePubgId(rawId);
   if (cleaned.length < 8) {
     return {
@@ -1511,7 +1512,7 @@ export async function fetchLivePubgPlayer(
 
   try {
     const res = await fetch(
-      `/api/pubg/lookup?id=${encodeURIComponent(cleaned)}&game=${encodeURIComponent(gameId)}`,
+      `${AZURE_LOOKUP_BASE}/api/pubg/lookup?id=${encodeURIComponent(cleaned)}&game=pubg-global`,
       {
         headers: { Accept: 'application/json' },
       },
@@ -1531,9 +1532,7 @@ export async function fetchLivePubgPlayer(
         player: {
           playerId: data.playerId,
           playerName: data.playerName,
-          serverAr:
-            data.serverAr ||
-            (gameId === 'pubg-kr' ? 'ببجي الكورية · KR/JP' : 'ببجي العالمية · Global'),
+          serverAr: data.serverAr || 'ببجي العالمية · Global',
           helmetImageSrc: PUBG_GAME_ICON_ASSET,
           source: data.source ?? 'midasbuy',
         },
@@ -1739,12 +1738,10 @@ export function saveStoredOrders(orders: readonly StoreOrder[]): void {
   try {
     const serializable = orders.map((order) => ({
       ...order,
-      // Strict raster-only data URL validation (blocks SVG/script injection) up to 220KB
       receiptPreviewUrl: sanitizeStoredReceiptUrl(order.receiptPreviewUrl),
     }));
     window.localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(serializable));
   } catch {
-    // Retry without embedded receipt thumbnails if localStorage quota is full
     try {
       const lite = orders.map((order) => ({ ...order, receiptPreviewUrl: undefined }));
       window.localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(lite));
@@ -1815,4 +1812,3 @@ export function saveStoredCoupons(coupons: readonly CouponOffer[]): void {
     // Ignore storage quota issues.
   }
 }
-
