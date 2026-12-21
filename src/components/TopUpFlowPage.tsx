@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Award,
@@ -17,7 +16,6 @@ import {
   Gift,
   ImagePlus,
   Loader2,
-  Lock,
   MessageCircle,
   Moon,
   ReceiptText,
@@ -26,7 +24,6 @@ import {
   SlidersHorizontal,
   Sparkles,
   Sun,
-  Tag,
   Trash2,
   TrendingUp,
   Truck,
@@ -209,7 +206,6 @@ function FallingAirdropSilhouettes() {
       data-testid="airdrop-gray-backdrop"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
-      {/* Monochrome Slate-Gray Tactical Scenery (Light + Proper Dark Mode!) */}
       <img
         src={PUBG_FROST_MODE_ASSET}
         alt=""
@@ -218,7 +214,6 @@ function FallingAirdropSilhouettes() {
       />
       <div className="absolute inset-0 bg-gradient-to-b from-[#ECEFF3]/90 via-[#F3F5F8]/88 to-[#E9EDF2]/94 dark:from-[#0B0D12]/80 dark:via-[#0E1118]/86 dark:to-[#080A0E]/95" />
 
-      {/* Gently Descending Grayscale PUBG Supply Airdrops */}
       {FALLING_DROPS.map((drop) => (
         <motion.div
           key={drop.id}
@@ -244,7 +239,6 @@ function FallingAirdropSilhouettes() {
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            {/* Parachute Canopy */}
             <path
               d="M6 32C6 15 17.6 5 32 5C46.4 5 58 15 58 32C50 28.5 41 27.5 32 27.5C23 27.5 14 28.5 6 32Z"
               fill="currentColor"
@@ -252,14 +246,12 @@ function FallingAirdropSilhouettes() {
               stroke="currentColor"
               strokeWidth="2"
             />
-            {/* Suspension Lines */}
             <path
               d="M11 31L23 58M24 28L28 58M40 28L36 58M53 31L41 58"
               stroke="currentColor"
               strokeWidth="1.5"
               strokeOpacity="0.6"
             />
-            {/* Supply Crate Box */}
             <rect
               x="19"
               y="58"
@@ -301,36 +293,29 @@ export function TopUpFlowPage({
   const [selectedGame, setSelectedGame] = useState<GameItem>(GAME_ITEMS[0]);
   const [krNotice, setKrNotice] = useState<string | null>(null);
 
-  // Step 2: Live Midasbuy Player ID lookup for Global, direct fast ID entry for KR
   const [playerIdInput, setPlayerIdInput] = useState<string>(defaultPubgId);
   const [krNicknameInput, setKrNicknameInput] = useState<string>('');
   const [verifiedPlayer, setVerifiedPlayer] = useState<VerifiedPlayer | null>(null);
   const [isVerifyingId, setIsVerifyingId] = useState<boolean>(false);
   const [idError, setIdError] = useState<string | null>(null);
 
-  // Inline Player ID editing inside Step 3 / Step 4 summary without navigating back
   const [isEditingSummaryId, setIsEditingSummaryId] = useState<boolean>(false);
   const [inlineIdDraft, setInlineIdDraft] = useState<string>('');
   const [isVerifyingInlineId, setIsVerifyingInlineId] = useState<boolean>(false);
   const [inlineIdError, setInlineIdError] = useState<string | null>(null);
 
-  // Step 3: Catalog + Collapsible Coupon + Mobile Blurred Summary Modal
   const [category, setCategory] = useState<Step3CategoryTab>('uc');
-  const [selectedPackage, setSelectedPackage] = useState<UcPackage>(UC_CATALOG[2]); // 660 UC default
+  const [selectedPackage, setSelectedPackage] = useState<UcPackage>(UC_CATALOG[2]);
   const [showCouponBox, setShowCouponBox] = useState<boolean>(Boolean(initialCouponCode));
   const [couponInput, setCouponInput] = useState<string>(initialCouponCode);
   const [appliedCouponCode, setAppliedCouponCode] = useState<string>(initialCouponCode);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState<boolean>(false);
 
-  // Step 4: Payment Provider & Auto-Generated Operation Code
   const [providerId, setProviderId] = useState<WalletProviderId>(defaultProviderId);
   const [copiedAccount, setCopiedAccount] = useState<boolean>(false);
   const [copiedSecondaryAccount, setCopiedSecondaryAccount] = useState<boolean>(false);
   const [operationCode, setOperationCode] = useState<string>('');
-  const [copiedOpCode, setCopiedOpCode] = useState<boolean>(false);
-
-  // Step 5: 2-Phase Transfer & Proof Submission (Transfer Summary -> Proof Upload)
   const [step5Phase, setStep5Phase] = useState<'transfer' | 'proof'>('transfer');
   const receiptInputRef = useRef<HTMLInputElement | null>(null);
   const [senderAccount, setSenderAccount] = useState<string>('');
@@ -344,23 +329,41 @@ export function TopUpFlowPage({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  // Step 6: Submitted Confirmation
   const [createdOrder, setCreatedOrder] = useState<StoreOrder | null>(null);
   const [copiedOrderCode, setCopiedOrderCode] = useState<boolean>(false);
   const [cardStatus, setCardStatus] = useState<'idle' | 'busy' | 'downloaded' | 'shared'>('idle');
   const [waShareStatus, setWaShareStatus] = useState<'idle' | 'busy' | 'sent' | 'downloaded_open'>('idle');
   const [step2ArtIdx, setStep2ArtIdx] = useState<number>(0);
 
+  const dynamicGameItems = GAME_ITEMS.map((g) => ({
+    ...g,
+    imageSrc:
+      g.id === 'pubg-kr'
+        ? siteContent.siteImages.krGameCard
+        : siteContent.siteImages.globalGameCard,
+  }));
+  const isKrGame = selectedGame.id === 'pubg-kr';
+  const activeCatalog = getCatalogForGame(
+    selectedGame.id,
+    siteContent.packageOverrides,
+    siteContent.customPackages,
+  );
+  const resolvedSelectedPackage =
+    activeCatalog.find((p) => p.id === selectedPackage.id) ?? activeCatalog[0] ?? selectedPackage;
+  const activeCategoryTabs = isKrGame ? KR_CATEGORY_TABS : GLOBAL_CATEGORY_TABS;
+
   useEffect(() => {
     const updated = activeCatalog.find((p) => p.id === selectedPackage.id) ?? activeCatalog[0];
     if (updated && updated !== selectedPackage) {
       setSelectedPackage(updated);
     }
-  }, [siteContent.packageOverrides, selectedGame.id]);
+  }, [siteContent.packageOverrides, selectedGame.id, activeCatalog, selectedPackage]);
 
   useEffect(() => {
-    warmMidasbuySession();
-  }, []);
+    if (!isKrGame) {
+      warmMidasbuySession(selectedGame.id);
+    }
+  }, [isKrGame, selectedGame.id]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -385,23 +388,6 @@ export function TopUpFlowPage({
     setDirection(next >= step ? 1 : -1);
     setStep(next);
   };
-
-  const dynamicGameItems = GAME_ITEMS.map((g) => ({
-    ...g,
-    imageSrc:
-      g.id === 'pubg-kr'
-        ? siteContent.siteImages.krGameCard
-        : siteContent.siteImages.globalGameCard,
-  }));
-  const isKrGame = selectedGame.id === 'pubg-kr';
-  const activeCatalog = getCatalogForGame(
-    selectedGame.id,
-    siteContent.packageOverrides,
-    siteContent.customPackages,
-  );
-  const resolvedSelectedPackage =
-    activeCatalog.find((p) => p.id === selectedPackage.id) ?? activeCatalog[0] ?? selectedPackage;
-  const activeCategoryTabs = isKrGame ? KR_CATEGORY_TABS : GLOBAL_CATEGORY_TABS;
 
   const paymentProviders = getPaymentProviders(storeSettings);
   const activeProvider =
@@ -526,7 +512,7 @@ export function TopUpFlowPage({
 
     setIsVerifyingInlineId(true);
     try {
-      const result = await fetchLivePubgPlayer(cleaned);
+      const result = await fetchLivePubgPlayer(cleaned, selectedGame.id);
       if (result.errorAr || !result.player) {
         setInlineIdError(result.errorAr ?? 'رقم الـ ID غير صالح.');
         return;
@@ -543,12 +529,8 @@ export function TopUpFlowPage({
   const renderSummaryPlayerCard = (testId?: string) => {
     if (!verifiedPlayer) return null;
     return (
-      <div
-        data-testid={testId}
-        className="relative z-10 px-1 py-1 text-right"
-      >
+      <div data-testid={testId} className="relative z-10 px-1 py-1 text-right">
         <div className="flex items-center justify-between gap-3">
-          {/* RIGHT SIDE (RTL Start): Angled Gaming-Style Edit Button */}
           <button
             type="button"
             onClick={isEditingSummaryId ? handleCancelInlineEdit : handleStartInlineEdit}
@@ -573,7 +555,6 @@ export function TopUpFlowPage({
             )}
           </button>
 
-          {/* LEFT SIDE (RTL End): Name + ID + Edition, with Game Image on the Far Left (No Green Dot) */}
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="min-w-0 text-left">
               <p
@@ -601,7 +582,6 @@ export function TopUpFlowPage({
           </div>
         </div>
 
-        {/* Inline Player ID Editor: Centered Title, Action Button on Right, Centered Input on Left */}
         <AnimatePresence initial={false}>
           {isEditingSummaryId && (
             <motion.div
@@ -617,7 +597,6 @@ export function TopUpFlowPage({
                   تعديل رقم الـ ID
                 </label>
                 <div className="flex items-center gap-2">
-                  {/* Action button on RIGHT (RTL start) */}
                   <button
                     type="button"
                     disabled={isVerifyingInlineId}
@@ -633,7 +612,6 @@ export function TopUpFlowPage({
                     <span>{isVerifyingInlineId ? 'تحقق...' : 'تحديث'}</span>
                   </button>
 
-                  {/* Centered ID input on LEFT (RTL end) */}
                   <input
                     type="text"
                     inputMode="numeric"
@@ -751,7 +729,6 @@ export function TopUpFlowPage({
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="overflow-hidden"
             >
-              {/* Action Button "تطبيق" on RIGHT (RTL start), Centered Input on LEFT (RTL end) */}
               <div className="mt-2.5 flex items-center gap-2">
                 <button
                   type="button"
@@ -990,7 +967,6 @@ export function TopUpFlowPage({
       data-testid="topup-flow-page"
       className="relative min-h-screen overflow-x-clip text-[#14171F] dark:text-[#F2F4F8]"
     >
-      {/* Animated Grayscale Parachuting Airdrop Backdrop (replaced on Step 2 by full-page frost backdrop) */}
       {step === 2 ? (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
           <img
@@ -1004,7 +980,6 @@ export function TopUpFlowPage({
         <FallingAirdropSilhouettes />
       )}
 
-      {/* Header-Free Floating Corner Controls: Controls Right, Red Power Ribbon Logo Left */}
       <div
         data-testid="topup-floating-nav"
         className="relative z-20 mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 pt-3 sm:px-6 sm:pt-5"
@@ -1059,7 +1034,6 @@ export function TopUpFlowPage({
         </button>
       </div>
 
-      {/* Main Workspace (Tightly fitted on mobile to eliminate unnecessary scroll; balanced on desktop) */}
       <main
         className={`relative z-10 mx-auto flex min-h-[calc(100dvh-60px)] flex-col px-3.5 pt-2 sm:px-6 lg:justify-center ${
           step === 3 ? 'justify-start' : 'justify-center'
@@ -1076,7 +1050,6 @@ export function TopUpFlowPage({
         }`}
       >
         <AnimatePresence mode="wait" custom={direction}>
-          {/* STEP 1: Choose Game Edition (Generous Spacing Between Cards) */}
           {step === 1 && (
             <motion.section
               key="step-1"
@@ -1231,7 +1204,6 @@ export function TopUpFlowPage({
             </motion.section>
           )}
 
-          {/* STEP 2: Full-Page Frost Backdrop + Mobile Clean Centered Form + Desktop Armed Operator Slanted Stage */}
           {step === 2 && (
             <motion.section
               key="step-2"
@@ -1244,9 +1216,7 @@ export function TopUpFlowPage({
               aria-labelledby="step2-heading"
               className="grid w-full grid-cols-1 items-center gap-8 py-4 lg:grid-cols-12 lg:gap-10 lg:py-6"
             >
-              {/* RIGHT COLUMN (Full Width Centered on Mobile, Right Half on Desktop): Confirmation Card */}
               <div className="relative mx-auto flex w-full max-w-lg flex-col items-center overflow-hidden rounded-[24px] border border-white/75 bg-white/88 p-5 text-center shadow-[0_24px_54px_-24px_rgba(15,19,28,0.22)] backdrop-blur-2xl sm:rounded-[28px] sm:p-8 lg:col-span-6 lg:max-w-none dark:border-white/12 dark:bg-[#141822]/90">
-                {/* Angled Diagonal Translucent Top Artwork Accent Inside the Card (Mobile & Desktop) */}
                 <div
                   aria-hidden="true"
                   style={{ clipPath: 'polygon(0 0, 100% 0, 100% 62%, 0 100%)' }}
@@ -1262,215 +1232,116 @@ export function TopUpFlowPage({
                 </div>
 
                 <div className="relative z-10 flex w-full flex-col items-center">
-                <img
-                  src={isDark ? PUBG_LOGO_WHITE_ASSET : PUBG_LOGO_DARK_ASSET}
-                  alt="PUBG Mobile Official Logo"
-                  className="h-6 w-auto object-contain sm:h-9"
-                />
-                <h1
-                  id="step2-heading"
-                  className="font-display mt-2 text-xl font-extrabold text-[#111318] sm:mt-3 sm:text-3xl dark:text-[#F2F4F8]"
-                >
-                  {isKrGame
-                    ? 'بيانات حساب ببجي الكورية'
-                    : verifiedPlayer
-                      ? 'تأكيد الحساب'
-                      : 'تأكيد حسابك في ببجي موبايل'}
-                </h1>
-                <p className="mt-1 text-[11.5px] font-medium text-[#475061] sm:mt-1.5 sm:text-sm dark:text-[#A8B0BE]">
-                  {isKrGame
-                    ? 'أدخل رقم الـ ID لحسابك في ببجي الكورية وتابع مباشرةً لاختيار الشدات أو العروض'
-                    : verifiedPlayer
-                      ? 'راجع بيانات حسابك أدناه ثم اضغط متابعة'
-                      : 'أدخل رقم الـ ID للتحقق المباشر من حسابك قبل اختيار الباقة'}
-                </p>
+                  <img
+                    src={isDark ? PUBG_LOGO_WHITE_ASSET : PUBG_LOGO_DARK_ASSET}
+                    alt="PUBG Mobile Official Logo"
+                    className="h-6 w-auto object-contain sm:h-9"
+                  />
+                  <h1
+                    id="step2-heading"
+                    className="font-display mt-2 text-xl font-extrabold text-[#111318] sm:mt-3 sm:text-3xl dark:text-[#F2F4F8]"
+                  >
+                    {isKrGame
+                      ? 'بيانات حساب ببجي الكورية'
+                      : verifiedPlayer
+                        ? 'تأكيد الحساب'
+                        : 'تأكيد حسابك في ببجي موبايل'}
+                  </h1>
+                  <p className="mt-1 text-[11.5px] font-medium text-[#475061] sm:mt-1.5 sm:text-sm dark:text-[#A8B0BE]">
+                    {isKrGame
+                      ? 'أدخل رقم الـ ID لحسابك في ببجي الكورية وتابع مباشرةً لاختيار الشدات أو العروض'
+                      : verifiedPlayer
+                        ? 'راجع بيانات حسابك أدناه ثم اضغط متابعة'
+                        : 'أدخل رقم الـ ID للتحقق المباشر من حسابك قبل اختيار الباقة'}
+                  </p>
 
-                <div className="mt-5 w-full text-right sm:mt-7">
-                  <AnimatePresence mode="wait">
-                    {verifiedPlayer ? (
-                      <motion.div
-                        key="verified-only-card"
-                        initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                        data-testid="verified-player-card"
-                        className="space-y-5"
-                      >
-                        {/* Verified Account Row — Flat Inside Main Card (No Nested Box!) */}
-                        <div className="flex flex-row items-center justify-between gap-4 border-y border-[#14171F]/10 py-4 dark:border-white/12">
-                          <div className="shrink-0 text-right">
-                            <p className="font-display text-sm font-extrabold text-[#111318] sm:text-base dark:text-[#F2F4F8]">
-                              {selectedGame.titleAr}
-                            </p>
-                          </div>
-
-                          <div className="flex min-w-0 flex-row items-center gap-3 text-left" dir="ltr">
-                            <div
-                              data-testid="verified-player-game-icon"
-                              className="h-[58px] w-[58px] shrink-0 sm:h-[64px] sm:w-[64px]"
-                            >
-                              <img
-                                src={PUBG_GAME_ICON_ASSET}
-                                alt="PUBG Mobile"
-                                className="h-full w-full rounded-[15px] object-cover shadow-[0_10px_20px_-8px_rgba(17,19,24,0.4)]"
-                              />
+                  <div className="mt-5 w-full text-right sm:mt-7">
+                    <AnimatePresence mode="wait">
+                      {verifiedPlayer ? (
+                        <motion.div
+                          key="verified-only-card"
+                          initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                          data-testid="verified-player-card"
+                          className="space-y-5"
+                        >
+                          <div className="flex flex-row items-center justify-between gap-4 border-y border-[#14171F]/10 py-4 dark:border-white/12">
+                            <div className="shrink-0 text-right">
+                              <p className="font-display text-sm font-extrabold text-[#111318] sm:text-base dark:text-[#F2F4F8]">
+                                {selectedGame.titleAr}
+                              </p>
                             </div>
 
-                            <div className="min-w-0">
-                              <p
-                                data-testid="verified-player-name"
-                                className="font-brand-en truncate text-lg font-extrabold leading-tight text-[#111318] sm:text-xl dark:text-[#F2F4F8]"
+                            <div className="flex min-w-0 flex-row items-center gap-3 text-left" dir="ltr">
+                              <div
+                                data-testid="verified-player-game-icon"
+                                className="h-[58px] w-[58px] shrink-0 sm:h-[64px] sm:w-[64px]"
                               >
-                                {verifiedPlayer.playerName}
-                              </p>
-                              <p className="font-mono-num mt-0.5 text-xs font-bold text-[#475061] dark:text-[#A8B0BE]">
-                                ID: {verifiedPlayer.playerId}
-                              </p>
+                                <img
+                                  src={PUBG_GAME_ICON_ASSET}
+                                  alt="PUBG Mobile"
+                                  className="h-full w-full rounded-[15px] object-cover shadow-[0_10px_20px_-8px_rgba(17,19,24,0.4)]"
+                                />
+                              </div>
+
+                              <div className="min-w-0">
+                                <p
+                                  data-testid="verified-player-name"
+                                  className="font-brand-en truncate text-lg font-extrabold leading-tight text-[#111318] sm:text-xl dark:text-[#F2F4F8]"
+                                >
+                                  {verifiedPlayer.playerName}
+                                </p>
+                                <p className="font-mono-num mt-0.5 text-xs font-bold text-[#475061] dark:text-[#A8B0BE]">
+                                  ID: {verifiedPlayer.playerId}
+                                </p>
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <div className="space-y-2.5">
-                          <button
-                            type="button"
-                            onClick={() => goToStep(3)}
-                            data-testid="step2-continue-btn"
-                            className="btn-crimson-gradient tap-press inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-6 text-sm font-bold text-white shadow-[0_14px_28px_-12px_rgba(140,12,16,0.52)]"
-                          >
-                            <span>متابعة لاختيار الباقة</span>
-                            <ArrowLeft className="h-4.5 w-4.5 text-white" strokeWidth={2.4} />
-                          </button>
+                          <div className="space-y-2.5">
+                            <button
+                              type="button"
+                              onClick={() => goToStep(3)}
+                              data-testid="step2-continue-btn"
+                              className="btn-crimson-gradient tap-press inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-6 text-sm font-bold text-white shadow-[0_14px_28px_-12px_rgba(140,12,16,0.52)]"
+                            >
+                              <span>متابعة لاختيار الباقة</span>
+                              <ArrowLeft className="h-4.5 w-4.5 text-white" strokeWidth={2.4} />
+                            </button>
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setVerifiedPlayer(null);
-                              setIdError(null);
-                            }}
-                            data-testid="step2-change-account-btn"
-                            className="tap-press inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#111318]/12 bg-white/85 px-4 text-xs font-bold text-[#475061] backdrop-blur-md dark:border-white/12 dark:bg-[#1B202D]/85 dark:text-[#B4BCCB]"
-                          >
-                            تغيير الحساب أو تعديل رقم الـ ID
-                          </button>
-                        </div>
-                      </motion.div>
-                    ) : isKrGame ? (
-                      <motion.div
-                        key="kr-id-direct-form"
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -8 }}
-                        transition={{ duration: 0.2 }}
-                        className="space-y-4"
-                      >
-                        <div>
-                          <label
-                            htmlFor="wizard-pubg-kr-id"
-                            className="block text-center text-xs font-bold text-[#111318] sm:text-sm dark:text-[#F2F4F8]"
-                          >
-                            رقم المعرف في ببجي الكورية (Player ID) *
-                          </label>
-                          <input
-                            id="wizard-pubg-kr-id"
-                            type="text"
-                            inputMode="numeric"
-                            dir={playerIdInput ? 'ltr' : 'rtl'}
-                            value={playerIdInput}
-                            onChange={(e) => {
-                              setPlayerIdInput(sanitizePubgId(e.target.value));
-                              setIdError(null);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') void handleVerifyId();
-                            }}
-                            placeholder="أدخل رقم الـ ID"
-                            data-testid="kr-player-id-input"
-                            className="font-mono-num mt-2 min-h-[52px] w-full rounded-2xl border border-[#111318]/16 bg-white/95 px-4 text-center text-lg font-bold tracking-wider text-[#111318] shadow-xs placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-[#6C7689] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/16 dark:bg-[#1B202D]/95 dark:text-[#F2F4F8]"
-                          />
-                        </div>
-
-                        <div>
-                          <label
-                            htmlFor="wizard-pubg-kr-nick"
-                            className="block text-center text-xs font-bold text-[#475061] dark:text-[#A8B0BE]"
-                          >
-                            اسم الحساب داخل اللعبة (اختياري)
-                          </label>
-                          <input
-                            id="wizard-pubg-kr-nick"
-                            type="text"
-                            value={krNicknameInput}
-                            onChange={(e) => setKrNicknameInput(e.target.value.slice(0, 32))}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') handleConfirmKrId();
-                            }}
-                            placeholder="اكتب اسمك في اللعبة (اختياري)"
-                            data-testid="kr-player-name-input"
-                            className="mt-1.5 min-h-[46px] w-full rounded-2xl border border-[#111318]/14 bg-white/90 px-4 text-center text-sm font-semibold text-[#111318] placeholder:text-xs placeholder:font-normal placeholder:text-[#6C7689] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/14 dark:bg-[#1B202D]/90 dark:text-[#F2F4F8]"
-                          />
-                        </div>
-
-                        {idError && (
-                          <p role="alert" className="text-center text-xs font-bold text-[#8C0C10] dark:text-[#F87171]">
-                            {idError}
-                          </p>
-                        )}
-
-                        <div className="space-y-2.5">
-                          <button
-                            type="button"
-                            disabled={isVerifyingId}
-                            onClick={() => void handleVerifyId()}
-                            data-testid="kr-verify-id-btn"
-                            className="btn-crimson-gradient tap-press inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-6 text-sm font-bold text-white shadow-[0_14px_28px_-12px_rgba(140,12,16,0.52)] disabled:opacity-70"
-                          >
-                            {isVerifyingId ? (
-                              <Loader2 className="h-4 w-4 animate-spin text-white" strokeWidth={2.3} />
-                            ) : (
-                              <Search className="h-4 w-4 text-white" strokeWidth={2.2} />
-                            )}
-                            <span>{isVerifyingId ? 'جاري التحقق من الحساب...' : 'تحقق من الحساب'}</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={handleConfirmKrId}
-                            data-testid="kr-step2-continue-btn"
-                            className="tap-press inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-[#111318]/14 bg-white/90 px-5 text-xs font-bold text-[#14171F] shadow-2xs dark:border-white/14 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-                          >
-                            <span>المتابعة مباشرة بالـ ID لاختيار الباقة</span>
-                            <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
-                          </button>
-                        </div>
-
-                        <div className="mt-4 flex flex-col items-center gap-1 border-t border-[#14171F]/10 pt-3.5 text-center dark:border-white/12">
-                          <p className="inline-flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#475061] dark:text-[#B4BCCB]">
-                            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#111318] dark:text-[#F2F4F8]" strokeWidth={2.2} />
-                            <span>شحن مباشر لببجي الكورية بالـ ID فقط بدون كلمة مرور 100%</span>
-                          </p>
-                        </div>
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        key="id-input-only-form"
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -8 }}
-                        transition={{ duration: 0.2 }}
-                        className="space-y-4"
-                      >
-                        <div>
-                          <label
-                            htmlFor="wizard-pubg-id"
-                            className="block text-center text-xs font-bold text-[#111318] sm:text-sm dark:text-[#F2F4F8]"
-                          >
-                            رقم المعرف (Player ID)
-                          </label>
-
-                          <div className="mt-2.5 flex flex-col gap-3">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setVerifiedPlayer(null);
+                                setIdError(null);
+                              }}
+                              data-testid="step2-change-account-btn"
+                              className="tap-press inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#111318]/12 bg-white/85 px-4 text-xs font-bold text-[#475061] backdrop-blur-md dark:border-white/12 dark:bg-[#1B202D]/85 dark:text-[#B4BCCB]"
+                            >
+                              تغيير الحساب أو تعديل رقم الـ ID
+                            </button>
+                          </div>
+                        </motion.div>
+                      ) : isKrGame ? (
+                        <motion.div
+                          key="kr-id-direct-form"
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -8 }}
+                          transition={{ duration: 0.2 }}
+                          className="space-y-4"
+                        >
+                          <div>
+                            <label
+                              htmlFor="wizard-pubg-kr-id"
+                              className="block text-center text-xs font-bold text-[#111318] sm:text-sm dark:text-[#F2F4F8]"
+                            >
+                              رقم المعرف في ببجي الكورية (Player ID) *
+                            </label>
                             <input
-                              id="wizard-pubg-id"
+                              id="wizard-pubg-kr-id"
                               type="text"
                               inputMode="numeric"
                               dir={playerIdInput ? 'ltr' : 'rtl'}
@@ -1480,69 +1351,146 @@ export function TopUpFlowPage({
                                 setIdError(null);
                               }}
                               onKeyDown={(e) => {
-                                if (e.key === 'Enter') void handleVerifyId();
+                                if (e.key === 'Enter') handleConfirmKrId();
                               }}
                               placeholder="أدخل رقم الـ ID"
-                              className="font-mono-num min-h-[54px] w-full rounded-2xl border border-[#111318]/16 bg-white/95 px-4 text-center text-lg font-bold tracking-wider text-[#111318] shadow-xs placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-[#6C7689] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/16 dark:bg-[#1B202D]/95 dark:text-[#F2F4F8]"
+                              data-testid="kr-player-id-input"
+                              className="font-mono-num mt-2 min-h-[52px] w-full rounded-2xl border border-[#111318]/16 bg-white/95 px-4 text-center text-lg font-bold tracking-wider text-[#111318] shadow-xs placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-[#6C7689] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/16 dark:bg-[#1B202D]/95 dark:text-[#F2F4F8]"
                             />
-                            <button
-                              type="button"
-                              disabled={isVerifyingId}
-                              onClick={() => void handleVerifyId()}
-                              data-testid="verify-player-id-btn"
-                              className="btn-crimson-gradient tap-press inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-6 text-sm font-bold text-white shadow-[0_12px_24px_-12px_rgba(140,12,16,0.52)] disabled:opacity-70"
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="wizard-pubg-kr-nick"
+                              className="block text-center text-xs font-bold text-[#475061] dark:text-[#A8B0BE]"
                             >
-                              {isVerifyingId ? (
-                                <Loader2 className="h-4 w-4 animate-spin text-white" strokeWidth={2.3} />
-                              ) : (
-                                <Search className="h-4 w-4 text-white" strokeWidth={2.2} />
-                              )}
-                              <span>{isVerifyingId ? 'جاري التحقق...' : 'تحقق من الحساب'}</span>
-                            </button>
+                              اسم الحساب داخل اللعبة (اختياري)
+                            </label>
+                            <input
+                              id="wizard-pubg-kr-nick"
+                              type="text"
+                              value={krNicknameInput}
+                              onChange={(e) => setKrNicknameInput(e.target.value.slice(0, 32))}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleConfirmKrId();
+                              }}
+                              placeholder="اكتب اسمك في اللعبة (اختياري)"
+                              data-testid="kr-player-name-input"
+                              className="mt-1.5 min-h-[46px] w-full rounded-2xl border border-[#111318]/14 bg-white/90 px-4 text-center text-sm font-semibold text-[#111318] placeholder:text-xs placeholder:font-normal placeholder:text-[#6C7689] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/14 dark:bg-[#1B202D]/90 dark:text-[#F2F4F8]"
+                            />
                           </div>
 
                           {idError && (
-                            <p role="alert" className="mt-2.5 text-center text-xs font-bold text-[#8C0C10] dark:text-[#F87171]">
+                            <p role="alert" className="text-center text-xs font-bold text-[#8C0C10] dark:text-[#F87171]">
                               {idError}
                             </p>
                           )}
-                        </div>
 
-                        {/* Flat Helper Info Inside Main Card (No Nested Section Box!) */}
-                        <div className="mt-5 flex flex-col items-center gap-1.5 border-t border-[#14171F]/10 pt-4 text-center dark:border-white/12">
-                          <img
-                            src={PUBG_GAME_ICON_ASSET}
-                            alt="PUBG Mobile"
-                            className="h-9 w-9 rounded-xl object-cover shadow-xs"
-                          />
-                          <p className="text-xs font-bold text-[#111318] dark:text-[#F2F4F8]">
-                            أين تجد رقم الـ ID؟
-                          </p>
-                          <p className="max-w-xs text-[11.5px] leading-relaxed text-[#475061] dark:text-[#A8B0BE]">
-                            افتح ببجي موبايل ← اضغط على صورتك أعلى اليسار ← انسخ الرقم بجانب الاسم.
-                          </p>
-                          <p className="mt-0.5 inline-flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#475061] dark:text-[#B4BCCB]">
-                            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#111318] dark:text-[#F2F4F8]" strokeWidth={2.2} />
-                            <span>تحقق مباشر من الحساب بدون كلمة مرور 100%</span>
-                          </p>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                          <button
+                            type="button"
+                            onClick={handleConfirmKrId}
+                            data-testid="kr-step2-continue-btn"
+                            className="btn-crimson-gradient tap-press inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-6 text-sm font-bold text-white shadow-[0_14px_28px_-12px_rgba(140,12,16,0.52)]"
+                          >
+                            <span>المتابعة مباشرة بالـ ID لاختيار الباقة</span>
+                            <ArrowLeft className="h-4.5 w-4.5 text-white" strokeWidth={2.4} />
+                          </button>
+
+                          <div className="mt-4 flex flex-col items-center gap-1 border-t border-[#14171F]/10 pt-3.5 text-center dark:border-white/12">
+                            <p className="inline-flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#475061] dark:text-[#B4BCCB]">
+                              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#111318] dark:text-[#F2F4F8]" strokeWidth={2.2} />
+                              <span>شحن مباشر لببجي الكورية بالـ ID فقط بدون كلمة مرور 100%</span>
+                            </p>
+                          </div>
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key="id-input-only-form"
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -8 }}
+                          transition={{ duration: 0.2 }}
+                          className="space-y-4"
+                        >
+                          <div>
+                            <label
+                              htmlFor="wizard-pubg-id"
+                              className="block text-center text-xs font-bold text-[#111318] sm:text-sm dark:text-[#F2F4F8]"
+                            >
+                              رقم المعرف (Player ID)
+                            </label>
+
+                            <div className="mt-2.5 flex flex-col gap-3">
+                              <input
+                                id="wizard-pubg-id"
+                                type="text"
+                                inputMode="numeric"
+                                dir={playerIdInput ? 'ltr' : 'rtl'}
+                                value={playerIdInput}
+                                onChange={(e) => {
+                                  setPlayerIdInput(sanitizePubgId(e.target.value));
+                                  setIdError(null);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') void handleVerifyId();
+                                }}
+                                placeholder="أدخل رقم الـ ID"
+                                className="font-mono-num min-h-[54px] w-full rounded-2xl border border-[#111318]/16 bg-white/95 px-4 text-center text-lg font-bold tracking-wider text-[#111318] shadow-xs placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-[#6C7689] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/16 dark:bg-[#1B202D]/95 dark:text-[#F2F4F8]"
+                              />
+                              <button
+                                type="button"
+                                disabled={isVerifyingId}
+                                onClick={() => void handleVerifyId()}
+                                data-testid="verify-player-id-btn"
+                                className="btn-crimson-gradient tap-press inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-6 text-sm font-bold text-white shadow-[0_12px_24px_-12px_rgba(140,12,16,0.52)] disabled:opacity-70"
+                              >
+                                {isVerifyingId ? (
+                                  <Loader2 className="h-4 w-4 animate-spin text-white" strokeWidth={2.3} />
+                                ) : (
+                                  <Search className="h-4 w-4 text-white" strokeWidth={2.2} />
+                                )}
+                                <span>{isVerifyingId ? 'جاري التحقق...' : 'تحقق من الحساب'}</span>
+                              </button>
+                            </div>
+
+                            {idError && (
+                              <p role="alert" className="mt-2.5 text-center text-xs font-bold text-[#8C0C10] dark:text-[#F87171]">
+                                {idError}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="mt-5 flex flex-col items-center gap-1.5 border-t border-[#14171F]/10 pt-4 text-center dark:border-white/12">
+                            <img
+                              src={PUBG_GAME_ICON_ASSET}
+                              alt="PUBG Mobile"
+                              className="h-9 w-9 rounded-xl object-cover shadow-xs"
+                            />
+                            <p className="text-xs font-bold text-[#111318] dark:text-[#F2F4F8]">
+                              أين تجد رقم الـ ID؟
+                            </p>
+                            <p className="max-w-xs text-[11.5px] leading-relaxed text-[#475061] dark:text-[#A8B0BE]">
+                              افتح ببجي موبايل ← اضغط على صورتك أعلى اليسار ← انسخ الرقم بجانب الاسم.
+                            </p>
+                            <p className="mt-0.5 inline-flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#475061] dark:text-[#B4BCCB]">
+                              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#111318] dark:text-[#F2F4F8]" strokeWidth={2.2} />
+                              <span>تحقق مباشر من الحساب بدون كلمة مرور 100%</span>
+                            </p>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 </div>
               </div>
 
-              {/* DESKTOP ONLY LEFT STAGE: Clean Aligned Slanted Erangel Frame + Layered Crimson Offset + Balanced Floating UC Trio */}
               <div
                 aria-hidden="true"
                 data-testid="step2-desktop-operator-stage"
                 className="relative hidden min-h-[500px] items-center justify-center overflow-visible lg:col-span-6 lg:flex"
               >
-                {/* Soft Neutral Ambient Glow Behind Frame */}
                 <div className="pointer-events-none absolute h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,rgba(140,12,16,0.16)_0%,rgba(148,163,184,0.18)_48%,transparent_72%)] blur-2xl dark:bg-[radial-gradient(circle,rgba(140,12,16,0.3)_0%,rgba(51,65,85,0.24)_50%,transparent_72%)]" />
 
-                {/* Unified Floating Composition: Rotates Between Classic Red-Smoke Erangel + Slide #1 (Lvl 3) & Slide #3 (Classic) Collages */}
                 <motion.div
                   animate={{ y: [0, -7, 0] }}
                   transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
@@ -1562,19 +1510,14 @@ export function TopUpFlowPage({
                             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
                             className="relative h-full w-full"
                           >
-                            {/* Matching-Angle Deep Crimson Offset Backing Plate */}
                             <div
                               style={{ clipPath: 'polygon(12% 0%, 100% 0%, 88% 100%, 0% 100%)' }}
                               className="pointer-events-none absolute inset-0 translate-x-3.5 translate-y-3.5 bg-[#8C0C10]/88 shadow-[0_24px_48px_-20px_rgba(140,12,16,0.55)]"
                             />
-
-                            {/* Subtle Matching-Angle Hairline Frame on Opposite Corner */}
                             <div
                               style={{ clipPath: 'polygon(12% 0%, 100% 0%, 88% 100%, 0% 100%)' }}
                               className="pointer-events-none absolute inset-0 -translate-x-2.5 -translate-y-2.5 border border-[#14171F]/12 bg-white/30 backdrop-blur-sm dark:border-white/15 dark:bg-white/6"
                             />
-
-                            {/* Classic Red-Smoke Erangel Keyart Inside Slanted Frame */}
                             <div
                               style={{ clipPath: 'polygon(12% 0%, 100% 0%, 88% 100%, 0% 100%)' }}
                               className="relative z-10 h-full w-full overflow-hidden bg-[#111318] shadow-[0_30px_60px_-24px_rgba(0,0,0,0.58)]"
@@ -1600,7 +1543,6 @@ export function TopUpFlowPage({
                           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
                           className="relative flex h-[395px] w-[405px] items-center justify-center"
                         >
-                          {/* 3-Card Fanned PUBG Collage Behind Character */}
                           <div className="pointer-events-none absolute top-2 left-1/2 z-0 h-[126px] w-[200px] -translate-x-1/2 overflow-hidden rounded-2xl border-2 border-white/85 bg-[#11151E] opacity-92 shadow-[0_16px_30px_-14px_rgba(15,19,28,0.34)] dark:border-white/22">
                             <img
                               src={activeVisual.top}
@@ -1625,8 +1567,6 @@ export function TopUpFlowPage({
                               className="h-full w-full object-cover object-top"
                             />
                           </div>
-
-                          {/* Transparent Foreground PUBG Character Cutout */}
                           <img
                             src={activeVisual.characterSrc}
                             alt={activeVisual.alt}
@@ -1638,7 +1578,6 @@ export function TopUpFlowPage({
                     })()}
                   </AnimatePresence>
 
-                  {/* Balanced Trio of Official Transparent UC Packs Popping Off the Frame Edges */}
                   <motion.img
                     src={UC_1800_ASSET}
                     alt=""
@@ -1665,7 +1604,6 @@ export function TopUpFlowPage({
             </motion.section>
           )}
 
-          {/* STEP 3: Centered Heading & Frosted Glass Category Tabs + Animated Grid + Centered Desktop Summary Sidebar */}
           {step === 3 && (
             <motion.section
               key="step-3"
@@ -1679,7 +1617,6 @@ export function TopUpFlowPage({
               className="w-full"
             >
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
-                {/* RIGHT COLUMN (RTL col 1, lg:col-span-8): Fixed-Height Heading + Glass Category Switcher + Animated Glass Grid */}
                 <div className="flex flex-col lg:col-span-8">
                   <div className="flex flex-col items-center gap-3 text-center">
                     <div className="flex items-center justify-center gap-2">
@@ -1697,7 +1634,6 @@ export function TopUpFlowPage({
                       اختر الباقة أو الاشتراك
                     </h1>
 
-                    {/* Dynamic Category Tabs: 4 tabs for Global, 2 focused tabs (UC + KR Offers) for KR */}
                     <div
                       role="tablist"
                       aria-label="أقسام باقات ببجي موبايل"
@@ -1740,7 +1676,6 @@ export function TopUpFlowPage({
                     </div>
                   </div>
 
-                  {/* Fixed-Height Packages Wrapper (Larger Mobile UI + Extra PC Height So Bottom Text Never Clips) */}
                   <div className="mt-3 min-h-[416px] sm:mt-4 sm:min-h-[584px] lg:min-h-[590px]">
                     <AnimatePresence mode="wait">
                       <motion.div
@@ -1768,113 +1703,108 @@ export function TopUpFlowPage({
                                   : 'border-white/85 bg-white/74 shadow-[0_12px_28px_-20px_rgba(15,19,28,0.2)]'
                               }`}
                             >
-                            {/* Subtle Selection Radio Dot + Clean Unboxed Badge Icon */}
-                            <div className="flex w-full shrink-0 items-center justify-between gap-1">
-                              <span className="inline-flex min-w-0 items-center gap-1 truncate text-[10px] font-bold text-[#525D70] sm:text-[11px] dark:text-[#A8B0BE]">
-                                {pkg.promoBadgeAr?.includes('توفير') ? (
-                                  <Flame className="h-3 w-3 shrink-0 text-[#DC351C] sm:h-3.5 sm:w-3.5 dark:text-[#FF785A]" strokeWidth={2.3} />
-                                ) : pkg.promoBadgeAr?.includes('طلباً') || pkg.tierLabelAr.includes('الأكثر مبيعاً') ? (
-                                  <TrendingUp className="h-3 w-3 shrink-0 text-[#8C0C10] sm:h-3.5 sm:w-3.5 dark:text-[#F26870]" strokeWidth={2.3} />
-                                ) : pkg.isVip ? (
-                                  <Crown className="h-3 w-3 shrink-0 text-[#B47B12] sm:h-3.5 sm:w-3.5 dark:text-[#F5C55B]" strokeWidth={2.2} />
-                                ) : pkg.promoBadgeAr ? (
-                                  <Sparkles className="h-3 w-3 shrink-0 text-[#8C0C10] sm:h-3.5 sm:w-3.5 dark:text-[#F26870]" strokeWidth={2.2} />
-                                ) : null}
-                                <span className="truncate">
-                                  {pkg.category === 'uc' ? pkg.tierLabelAr : (pkg.promoBadgeAr ?? '')}
-                                </span>
-                              </span>
-                              <span
-                                className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border sm:h-5 sm:w-5 ${
-                                  isSelected
-                                    ? 'border-[#8F1426] btn-crimson-gradient text-white'
-                                    : 'border-[#14171F]/20 bg-white/85 text-transparent'
-                                }`}
-                              >
-                                <Check className="h-2.5 w-2.5 sm:h-3 sm:w-3" strokeWidth={3} />
-                              </span>
-                            </div>
-
-                            {/* Official Transparent UC Image */}
-                            <div className="my-1.5 flex h-14 w-full shrink-0 items-center justify-center sm:my-2 sm:h-20 lg:h-24">
-                              <img
-                                src={pkg.imageSrc}
-                                alt={pkg.imageAlt}
-                                referrerPolicy="no-referrer"
-                                className="max-h-full w-auto max-w-full object-contain drop-shadow-[0_10px_14px_rgba(15,19,28,0.16)]"
-                              />
-                            </div>
-
-                            {/* Pack Title / UC Amount & EGP Price */}
-                            <div className="w-full shrink-0">
-                              {pkg.category === 'uc' ? (
-                                <>
-                                  <div
-                                    className="flex flex-wrap items-baseline justify-center gap-x-1 whitespace-nowrap"
-                                    dir="ltr"
-                                  >
-                                    <span
-                                      className={`font-display gold-metallic-text tabular-nums font-extrabold ${
-                                        pkg.bonusUc > 0
-                                          ? 'text-[15px] sm:text-[21px]'
-                                          : 'text-lg sm:text-2xl'
-                                      }`}
-                                    >
-                                      {formatUc(pkg.ucAmount)}
-                                      {pkg.bonusUc > 0 ? ` + ${formatUc(pkg.bonusUc)}` : ''}
-                                    </span>
-                                    <span className="font-brand-en text-[10px] font-extrabold text-[#9A6E1B] sm:text-xs">
-                                      UC
-                                    </span>
-                                  </div>
-                                  <p className="mt-0.5 min-h-[15px] text-[10px] font-semibold text-[#525D70] tabular-nums sm:min-h-[16px] sm:text-[11px]">
-                                    {pkg.bonusUc > 0
-                                      ? `الإجمالي ${formatUc(pkg.ucAmount + pkg.bonusUc)} UC`
-                                      : 'شحن فوري'}
-                                  </p>
-                                </>
-                              ) : (
-                                <>
-                                  <p className="font-display truncate text-xs font-bold text-[#14171F] sm:text-sm">
-                                    {pkg.tierLabelAr}
-                                  </p>
-                                  <p dir="ltr" className="mt-0.5 text-[10.5px] font-bold text-[#9A6E1B] tabular-nums sm:text-[11px]">
-                                    {formatUc(pkg.ucAmount)} UC
-                                    {pkg.bonusUc > 0 ? ` + ${formatUc(pkg.bonusUc)}` : ''}
-                                  </p>
-                                  {pkg.category === 'kr_offers' && (
-                                    <p className="mt-0.5 hidden truncate text-[10px] font-medium text-[#525D70] sm:block">
-                                      {pkg.deliveryNoteAr}
-                                    </p>
-                                  )}
-                                </>
-                              )}
-
-                              <div className="mt-2 flex flex-wrap items-baseline justify-center gap-1.5 border-t border-[#14171F]/8 pt-2 sm:mt-2.5 sm:pt-2.5">
-                                <span className="font-display tabular-nums text-base font-extrabold leading-none text-[#14171F] sm:text-lg">
-                                  {formatEgp(pkg.priceEgp)}
-                                </span>
-                                {pkg.originalPriceEgp && pkg.originalPriceEgp > pkg.priceEgp && (
-                                  <span className="font-display tabular-nums text-[11px] font-bold leading-none text-[#7C8698] line-through sm:text-xs dark:text-[#848FA3]">
-                                    {formatEgp(pkg.originalPriceEgp)}
+                              <div className="flex w-full shrink-0 items-center justify-between gap-1">
+                                <span className="inline-flex min-w-0 items-center gap-1 truncate text-[10px] font-bold text-[#525D70] sm:text-[11px] dark:text-[#A8B0BE]">
+                                  {pkg.promoBadgeAr?.includes('توفير') ? (
+                                    <Flame className="h-3 w-3 shrink-0 text-[#DC351C] sm:h-3.5 sm:w-3.5 dark:text-[#FF785A]" strokeWidth={2.3} />
+                                  ) : pkg.promoBadgeAr?.includes('طلباً') || pkg.tierLabelAr.includes('الأكثر مبيعاً') ? (
+                                    <TrendingUp className="h-3 w-3 shrink-0 text-[#8C0C10] sm:h-3.5 sm:w-3.5 dark:text-[#F26870]" strokeWidth={2.3} />
+                                  ) : pkg.isVip ? (
+                                    <Crown className="h-3 w-3 shrink-0 text-[#B47B12] sm:h-3.5 sm:w-3.5 dark:text-[#F5C55B]" strokeWidth={2.2} />
+                                  ) : pkg.promoBadgeAr ? (
+                                    <Sparkles className="h-3 w-3 shrink-0 text-[#8C0C10] sm:h-3.5 sm:w-3.5 dark:text-[#F26870]" strokeWidth={2.2} />
+                                  ) : null}
+                                  <span className="truncate">
+                                    {pkg.category === 'uc' ? pkg.tierLabelAr : (pkg.promoBadgeAr ?? '')}
                                   </span>
-                                )}
+                                </span>
+                                <span
+                                  className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border sm:h-5 sm:w-5 ${
+                                    isSelected
+                                      ? 'border-[#8F1426] btn-crimson-gradient text-white'
+                                      : 'border-[#14171F]/20 bg-white/85 text-transparent'
+                                  }`}
+                                >
+                                  <Check className="h-2.5 w-2.5 sm:h-3 sm:w-3" strokeWidth={3} />
+                                </span>
                               </div>
-                            </div>
-                          </motion.button>
-                        );
-                      })}
-                    </motion.div>
-                  </AnimatePresence>
+
+                              <div className="my-1.5 flex h-14 w-full shrink-0 items-center justify-center sm:my-2 sm:h-20 lg:h-24">
+                                <img
+                                  src={pkg.imageSrc}
+                                  alt={pkg.imageAlt}
+                                  referrerPolicy="no-referrer"
+                                  className="max-h-full w-auto max-w-full object-contain drop-shadow-[0_10px_14px_rgba(15,19,28,0.16)]"
+                                />
+                              </div>
+
+                              <div className="w-full shrink-0">
+                                {pkg.category === 'uc' ? (
+                                  <>
+                                    <div
+                                      className="flex flex-wrap items-baseline justify-center gap-x-1 whitespace-nowrap"
+                                      dir="ltr"
+                                    >
+                                      <span
+                                        className={`font-display gold-metallic-text tabular-nums font-extrabold ${
+                                          pkg.bonusUc > 0
+                                            ? 'text-[15px] sm:text-[21px]'
+                                            : 'text-lg sm:text-2xl'
+                                        }`}
+                                      >
+                                        {formatUc(pkg.ucAmount)}
+                                        {pkg.bonusUc > 0 ? ` + ${formatUc(pkg.bonusUc)}` : ''}
+                                      </span>
+                                      <span className="font-brand-en text-[10px] font-extrabold text-[#9A6E1B] sm:text-xs">
+                                        UC
+                                      </span>
+                                    </div>
+                                    <p className="mt-0.5 min-h-[15px] text-[10px] font-semibold text-[#525D70] tabular-nums sm:min-h-[16px] sm:text-[11px]">
+                                      {pkg.bonusUc > 0
+                                        ? `الإجمالي ${formatUc(pkg.ucAmount + pkg.bonusUc)} UC`
+                                        : 'شحن فوري'}
+                                    </p>
+                                  </>
+                                ) : (
+                                  <>
+                                    <p className="font-display truncate text-xs font-bold text-[#14171F] sm:text-sm">
+                                      {pkg.tierLabelAr}
+                                    </p>
+                                    <p dir="ltr" className="mt-0.5 text-[10.5px] font-bold text-[#9A6E1B] tabular-nums sm:text-[11px]">
+                                      {formatUc(pkg.ucAmount)} UC
+                                      {pkg.bonusUc > 0 ? ` + ${formatUc(pkg.bonusUc)}` : ''}
+                                    </p>
+                                    {pkg.category === 'kr_offers' && (
+                                      <p className="mt-0.5 hidden truncate text-[10px] font-medium text-[#525D70] sm:block">
+                                        {pkg.deliveryNoteAr}
+                                      </p>
+                                    )}
+                                  </>
+                                )}
+
+                                <div className="mt-2 flex flex-wrap items-baseline justify-center gap-1.5 border-t border-[#14171F]/8 pt-2 sm:mt-2.5 sm:pt-2.5">
+                                  <span className="font-display tabular-nums text-base font-extrabold leading-none text-[#14171F] sm:text-lg">
+                                    {formatEgp(pkg.priceEgp)}
+                                  </span>
+                                  {pkg.originalPriceEgp && pkg.originalPriceEgp > pkg.priceEgp && (
+                                    <span className="font-display tabular-nums text-[11px] font-bold leading-none text-[#7C8698] line-through sm:text-xs dark:text-[#848FA3]">
+                                      {formatEgp(pkg.originalPriceEgp)}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </motion.button>
+                          );
+                        })}
+                      </motion.div>
+                    </AnimatePresence>
                   </div>
                 </div>
 
-                {/* DESKTOP LEFT FROSTED GLASS SUMMARY SIDEBAR (Soft Top Artwork Gradient Across Title & Player) */}
                 <aside
                   data-testid="step3-left-summary"
                   className="relative hidden overflow-hidden rounded-[24px] border border-white/85 bg-white/84 shadow-[0_20px_44px_-22px_rgba(15,19,28,0.22)] backdrop-blur-2xl lg:col-span-4 lg:flex lg:h-full lg:flex-col dark:border-white/12 dark:bg-[#141822]/90"
                 >
-                  {/* Soft Translucent PUBG Artwork Fading Down Behind Title & Player Name */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-0 top-0 z-0 h-48 overflow-hidden"
@@ -1888,7 +1818,6 @@ export function TopUpFlowPage({
                     <div className="absolute inset-0 bg-gradient-to-b from-white/25 via-white/70 to-white/100 dark:from-[#141822]/25 dark:via-[#141822]/75 dark:to-[#141822]" />
                   </div>
 
-                  {/* Clean Header Flowing Directly Into Card (No Hard Line Underneath) */}
                   <div className="relative z-10 flex flex-col items-center justify-center px-5 pt-6 pb-2 text-center">
                     <span className="font-display text-base font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
                       ملخص الشحن
@@ -1896,12 +1825,10 @@ export function TopUpFlowPage({
                   </div>
 
                   <div className="relative z-10 flex flex-1 flex-col gap-4 px-5 pt-3.5 pb-5 text-center">
-                    {/* Customer Identity Slightly Lowered Over Top Gradient */}
                     <div className="pt-1">
                       {renderSummaryPlayerCard('summary-player-info')}
                     </div>
 
-                    {/* Selected Pack Preview (Expands Flexibly to Fill Vertical Space — Larger UC Artwork & Details) */}
                     <div className="mt-1 flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-[#14171F]/8 bg-white/82 px-5 py-6 text-center shadow-[0_10px_24px_-18px_rgba(15,19,28,0.18)] dark:border-white/10 dark:bg-white/[0.04]">
                       {(() => {
                         const badgeText = selectedPackage.promoBadgeAr;
@@ -1974,12 +1901,8 @@ export function TopUpFlowPage({
                       </div>
                     </div>
 
-                    {/* Collapsible Coupon Trigger / Applied Banner */}
-                    <div>
-                      {renderCouponBlock(false)}
-                    </div>
+                    <div>{renderCouponBlock(false)}</div>
 
-                    {/* Bottom Total Price + Primary CTA (Clean Flat Layout, Zero Box Behind Total) */}
                     <div className="space-y-3.5 border-t border-[#14171F]/10 pt-3.5 text-center dark:border-white/10">
                       {couponState.discountEgp > 0 && (
                         <div className="flex items-center justify-center gap-2 text-xs text-[#8F1426] dark:text-[#F26870]">
@@ -2028,7 +1951,6 @@ export function TopUpFlowPage({
             </motion.section>
           )}
 
-          {/* STEP 4: Payment Selection (Right) + Order Summary (Left) -> Auto-Generate Operation Code */}
           {step === 4 && verifiedPlayer && (
             <motion.section
               key="step-4"
@@ -2042,7 +1964,6 @@ export function TopUpFlowPage({
               data-testid="step4-checkout-grid"
               className="w-full"
             >
-              {/* Restful Heading (Compact on Mobile, Spacious on Desktop) */}
               <div className="mb-3 flex flex-col items-center justify-center gap-1 text-center sm:mb-5">
                 <div className="flex items-center justify-center gap-2.5 sm:gap-3">
                   <div className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-xl bg-[#14171F] text-white shadow-xs sm:h-10 sm:w-10 dark:border dark:border-white/14 dark:bg-[#1B202D] dark:text-[#F2F4F8]">
@@ -2063,7 +1984,6 @@ export function TopUpFlowPage({
               </div>
 
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-stretch lg:gap-6">
-                {/* RIGHT COLUMN (RTL col 1, lg:col-span-7): Wide Full-Height Frosted Glass Payment Tiles on Desktop */}
                 <div className="flex flex-col lg:col-span-7">
                   <div className="flex flex-1 flex-col justify-between rounded-[22px] border border-white/75 bg-white/52 p-3.5 shadow-[0_18px_40px_-24px_rgba(15,19,28,0.2)] backdrop-blur-2xl sm:rounded-[26px] sm:p-5 lg:p-6 dark:border-white/12 dark:bg-[#141822]/55">
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:flex-1 lg:grid-cols-2 lg:auto-rows-fr lg:gap-4">
@@ -2085,7 +2005,6 @@ export function TopUpFlowPage({
                                 : 'border-white/65 bg-white/46 hover:bg-white/72 dark:border-white/10 dark:bg-white/[0.045] dark:hover:bg-white/[0.085]'
                             }`}
                           >
-                            {/* Subtle Glass Selection Indicator Dot */}
                             <span
                               aria-hidden="true"
                               className={`absolute top-2.5 left-2.5 flex h-4.5 w-4.5 items-center justify-center rounded-full border transition-all lg:top-3.5 lg:left-3.5 lg:h-5 lg:w-5 ${
@@ -2114,7 +2033,6 @@ export function TopUpFlowPage({
                         );
                       })}
 
-                      {/* 6th Balanced Frosted Glass Tile: Fawry Pay (Soon) */}
                       <div
                         aria-disabled="true"
                         className="flex min-h-[106px] cursor-not-allowed flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/55 bg-white/30 p-3 text-center opacity-70 backdrop-blur-xl grayscale sm:min-h-[126px] sm:gap-2 sm:p-4 lg:min-h-[146px] lg:gap-2.5 lg:p-6 dark:border-white/8 dark:bg-white/[0.03]"
@@ -2141,9 +2059,7 @@ export function TopUpFlowPage({
                   </div>
                 </div>
 
-                {/* DESKTOP LEFT COLUMN (RTL col 2, lg:col-span-5): Spacious Equal Height Order Summary */}
                 <aside className="relative hidden overflow-hidden rounded-[24px] border border-white/85 bg-white/84 shadow-[0_20px_44px_-22px_rgba(15,19,28,0.22)] backdrop-blur-2xl lg:col-span-5 lg:flex lg:h-full lg:flex-col dark:border-white/12 dark:bg-[#141822]/90">
-                  {/* Soft Translucent PUBG Artwork Fading Down Behind Title & Player Name */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-0 top-0 z-0 h-48 overflow-hidden"
@@ -2164,7 +2080,6 @@ export function TopUpFlowPage({
                   </div>
 
                   <div className="relative z-10 flex flex-1 flex-col gap-4 px-6 pt-3.5 pb-6 text-center">
-                    {/* Player Row Sitting Cleanly Over Top Gradient */}
                     <div className="pt-1">
                       {renderSummaryPlayerCard('step4-summary-player-info')}
                     </div>
@@ -2192,12 +2107,8 @@ export function TopUpFlowPage({
                       </button>
                     </div>
 
-                    {/* Coupon Discount Box directly visible in Step 4 Order Details */}
-                    <div>
-                      {renderCouponBlock(false)}
-                    </div>
+                    <div>{renderCouponBlock(false)}</div>
 
-                    {/* Price Breakdown Card Filling Middle Space Cleanly */}
                     <div className="flex flex-1 flex-col justify-center gap-2 rounded-2xl border border-[#14171F]/8 bg-[#F8F9FB]/92 px-4 py-4 text-center text-xs dark:border-white/10 dark:bg-white/[0.04]">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-[#525D70] dark:text-[#A8B0BE]">سعر الباقة</span>
@@ -2257,7 +2168,6 @@ export function TopUpFlowPage({
             </motion.section>
           )}
 
-          {/* STEP 5: Wide 2-Column Frosted Glass Layout — HUGE Transfer Amount & Operation Code + 3-Field Proof Form */}
           {step === 5 && verifiedPlayer && (
             <motion.section
               key="step-5"
@@ -2271,7 +2181,6 @@ export function TopUpFlowPage({
               data-testid="step5-proof-section"
               className="mx-auto w-full pt-5 pb-4 sm:pt-8 sm:pb-6"
             >
-              {/* Centered Heading OUTSIDE & ABOVE the Step 5 2-Phase Card */}
               <div className="mb-4 flex flex-col items-center justify-center gap-1.5 text-center sm:mb-5">
                 <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#14171F] text-white shadow-xs sm:h-10 sm:w-10 dark:border dark:border-white/14 dark:bg-[#1B202D] dark:text-[#F2F4F8]">
                   <ReceiptText className="h-4.5 w-4.5 sm:h-5 sm:w-5" strokeWidth={2.1} />
@@ -2289,9 +2198,7 @@ export function TopUpFlowPage({
                 </h1>
               </div>
 
-              {/* Unified Centered Frosted Glass Card with Translucent PUBG Artwork Backdrop */}
               <div className="relative mx-auto w-full max-w-xl overflow-hidden rounded-[24px] border border-white/85 bg-white/88 shadow-[0_24px_54px_-22px_rgba(15,19,28,0.22)] backdrop-blur-2xl sm:rounded-[28px] dark:border-white/12 dark:bg-[#141822]/90">
-                {/* Soft Translucent PUBG Key Art Fading Down Behind Top of Card */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 top-0 z-0 h-44 overflow-hidden sm:h-48"
@@ -2308,7 +2215,6 @@ export function TopUpFlowPage({
                 <div className="relative z-10 p-4 text-right sm:p-6 lg:p-7">
                   <AnimatePresence mode="wait">
                     {step5Phase === 'transfer' ? (
-                      /* ===== PHASE 1: ACCOUNT + UC + AMOUNT (RIGHT) + PAYMENT LOGO (LEFT) + ADDRESSES + "تم التحويل" CTA ===== */
                       <motion.div
                         key="step5-phase-transfer"
                         data-testid="step5-transfer-phase"
@@ -2318,9 +2224,7 @@ export function TopUpFlowPage({
                         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                         className="space-y-4 sm:space-y-5"
                       >
-                        {/* UC (Right in RTL) & Account with Far-Left PUBG Icon (Left in RTL) */}
                         <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#14171F]/10 bg-white/78 px-3.5 py-3 shadow-2xs backdrop-blur-md sm:px-4 sm:py-3.5 dark:border-white/12 dark:bg-[#1B202D]/82">
-                          {/* RIGHT (RTL Start): UC Pack + UC Amount */}
                           <div className="flex shrink-0 items-center gap-2.5 text-right">
                             <img
                               src={selectedPackage.imageSrc}
@@ -2340,7 +2244,6 @@ export function TopUpFlowPage({
                             </div>
                           </div>
 
-                          {/* LEFT (RTL End): Far-Left PUBG Icon + Name & ID Left-Aligned Beside It */}
                           <div
                             dir="ltr"
                             className="flex min-w-0 items-center gap-2.5 border-r border-[#14171F]/10 pr-3 text-left dark:border-white/12"
@@ -2361,7 +2264,6 @@ export function TopUpFlowPage({
                           </div>
                         </div>
 
-                        {/* Amount (Right in RTL) + Payment Logo (Left in RTL) */}
                         <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#14171F]/10 bg-[#F4F6F9]/85 px-4 py-4 sm:px-5 sm:py-5 dark:border-white/12 dark:bg-[#1B202D]/85">
                           <div className="min-w-0 text-right">
                             <span className="block text-[11px] font-bold text-[#525D70] sm:text-xs dark:text-[#A8B0BE]">
@@ -2396,7 +2298,6 @@ export function TopUpFlowPage({
                           </div>
                         </div>
 
-                        {/* Copyable Transfer Addresses Underneath */}
                         <div className="rounded-2xl border border-[#14171F]/10 bg-[#F4F6F9] p-3.5 text-right sm:p-4 dark:border-white/12 dark:bg-[#1B202D]">
                           <p className="text-[10.5px] font-bold text-[#525D70] sm:text-xs dark:text-[#A8B0BE]">
                             {activeProvider.accountLabelAr}
@@ -2465,7 +2366,6 @@ export function TopUpFlowPage({
                           </p>
                         </div>
 
-                        {/* CTA Button: "تم التحويل — المتابعة لرفع الإيصال" */}
                         <button
                           type="button"
                           onClick={() => setStep5Phase('proof')}
@@ -2478,7 +2378,6 @@ export function TopUpFlowPage({
                         </button>
                       </motion.div>
                     ) : (
-                      /* ===== PHASE 2: CLEAN RECEIPT PROOF FORM ONLY (NO CUSTOMER ID / NAME CLUTTER) ===== */
                       <motion.div
                         key="step5-phase-proof"
                         data-testid="step5-proof-phase"
@@ -2489,7 +2388,6 @@ export function TopUpFlowPage({
                         className="space-y-4"
                       >
                         <div className="space-y-3 sm:space-y-4">
-                          {/* 1. Receipt Screenshot Upload */}
                           <div>
                             <label
                               htmlFor="receipt-upload-input"
@@ -2587,7 +2485,6 @@ export function TopUpFlowPage({
                             />
                           </div>
 
-                          {/* 2. Transfer Reference + 3. Sender Phone/Account */}
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                             <div>
                               <label
@@ -2637,7 +2534,6 @@ export function TopUpFlowPage({
                             </div>
                           </div>
 
-                          {/* 4. Customer WhatsApp Phone for Completed Receipt Delivery */}
                           <div>
                             <label
                               htmlFor="customer-phone-input"
@@ -2747,7 +2643,6 @@ export function TopUpFlowPage({
                           </div>
                         </div>
 
-                        {/* Assurance Strip */}
                         <div
                           data-testid="step5-assurance-strip"
                           className="grid grid-cols-3 gap-2 border-t border-[#14171F]/10 pt-3.5 sm:gap-3 sm:pt-4"
@@ -2781,7 +2676,6 @@ export function TopUpFlowPage({
             </motion.section>
           )}
 
-          {/* STEP 6: Submitted Confirmation (Single-Viewport Compact + Diagonal PUBG Accent + Authentic Green WhatsApp CTA) */}
           {step === 6 && createdOrder && (
             <motion.section
               key="step-6"
@@ -2791,7 +2685,6 @@ export function TopUpFlowPage({
               data-testid="order-confirmation-card"
               className="relative mx-auto w-full max-w-lg overflow-hidden rounded-[26px] border border-[#14171F]/12 bg-white p-5 text-center shadow-[0_24px_48px_-22px_rgba(15,19,28,0.18)] sm:p-6"
             >
-              {/* Full Smooth-Fading Top PUBG Erangel Backdrop — Extended Downward So Full Art Shows */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 z-0 h-56 overflow-hidden sm:h-64"
@@ -2814,7 +2707,6 @@ export function TopUpFlowPage({
                   تم استلام إثبات التحويل بنجاح
                 </h1>
 
-                {/* Clean Redesigned Top Action Zone: Quiet "موصى به" + Save Card CTA + Clean Order Code Row */}
                 <div className="mt-4 space-y-3">
                   <div>
                     <p className="mb-1.5 text-[11px] font-bold tracking-wide text-[#8C0C10] dark:text-[#F26870]">
@@ -2848,7 +2740,6 @@ export function TopUpFlowPage({
                     </button>
                   </div>
 
-                  {/* Minimal Order Code Strip */}
                   <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#14171F]/10 bg-[#F4F6F9]/90 px-4 py-2.5 dark:border-white/10">
                     <div className="text-right">
                       <p className="text-[10.5px] font-semibold text-[#525D70]">رقم العملية</p>
@@ -2876,9 +2767,7 @@ export function TopUpFlowPage({
                   </div>
                 </div>
 
-                {/* Merged Unified Section: UC + Price (Right) | PUBG Icon + Player Name + ID (Left) */}
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#14171F]/10 bg-[#F4F6F9]/85 px-3.5 py-3 dark:border-white/12">
-                  {/* RIGHT (RTL Start): UC Logo + UC Amount + Price */}
                   <div className="flex shrink-0 items-center gap-2.5 text-right">
                     <img
                       src={selectedPackage.imageSrc}
@@ -2898,7 +2787,6 @@ export function TopUpFlowPage({
                     </div>
                   </div>
 
-                  {/* LEFT (RTL End): Far-Left PUBG Icon + Player Name & ID */}
                   <div
                     dir="ltr"
                     className="flex min-w-0 items-center gap-2.5 border-r border-[#14171F]/10 pr-3 text-left dark:border-white/12"
@@ -2919,7 +2807,6 @@ export function TopUpFlowPage({
                   </div>
                 </div>
 
-                {/* Total + Official Payment Logo (Right) | Delivery Truck + Status (Left) */}
                 <div className="mt-3 flex items-center justify-between gap-3 border-y border-[#14171F]/8 py-3 text-right dark:border-white/8">
                   <div className="flex items-center gap-2.5">
                     <img
@@ -2941,7 +2828,6 @@ export function TopUpFlowPage({
                   </div>
                 </div>
 
-                {/* Direct Clean WhatsApp Share Action (Image + Emoji-Free Structured Message) */}
                 {(() => {
                   const trackUrl = buildOrderTrackingUrl(createdOrder.orderNumber);
                   const waMessage = buildWhatsAppOrderMessage(createdOrder, trackUrl);
@@ -2974,14 +2860,7 @@ export function TopUpFlowPage({
                         data-testid="confirm-whatsapp-btn"
                         className="tap-press inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1DA851] px-4 text-xs font-bold text-white shadow-[0_12px_22px_-10px_rgba(29,168,81,0.5)] transition-colors hover:bg-[#178E43] disabled:opacity-65 sm:text-sm"
                       >
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                          aria-hidden="true"
-                          className="h-5 w-5 shrink-0"
-                        >
-                          <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.12c-.24.67-1.42 1.29-1.95 1.37-.5.07-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.37-.14-.19-1.18-1.57-1.18-2.99s.75-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .38 0 .55.01.18.01.42-.07.65.49.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.41.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.69-.17 1.36z" />
-                        </svg>
+                        <MessageCircle className="h-5 w-5 shrink-0" strokeWidth={2.2} />
                         <span>
                           {waShareStatus === 'busy'
                             ? 'جاري تجهيز الصورة والرسالة...'
@@ -3020,7 +2899,6 @@ export function TopUpFlowPage({
         </AnimatePresence>
       </main>
 
-      {/* MOBILE ONLY: Sleek Floating Summary Pill with Pop-Out Floating UC Pack Image + Next CTA Bar (Steps 3 & 4) */}
       {(step === 3 || step === 4) && verifiedPlayer && (
         <div
           data-testid="mobile-floating-bar"
@@ -3033,7 +2911,6 @@ export function TopUpFlowPage({
               data-testid="mobile-summary-trigger"
               className="tap-press relative flex min-h-[50px] flex-1 items-center justify-between gap-2 overflow-visible rounded-xl border border-[#14171F]/10 bg-[#F4F6F9]/92 py-1.5 pr-13 pl-2.5 text-right dark:border-white/12 dark:bg-[#1B202D]"
             >
-              {/* Pop-Out Floating UC Pack Image Rising Above the Right Edge */}
               <motion.img
                 key={selectedPackage.id}
                 src={selectedPackage.imageSrc}
@@ -3048,7 +2925,6 @@ export function TopUpFlowPage({
                 className="pointer-events-none absolute -top-3.5 right-1 z-20 h-11.5 w-11.5 object-contain drop-shadow-[0_10px_14px_rgba(15,19,28,0.3)]"
               />
 
-              {/* Clean 2-Part Split with Vertical Hairline Separator: UC | Price */}
               <div className="flex min-w-0 flex-1 items-center justify-evenly gap-2">
                 <div className="min-w-0 text-center">
                   <p className="text-[9.5px] font-bold text-[#6C7689]">الشدات</p>
@@ -3100,7 +2976,6 @@ export function TopUpFlowPage({
         </div>
       )}
 
-      {/* MOBILE ONLY: Blurred Glass Summary Modal Sheet */}
       <AnimatePresence>
         {mobileSummaryOpen && verifiedPlayer && (
           <motion.div
@@ -3123,7 +2998,6 @@ export function TopUpFlowPage({
               onClick={(e) => e.stopPropagation()}
               className="relative w-full max-w-md overflow-hidden rounded-[26px] border border-white/85 bg-white/94 shadow-2xl backdrop-blur-2xl"
             >
-              {/* Soft Translucent PUBG Artwork Fading Down Behind Mobile Summary Header & Player */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 z-0 h-44 overflow-hidden"
@@ -3174,7 +3048,6 @@ export function TopUpFlowPage({
                   </span>
                 </div>
 
-                {/* Coupon Section inside Mobile Modal */}
                 {step === 3 && renderCouponBlock(true)}
 
                 <div className="space-y-1.5 border-t border-[#14171F]/8 pt-3 text-center text-xs">
@@ -3232,7 +3105,7 @@ export function TopUpFlowPage({
           </motion.div>
         )}
       </AnimatePresence>
-      {/* Centered Verification Choice Modal: Google Sign-In OR Continue as Guest */}
+
       <AnimatePresence>
         {authModalOpen && (
           <motion.div
