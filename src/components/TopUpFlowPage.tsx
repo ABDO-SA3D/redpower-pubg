@@ -84,6 +84,7 @@ import {
 } from '../utils/storeData';
 import {
   compressReceiptImage,
+  createGuestOrderInFirestore,
   createOrderInFirestore,
   orderNumberExistsInTracking,
 } from '../services/orderService';
@@ -911,6 +912,33 @@ export function TopUpFlowPage({
       }
     }
 
+    if (!savedInCloud) {
+      try {
+        await createGuestOrderInFirestore({
+          orderNumber,
+          customerName: 'ضيف Red Power',
+          customerPhone: cleanCustomerPhone,
+          gameId: selectedGame.id,
+          gameTitleAr: selectedGame.titleAr,
+          playerId: verifiedPlayer.playerId,
+          playerName: verifiedPlayer.playerName,
+          packageId: selectedPackage.id,
+          itemsSummaryAr,
+          totalUc,
+          totalEgp: orderTotals.finalEgp,
+          paymentMethod: activeProvider.id,
+          walletProvider: activeProvider.shortEn,
+          senderAccount: senderAccount.trim(),
+          transferRef: transferRef.trim(),
+          receiptName,
+          receiptThumb: receiptDataUrl,
+        });
+        savedInCloud = true;
+      } catch (err) {
+        console.warn('Guest Firestore order write failed:', err);
+      }
+    }
+
     const newOrder: StoreOrder = {
       orderNumber,
       ownerUid: authUser?.uid,
@@ -938,7 +966,7 @@ export function TopUpFlowPage({
 
     try {
       const serverSaved = await createServerOrder(newOrder);
-      newOrder.source = serverSaved.source ?? 'cloud';
+      newOrder.source = serverSaved.source ?? (savedInCloud ? 'cloud' : 'local');
     } catch (err) {
       console.warn('Server order save fallback:', err);
     }
