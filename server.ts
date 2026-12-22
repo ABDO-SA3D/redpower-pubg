@@ -53,14 +53,16 @@ interface LiveLookupResult {
   errorAr?: string;
 }
 
-// Per-IP sliding window rate limiters (lookup: 25/min, warm: 6/min, auth: 15/min)
+// Per-IP sliding window rate limiters (lookup: 25/min, warm: 6/min, auth: 15/min, orders: 20/min)
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQUESTS = 25;
 const WARM_MAX_REQUESTS = 6;
 const AUTH_MAX_REQUESTS = 15;
+const ORDER_POST_MAX_REQUESTS = 20;
 const rateBuckets = new Map<string, number[]>();
 const warmBuckets = new Map<string, number[]>();
 const authBuckets = new Map<string, number[]>();
+const orderPostBuckets = new Map<string, number[]>();
 
 function isBucketRateLimited(
   buckets: Map<string, number[]>,
@@ -77,7 +79,6 @@ function isBucketRateLimited(
   }
   fresh.push(now);
   buckets.set(safeKey, fresh);
-  // Prevent unbounded memory growth under IP-rotation DDoS
   if (buckets.size > 500) {
     for (const [key, stamps] of buckets) {
       if (stamps.every((ts) => now - ts >= RATE_WINDOW_MS)) {
@@ -97,6 +98,14 @@ function isRateLimited(ipKey: string): boolean {
   return isBucketRateLimited(rateBuckets, ipKey, RATE_MAX_REQUESTS);
 }
 
+function getClientIp(req: express.Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim().slice(0, 64);
+  }
+  return (req.ip || req.socket.remoteAddress || 'unknown').slice(0, 64);
+}
+
 async function startServer() {
   const app = express();
   const port = Number(process.env.PORT) || 3000;
@@ -110,7 +119,6 @@ async function startServer() {
   // Defensive HTTP Security Headers & Strict Secret/Dotfile Blocking on every response
   app.use((req, res, next) => {
     const reqPath = (req.path || '').toLowerCase();
-    // Strictly block direct HTTP access to .env, dotfiles, server source, or local DB files
     if (
       /(^|\/)\.(?!well-known(\/|$))/.test(reqPath) ||
       reqPath.includes('.env') ||
@@ -142,11 +150,18 @@ async function startServer() {
     next();
   });
 
+  app.get('/healthz', (_req, res) => {
+    res.status(200).json({ ok: true });
+  });
+
   // Dynamic SEO endpoints using live deployed origin (or SITE_URL env var)
   const resolveSiteBaseUrl = (req: express.Request): string => {
     const configured = process.env.SITE_URL?.trim().replace(/\/+$/, '');
     if (configured && /^https?:\/\//i.test(configured)) return configured;
-    const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
+    const proto =
+      (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() ||
+      req.protocol ||
+      'https';
     const host = req.get('host') || 'redpower.store';
     return `${proto}://${host}`;
   };
@@ -206,7 +221,7 @@ async function startServer() {
   });
 
   app.post('/api/auth/register', (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const clientIp = getClientIp(req);
     if (isBucketRateLimited(authBuckets, clientIp, AUTH_MAX_REQUESTS)) {
       res.status(429).json({ ok: false, errorAr: 'محاولات كثيرة جداً — انتظر دقيقة وحاول مجدداً.' });
       return;
@@ -226,7 +241,7 @@ async function startServer() {
   });
 
   app.post('/api/auth/login', (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const clientIp = getClientIp(req);
     if (isBucketRateLimited(authBuckets, clientIp, AUTH_MAX_REQUESTS)) {
       res.status(429).json({ ok: false, errorAr: 'محاولات كثيرة جداً — انتظر دقيقة وحاول مجدداً.' });
       return;
@@ -245,7 +260,7 @@ async function startServer() {
   });
 
   app.post('/api/auth/admin/login', (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const clientIp = getClientIp(req);
     if (isBucketRateLimited(authBuckets, clientIp, AUTH_MAX_REQUESTS)) {
       res.status(429).json({ ok: false, errorAr: 'محاولات كثيرة جداً — انتظر دقيقة وحاول مجدداً.' });
       return;
@@ -269,10 +284,14 @@ async function startServer() {
   });
 
   // Verify a Firebase Google ID token via Identity Toolkit and mint an HttpOnly session cookie
-  // so verified Leader/Admin accounts work seamlessly across both Firestore and Express APIs.
   let cachedFirebaseApiKey: string | null = null;
   const getFirebaseApiKey = (): string => {
     if (cachedFirebaseApiKey !== null) return cachedFirebaseApiKey;
+    const fromEnv = process.env.FIREBASE_WEB_API_KEY?.trim();
+    if (fromEnv) {
+      cachedFirebaseApiKey = fromEnv;
+      return cachedFirebaseApiKey;
+    }
     try {
       const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
       const raw = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { apiKey?: string };
@@ -284,7 +303,7 @@ async function startServer() {
   };
 
   app.post('/api/auth/firebase-sync', async (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const clientIp = getClientIp(req);
     if (isBucketRateLimited(authBuckets, clientIp, AUTH_MAX_REQUESTS)) {
       res.status(429).json({ ok: false, errorAr: 'محاولات كثيرة جداً — انتظر دقيقة وحاول مجدداً.' });
       return;
@@ -430,19 +449,40 @@ async function startServer() {
   });
 
   app.post('/api/orders', (req, res) => {
+    const clientIp = getClientIp(req);
+    if (isBucketRateLimited(orderPostBuckets, clientIp, ORDER_POST_MAX_REQUESTS)) {
+      res.status(429).json({ ok: false, errorAr: 'طلبات كثيرة جداً — انتظر دقيقة وحاول مجدداً.' });
+      return;
+    }
+
     const session = getSessionFromCookieHeader(req.headers.cookie);
-    const body = (req.body ?? {}) as Partial<StoredOrder>;
+    const body = (req.body ?? {}) as Partial<StoredOrder> & { isGuest?: boolean };
     const orderNumber = String(body.orderNumber ?? '').trim().toUpperCase();
     if (!/^RP-[0-9]{4,10}$/.test(orderNumber)) {
       res.status(400).json({ ok: false, errorAr: 'رقم الطلب غير صالح.' });
       return;
     }
+
+    const cleanPlayerId = String(body.playerId ?? '').replace(/\D/g, '').slice(0, 12);
+    if (!PUBG_ID_RE.test(cleanPlayerId)) {
+      res.status(400).json({ ok: false, errorAr: 'رقم الـ ID غير صالح.' });
+      return;
+    }
+
+    const isGuestOrder = !session;
+    const receiptPreview =
+      typeof body.receiptPreviewUrl === 'string' &&
+      /^data:image\/(png|jpe?g|webp);base64,/i.test(body.receiptPreviewUrl) &&
+      body.receiptPreviewUrl.length <= 220000
+        ? body.receiptPreviewUrl
+        : undefined;
+
     const created = createStoredOrder({
       orderNumber,
-      ownerUid: session?.uid || (typeof body.ownerUid === 'string' ? body.ownerUid : undefined),
-      customerName:
-        session?.displayName ||
-        (typeof body.customerName === 'string' ? body.customerName.slice(0, 80) : 'ضيف Red Power'),
+      ownerUid: session ? session.uid : undefined,
+      customerName: session
+        ? session.displayName
+        : 'ضيف Red Power',
       customerPhone:
         typeof body.customerPhone === 'string'
           ? body.customerPhone.replace(/[^0-9+ ]/g, '').trim().slice(0, 24)
@@ -450,24 +490,21 @@ async function startServer() {
       createdAtIso: new Date().toISOString(),
       gameId: body.gameId === 'pubg-kr' ? 'pubg-kr' : 'pubg-global',
       gameTitleAr: String(body.gameTitleAr ?? 'ببجي العالمية').slice(0, 60),
-      playerId: String(body.playerId ?? '').replace(/\D/g, '').slice(0, 12),
+      playerId: cleanPlayerId,
       playerName: String(body.playerName ?? '').slice(0, 64),
       packageId: String(body.packageId ?? 'uc-660').slice(0, 32),
-      totalUc: Math.max(0, Math.round(Number(body.totalUc) || 0)),
-      totalEgp: Math.max(0, Math.round(Number(body.totalEgp) || 0)),
+      totalUc: Math.max(0, Math.min(200000, Math.round(Number(body.totalUc) || 0))),
+      totalEgp: Math.max(0, Math.min(500000, Math.round(Number(body.totalEgp) || 0))),
       itemsSummaryAr: String(body.itemsSummaryAr ?? '').slice(0, 140),
       paymentMethod: body.paymentMethod === 'ewallet' ? 'ewallet' : 'instapay',
       walletProvider: String(body.walletProvider ?? 'InstaPay').slice(0, 40),
       senderAccount: String(body.senderAccount ?? '').slice(0, 80),
       transferRef: String(body.transferRef ?? '').slice(0, 80),
       receiptName: String(body.receiptName ?? 'receipt.jpg').slice(0, 140),
-      receiptPreviewUrl:
-        typeof body.receiptPreviewUrl === 'string' && body.receiptPreviewUrl.length <= 220000
-          ? body.receiptPreviewUrl
-          : undefined,
+      receiptPreviewUrl: receiptPreview,
       status: 'pending_review',
       adminNote: '',
-      source: 'cloud',
+      source: isGuestOrder ? 'local' : 'cloud',
     });
     res.status(201).json({ ok: true, order: created });
   });
@@ -566,7 +603,7 @@ async function startServer() {
 
   // Background warm-up trigger (rate-limited per IP to prevent browser-spawn DoS)
   app.post('/api/pubg/warm', (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const clientIp = getClientIp(req);
     if (isBucketRateLimited(warmBuckets, clientIp, WARM_MAX_REQUESTS)) {
       res.status(429).json({ ok: false });
       return;
@@ -584,7 +621,7 @@ async function startServer() {
     }
     const isKr = rawGame === 'pubg-kr';
     const serverLabel = isKr ? 'ببجي الكورية · KR/JP' : 'ببجي العالمية · Global';
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const clientIp = getClientIp(req);
     if (isRateLimited(clientIp)) {
       const body: LiveLookupResult = {
         ok: false,
@@ -613,7 +650,6 @@ async function startServer() {
       return;
     }
 
-    // 1. Optional custom wrapper API if configured in server .env (Global)
     if (!isKr) {
       const customOutcome = await lookupCustomWrapperApi(rawId);
       if (customOutcome && customOutcome.status === 'found' && customOutcome.playerName) {
@@ -629,7 +665,6 @@ async function startServer() {
       }
     }
 
-    // 2. Real live Midasbuy lookup via headless browser script
     const worker = isKr ? midasbuyKrWorker : midasbuyWorker;
     const outcome = await worker.lookup(rawId);
 
@@ -668,8 +703,7 @@ async function startServer() {
       playerName: '',
       serverAr: serverLabel,
       source: 'midasbuy',
-      errorAr:
-        outcome.errorAr || 'تعذر التحقق من الاسم حالياً — حاول مرة أخرى بعد لحظات.',
+      errorAr: outcome.errorAr || 'تعذر التحقق من الاسم حالياً — حاول مرة أخرى بعد لحظات.',
     };
     res.status(503).json(body);
   });
@@ -693,15 +727,15 @@ async function startServer() {
     });
   }
 
-  // Safe error middleware: never leak stack traces or internal errors to clients
   app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (res.headersSent) {
       next(err);
       return;
     }
-    const status = typeof (err as { status?: number })?.status === 'number'
-      ? (err as { status: number }).status
-      : 400;
+    const status =
+      typeof (err as { status?: number })?.status === 'number'
+        ? (err as { status: number }).status
+        : 400;
     res.status(status >= 400 && status < 600 ? status : 500).json({
       ok: false,
       errorAr: 'حدث خطأ غير متوقع في معالجة الطلب.',
@@ -710,7 +744,6 @@ async function startServer() {
 
   app.listen(port, '0.0.0.0', () => {
     console.log(`Red Power server listening on http://0.0.0.0:${port}`);
-    // Pre-warm headless lookup browser right after boot so first ID check is fast
     setTimeout(() => midasbuyWorker.warmUp(), 1500).unref?.();
   });
 }
