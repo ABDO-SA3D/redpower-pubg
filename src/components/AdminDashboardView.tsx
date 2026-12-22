@@ -2848,4 +2848,64 @@ export function AdminDashboardView({
           role="dialog"
           aria-modal="true"
           aria-label="معاينة بطاقة الطلب"
-          className="fixed
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0D12]/65 p-4 backdrop-blur-sm"
+          onClick={() => setCompletedCardPreviewUrl(null)}
+        >
+          <div
+            className="relative max-h-[92vh] w-full max-w-md overflow-hidden rounded-2xl border border-[#14171F]/12 bg-white p-4 text-[#14171F] shadow-2xl dark:border-white/12 dark:bg-[#141822] dark:text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-display text-xs font-extrabold">
+                معاينة بطاقة الطلب —{' '}
+                {activeOrder?.status === 'processing'
+                  ? 'جاري التنفيذ'
+                  : activeOrder
+                    ? getAdminStatusLabel(activeOrder.status)
+                    : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCompletedCardPreviewUrl(null)}
+                aria-label="إغلاق"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#14171F]/8 text-[#14171F] dark:bg-white/12 dark:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <img
+              src={completedCardPreviewUrl}
+              alt="معاينة بطاقة الطلب"
+              className="mx-auto max-h-[72vh] w-auto rounded-xl object-contain"
+            />
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => void handleDownloadOrderCard()}
+                className="tap-press inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#14171F]/14 bg-[#F4F6F9] px-3 text-xs font-bold text-[#14171F] dark:border-white/12 dark:bg-white/12 dark:text-white"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>تحميل الصورة</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCompletedCardPreviewUrl(null);
+                  void handleCompleteAndSendWhatsApp(true);
+                }}
+                className="tap-press inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-3 text-xs font-bold text-white hover:bg-[#166534]"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>
+                  {activeOrder?.status === 'completed'
+                    ? 'إرسال على واتساب'
+                    : 'تأكيد الشحن وإرسال واتساب'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
