@@ -47,6 +47,17 @@ service cloud.firestore {
       );
     }
 
+    function isValidOrderCreator(data) {
+      return ('isGuest' in data && data.isGuest == true && data.ownerUid == null)
+        || (
+          isVerifiedUser()
+          && data.ownerUid is string
+          && isValidId(data.ownerUid)
+          && data.ownerUid == request.auth.uid
+          && (!('isGuest' in data) || data.isGuest == false)
+        );
+    }
+
     // Validation Blueprint: UserProfile
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'defaultPubgId', 'createdAt', 'updatedAt'])
@@ -73,14 +84,15 @@ service cloud.firestore {
           'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'orderNumber', 'ownerUid', 'customerName', 'customerPhone', 'gameId', 'gameTitleAr',
+          'orderNumber', 'ownerUid', 'isGuest', 'customerName', 'customerPhone', 'gameId', 'gameTitleAr',
           'playerId', 'playerName', 'packageId', 'itemsSummaryAr', 'totalUc',
           'totalEgp', 'paymentMethod', 'walletProvider', 'senderAccount',
           'transferRef', 'receiptName', 'receiptThumb', 'status', 'adminNote',
           'createdAt', 'updatedAt'
         ])
         && data.orderNumber is string && data.orderNumber == orderNumber && isValidOrderNumber(data.orderNumber)
-        && data.ownerUid is string && isValidId(data.ownerUid)
+        && (data.ownerUid == null || (data.ownerUid is string && isValidId(data.ownerUid)))
+        && (!('isGuest' in data) || data.isGuest is bool)
         && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
         && (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 24 && data.customerPhone.matches('^[0-9+ ]{0,24}$')))
         && data.gameId is string && data.gameId in ['pubg-global', 'pubg-kr']
@@ -111,12 +123,13 @@ service cloud.firestore {
           'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'orderNumber', 'ownerUid', 'gameTitleAr', 'playerName',
+          'orderNumber', 'ownerUid', 'isGuest', 'gameTitleAr', 'playerName',
           'itemsSummaryAr', 'totalUc', 'totalEgp', 'status', 'adminNote',
           'createdAt', 'updatedAt'
         ])
         && data.orderNumber is string && data.orderNumber == orderNumber && isValidOrderNumber(data.orderNumber)
-        && data.ownerUid is string && isValidId(data.ownerUid)
+        && (data.ownerUid == null || (data.ownerUid is string && isValidId(data.ownerUid)))
+        && (!('isGuest' in data) || data.isGuest is bool)
         && data.gameTitleAr is string && data.gameTitleAr.size() >= 2 && data.gameTitleAr.size() <= 60
         && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 64
         && data.itemsSummaryAr is string && data.itemsSummaryAr.size() >= 2 && data.itemsSummaryAr.size() <= 140
@@ -225,10 +238,9 @@ service cloud.firestore {
         && (isAdmin() || existing().ownerUid == request.auth.uid);
       allow list: if isSignedIn()
         && (isAdmin() || resource.data.ownerUid == request.auth.uid);
-      allow create: if isVerifiedUser()
-        && isValidOrderNumber(orderNumber)
+      allow create: if isValidOrderNumber(orderNumber)
         && isValidOrder(incoming(), orderNumber)
-        && incoming().ownerUid == request.auth.uid
+        && isValidOrderCreator(incoming())
         && incoming().status == 'pending_review'
         && incoming().adminNote == ''
         && incoming().createdAt == request.time
@@ -253,10 +265,9 @@ service cloud.firestore {
     match /orderTracking/{orderNumber} {
       allow get: if isValidOrderNumber(orderNumber);
       allow list: if false;
-      allow create: if isVerifiedUser()
-        && isValidOrderNumber(orderNumber)
+      allow create: if isValidOrderNumber(orderNumber)
         && isValidOrderTracking(incoming(), orderNumber)
-        && incoming().ownerUid == request.auth.uid
+        && isValidOrderCreator(incoming())
         && incoming().status == 'pending_review'
         && incoming().adminNote == ''
         && incoming().createdAt == request.time
