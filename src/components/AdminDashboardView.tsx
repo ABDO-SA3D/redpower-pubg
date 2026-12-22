@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
@@ -16,7 +16,6 @@ import {
   Crown,
   Download,
   Eye,
-  EyeOff,
   FileImage,
   Flame,
   LayoutDashboard,
@@ -31,7 +30,6 @@ import {
   Package,
   Phone,
   PieChart,
-  Plus,
   RotateCcw,
   Search,
   Send,
@@ -110,7 +108,7 @@ interface AdminDashboardViewProps {
   cloudSyncNotice?: string | null;
   authError?: string | null;
   onSignInGoogle: () => Promise<void>;
-  onAdminPasswordLogin: (username: string, password: string) => Promise<void>;
+  onAdminPasswordLogin?: (username: string, password: string) => Promise<void>;
   onSignOut: () => Promise<void>;
   onUpdateOrderStatus: (
     orderNumber: string,
@@ -202,7 +200,6 @@ function formatShortDateTimeAr(iso: string): string {
   }
 }
 
-/** Direct, crisp Admin Dashboard status labels — zero "قيد المراجعة (10-15 دقيقة)" clutter */
 function getAdminStatusLabel(status: OrderStatus): string {
   switch (status) {
     case 'completed':
@@ -289,7 +286,6 @@ const TAB_TITLES: Record<AdminWorkspaceTab, { title: string; subtitle: string }>
   },
 };
 
-/** Clean Red Power SVG Revenue Chart (Zero muddy pink tint) */
 function RevenueAreaChart({
   days,
   maxDayRevenue,
@@ -413,7 +409,6 @@ function RevenueAreaChart({
   );
 }
 
-/** Crisp Editorial SVG Donut Chart */
 function GameRevenueDonut({
   totalRevenue,
   segments,
@@ -476,7 +471,6 @@ function GameRevenueDonut({
   );
 }
 
-/** Compact Red Power brand pill sized for the sidebar (always visible, never clipped). */
 function SidebarBrandMark({ heightClass = 'h-4' }: { heightClass?: string }) {
   return (
     <span className="relative inline-flex shrink-0 items-center">
@@ -500,7 +494,6 @@ export function AdminDashboardView({
   siteContent = DEFAULT_SITE_CONTENT,
   authError = null,
   onSignInGoogle,
-  onAdminPasswordLogin,
   onSignOut,
   onUpdateOrderStatus,
   onSaveCoupon,
@@ -516,15 +509,6 @@ export function AdminDashboardView({
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
-  // Subtle fallback password login toggle
-  const [showFallbackForm, setShowFallbackForm] = useState<boolean>(false);
-  const [adminIdentifier, setAdminIdentifier] = useState<string>('');
-  const [adminPassword, setAdminPassword] = useState<string>('');
-  const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [adminLoginBusy, setAdminLoginBusy] = useState<boolean>(false);
-  const [adminLoginError, setAdminLoginError] = useState<string | null>(null);
-
-  // Orders Pipeline state — starts on "مطلوب شحنها أولاً" by default
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(() =>
     orders.some((o) => o.status === 'pending_review') ? 'pending_review' : 'all',
   );
@@ -545,7 +529,6 @@ export function AdminDashboardView({
     null,
   );
 
-  // Store Settings Draft Form State
   const [whatsappDraft, setWhatsappDraft] = useState<string>(storeSettings.whatsappNumber);
   const [instapayDraft, setInstapayDraft] = useState<string>(storeSettings.instapayAccount);
   const [instapayRecDraft, setInstapayRecDraft] = useState<string>(storeSettings.instapayRecipient);
@@ -581,8 +564,6 @@ export function AdminDashboardView({
     };
   }, [completedCardPreviewUrl]);
 
-  // Unified FIFO queue rank map for ALL uncompleted active orders (pending_review + processing)
-  // so earliest buyer stays #1 الأول even after marking "جاري العمل" until completed!
   const queueRankMap = useMemo(() => {
     const map = new Map<string, number>();
     const activeSorted = orders
@@ -593,8 +574,6 @@ export function AdminDashboardView({
     return map;
   }, [orders]);
 
-  // "مطلوب شحنها أولاً" (pending_review tab) keeps BOTH pending_review AND processing orders in FIFO order
-  // so an order stays right in your queue with "أنت شغال هنا" until you finish it with "تم الشحن"!
   const visibleOrders = useMemo(() => {
     const byQuery = filterOrders(orders, searchQuery);
     const filtered =
@@ -879,7 +858,6 @@ export function AdminDashboardView({
 
   const handlePreviewOrderCard = async () => {
     if (!activeOrder) return;
-    // Preview strictly with the order's ACTUAL live status (never spoof "تم الشحن" before completion)
     const blob = await renderOrderReceiptCardBlob(activeOrder);
     if (!blob) return;
     if (completedCardPreviewUrl) URL.revokeObjectURL(completedCardPreviewUrl);
@@ -1006,27 +984,6 @@ export function AdminDashboardView({
     }
   };
 
-  const handleAdminFormSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setAdminLoginError(null);
-    if (!adminIdentifier.trim() || !adminPassword) {
-      setAdminLoginError('أدخل البريد الإلكتروني أو اسم المستخدم وكلمة المرور.');
-      return;
-    }
-    setAdminLoginBusy(true);
-    try {
-      await onAdminPasswordLogin(adminIdentifier.trim(), adminPassword);
-      setAdminPassword('');
-    } catch (err) {
-      setAdminLoginError(
-        err instanceof Error ? err.message : 'بيانات الدخول غير صحيحة — حاول مجدداً.',
-      );
-    } finally {
-      setAdminLoginBusy(false);
-    }
-  };
-
-  // ==================== CLEAN RED POWER UNIFIED SIGN-IN GATE ====================
   if (!isAdmin) {
     return (
       <div
@@ -1091,6 +1048,15 @@ export function AdminDashboardView({
             </div>
           )}
 
+          {authError && (
+            <p
+              role="alert"
+              className="mt-4 rounded-xl bg-[#8C0C10] px-3.5 py-2.5 text-xs font-semibold text-white"
+            >
+              {authError}
+            </p>
+          )}
+
           <div className="mt-6 space-y-3">
             <button
               type="button"
@@ -1113,86 +1079,11 @@ export function AdminDashboardView({
               </button>
             )}
           </div>
-
-          <div className="mt-5 border-t border-[#14171F]/8 pt-4 dark:border-white/10">
-            <button
-              type="button"
-              onClick={() => setShowFallbackForm((prev) => !prev)}
-              className="w-full text-center text-[11px] font-semibold text-[#6C7689] hover:text-[#14171F] dark:text-[#848FA3] dark:hover:text-white"
-            >
-              {showFallbackForm ? 'إخفاء الدخول بالبريد وكلمة المرور' : 'دخول مشرف بالبريد وكلمة المرور'}
-            </button>
-
-            {showFallbackForm && (
-              <form onSubmit={(e) => void handleAdminFormSubmit(e)} className="mt-4 space-y-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-[#475061] dark:text-[#B4BCCB]">
-                    البريد الإلكتروني أو اسم المستخدم
-                  </label>
-                  <input
-                    type="text"
-                    dir="ltr"
-                    autoComplete="username"
-                    value={adminIdentifier}
-                    onChange={(e) => setAdminIdentifier(e.target.value)}
-                    placeholder="أدخل البريد الإلكتروني أو اسم المستخدم"
-                    data-testid="admin-username-input"
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 text-left text-xs font-semibold text-[#14171F] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-[#475061] dark:text-[#B4BCCB]">
-                    كلمة المرور
-                  </label>
-                  <div className="relative mt-1">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      dir="ltr"
-                      autoComplete="current-password"
-                      value={adminPassword}
-                      onChange={(e) => setAdminPassword(e.target.value)}
-                      placeholder="••••••••"
-                      data-testid="admin-password-input"
-                      className="min-h-[42px] w-full rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] pr-3.5 pl-10 text-left text-xs font-semibold text-[#14171F] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-                      className="absolute top-1/2 left-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-[#6C7689]"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {(adminLoginError || authError) && (
-                  <p
-                    role="alert"
-                    className="rounded-xl bg-[#8C0C10] px-3 py-2 text-xs font-semibold text-white"
-                  >
-                    {adminLoginError || authError}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={adminLoginBusy}
-                  data-testid="admin-login-submit-btn"
-                  className="tap-press inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#14171F] px-4 text-xs font-bold text-white disabled:opacity-60 dark:bg-[#F2F4F8] dark:text-[#14171F]"
-                >
-                  <span>{adminLoginBusy ? 'جاري التحقق...' : 'دخول'}</span>
-                </button>
-              </form>
-            )}
-          </div>
         </div>
       </div>
     );
   }
 
-  // ==================== NAVIGATION CONFIG ====================
   const navGroups: ReadonlyArray<{
     groupLabel: string;
     items: ReadonlyArray<{
@@ -1264,7 +1155,6 @@ export function AdminDashboardView({
             </div>
           ) : (
             <div className="flex items-center justify-between gap-1.5">
-              {/* Right (RTL Start): Back / Collapse + Light-Dark toggle side by side */}
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -1294,7 +1184,6 @@ export function AdminDashboardView({
                 )}
               </div>
 
-              {/* Left (RTL End): Red Power Brand */}
               <SidebarBrandMark heightClass="h-[22px]" />
             </div>
           )}
@@ -1387,13 +1276,11 @@ export function AdminDashboardView({
   const activeMeta = TAB_TITLES[adminTab];
   const activeOrderRank = activeOrder ? queueRankMap.get(activeOrder.orderNumber) : undefined;
 
-  // ==================== RED POWER PUBG ATMOSPHERIC DASHBOARD SHELL ====================
   return (
     <div
       data-testid="admin-dashboard-view"
       className="relative flex min-h-screen overflow-x-clip bg-[#F3F5F8] text-[#14171F] dark:bg-[#0B0D12] dark:text-[#F2F4F8]"
     >
-      {/* Subtle Transparent PUBG Backdrop Layer Across the Entire Dashboard */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <img
           src={siteContent.siteImages.heroBackdrop || PUBG_HERO_ERANGEL_ASSET}
@@ -1403,7 +1290,6 @@ export function AdminDashboardView({
         <div className="absolute inset-0 bg-gradient-to-b from-[#F3F5F8]/78 via-[#F3F5F8]/86 to-[#EEF1F5]/94 dark:from-[#0B0D12]/74 dark:via-[#0B0D12]/86 dark:to-[#0A0C11]/95" />
       </div>
 
-      {/* DESKTOP SIDEBAR (RTL Right) */}
       <aside
         data-testid="admin-sidebar"
         className={`rp-admin-surface sticky top-4 right-4 z-20 m-4 hidden h-[calc(100vh-2rem)] shrink-0 overflow-y-auto rounded-[22px] transition-[width] duration-200 lg:block ${
@@ -1413,7 +1299,6 @@ export function AdminDashboardView({
         {renderSidebarContent(sidebarCollapsed)}
       </aside>
 
-      {/* MOBILE DRAWER */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
@@ -1439,13 +1324,10 @@ export function AdminDashboardView({
         )}
       </AnimatePresence>
 
-      {/* MAIN WORKSPACE */}
       <main className="relative z-10 min-w-0 flex-1 px-4 py-4 sm:px-6 lg:px-7">
         <div className="mx-auto max-w-[1360px] space-y-4">
-          {/* Header Row — Centered Title + Top Search on Orders Tab */}
           {adminTab === 'orders' ? (
             <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-12">
-              {/* Right Edge: Mobile Menu + Top Search */}
               <div className="flex items-center gap-2 md:col-span-4">
                 <button
                   type="button"
@@ -1468,7 +1350,6 @@ export function AdminDashboardView({
                 </div>
               </div>
 
-              {/* Center: Page Title & Priority Subtitle */}
               <div className="text-center md:col-span-4">
                 <h1 className="font-display text-xl font-extrabold text-[#14171F] sm:text-2xl dark:text-[#F2F4F8]">
                   {activeMeta.title}
@@ -1478,7 +1359,6 @@ export function AdminDashboardView({
                 </p>
               </div>
 
-              {/* Left Edge: Export CSV */}
               <div className="flex items-center justify-end gap-2 md:col-span-4">
                 <button
                   type="button"
@@ -1570,12 +1450,9 @@ export function AdminDashboardView({
             </div>
           )}
 
-          {/* ==================== TAB 0: OVERVIEW ANALYTICS ==================== */}
           {adminTab === 'overview' && (
             <div className="space-y-5">
-              {/* 4 Clean KPI Cards (Solid Red for Urgent Queue, Clean Revenue Card, Zero Ugly Red Frames) */}
               <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {/* KPI 1: Revenue */}
                 <div className="rp-admin-surface rounded-[20px] p-5 text-right">
                   <div className="flex items-center justify-between">
                     <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#14171F] text-white dark:bg-[#F2F4F8] dark:text-[#14171F]">
@@ -1593,7 +1470,6 @@ export function AdminDashboardView({
                   </p>
                 </div>
 
-                {/* KPI 2: Total UC */}
                 <div className="rp-admin-surface rounded-[20px] p-5 text-right">
                   <div className="flex items-center justify-between">
                     <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#14171F]/[0.07] text-[#9A6E1B] dark:bg-white/10 dark:text-[#DFB962]">
@@ -1612,7 +1488,6 @@ export function AdminDashboardView({
                   </p>
                 </div>
 
-                {/* KPI 3: Urgent Queue — Rich Red Glass Card (NO ugly red outline frame) */}
                 <button
                   type="button"
                   onClick={() => {
@@ -1637,7 +1512,6 @@ export function AdminDashboardView({
                   </p>
                 </button>
 
-                {/* KPI 4: Completion & Speed */}
                 <div className="rp-admin-surface rounded-[20px] p-5 text-right">
                   <div className="flex items-center justify-between">
                     <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#14171F]/[0.07] text-[#14171F] dark:bg-white/10 dark:text-[#F2F4F8]">
@@ -1659,7 +1533,6 @@ export function AdminDashboardView({
                 </div>
               </section>
 
-              {/* Row 2: 7-Day Revenue Chart + Top Selling Packages */}
               <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className="rp-admin-surface rounded-[22px] p-5 text-right lg:col-span-7">
                   <div className="flex items-center justify-between border-b border-[#14171F]/8 pb-3 dark:border-white/10">
@@ -1727,7 +1600,6 @@ export function AdminDashboardView({
                 </div>
               </section>
 
-              {/* Row 3: Game Split + Payment Methods + Top VIP Customers */}
               <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className="rp-admin-surface rounded-[22px] p-5 text-right lg:col-span-4">
                   <div className="flex items-center gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
@@ -1854,7 +1726,6 @@ export function AdminDashboardView({
                 </div>
               </section>
 
-              {/* Row 4: Latest Orders Table (Clean Labels — Zero "قيد المراجعة 15 دقيقة") */}
               <section className="rp-admin-surface overflow-hidden rounded-[22px]">
                 <div className="flex items-center justify-between border-b border-[#14171F]/8 px-5 py-4 dark:border-white/10">
                   <div className="flex items-center gap-2">
@@ -1951,10 +1822,8 @@ export function AdminDashboardView({
             </div>
           )}
 
-          {/* ==================== TAB 1: RED IPHONE GLASS STAGE CARDS + FIXED RECEIPT COCKPIT ==================== */}
           {adminTab === 'orders' && (
             <div className="space-y-3.5">
-              {/* TOP STAGE CARDS — Genuine Red iPhone Frosted Glass Transition */}
               <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {(
                   [
@@ -2040,9 +1909,7 @@ export function AdminDashboardView({
                 })}
               </section>
 
-              {/* FIXED VIEWPORT SPLIT COCKPIT: NO SECONDARY CLUTTER BAR — ONLY ORDERS LIST SCROLLS */}
               <section className="grid grid-cols-1 gap-4 lg:h-[calc(100vh-198px)] lg:min-h-[580px] lg:max-h-[780px] lg:grid-cols-12 lg:overflow-hidden">
-                {/* RIGHT PANE (RTL Start): INDEPENDENTLY SCROLLABLE ORDER CARDS WITH ANGLED CORNER RIBBON */}
                 <div className="rp-thin-scroll space-y-2.5 lg:col-span-5 lg:h-full lg:overflow-y-auto lg:pl-1.5">
                   {visibleOrders.length === 0 ? (
                     <div className="rp-admin-surface rounded-[20px] p-10 text-center text-xs font-semibold text-[#6C7689] dark:text-[#848FA3]">
@@ -2074,7 +1941,6 @@ export function AdminDashboardView({
                               : 'rp-admin-surface text-[#14171F] hover:border-[#8C0C10]/35 dark:text-[#F2F4F8]'
                           }`}
                         >
-                          {/* Varied Transparent PUBG Art Slice Peeking Gently on the LEFT Side Only */}
                           <img
                             src={cardArt}
                             alt=""
@@ -2090,7 +1956,6 @@ export function AdminDashboardView({
                             }`}
                           />
 
-                          {/* Rejected + selected: white "BANNED" rubber stamp over the row */}
                           {isSelected && order.status === 'rejected' && (
                             <img
                               src={bannedStampWhite}
@@ -2101,7 +1966,6 @@ export function AdminDashboardView({
                             />
                           )}
 
-                          {/* Top-Right Angled Slanted Corner Ribbon for Queue Rank (#1 الأول) */}
                           <span
                             style={{
                               clipPath: 'polygon(0 0, 100% 0, 100% 100%, 16px 100%)',
@@ -2120,7 +1984,6 @@ export function AdminDashboardView({
                             <span>{getArabicOrdinalLabel(queueNum)}</span>
                           </span>
 
-                          {/* Row 1: Right = Slanted Ribbon "أنت شغال هنا" (when processing) | CENTER = Order Number | Left = Time */}
                           <div className="relative z-10 grid grid-cols-3 items-center gap-1 pt-0.5">
                             <div className="flex items-center justify-start pt-5">
                               {isWorkingNow ? (
@@ -2170,7 +2033,6 @@ export function AdminDashboardView({
                             </div>
                           </div>
 
-                          {/* Row 2: RIGHT = UC | CENTER = Price (Right) + Payment Logo (Left) | LEFT = Player + PUBG Icon */}
                           <div
                             className={`relative z-10 grid grid-cols-12 items-center gap-2 border-t pt-2.5 ${
                               isSelected
@@ -2178,7 +2040,6 @@ export function AdminDashboardView({
                                 : 'border-[#14171F]/8 dark:border-white/10'
                             }`}
                           >
-                            {/* RIGHT (col-span-3): UC Image + UC Amount */}
                             <div className="col-span-3 flex min-w-0 items-center gap-1.5">
                               <img
                                 src={ucImg}
@@ -2197,7 +2058,6 @@ export function AdminDashboardView({
                               </p>
                             </div>
 
-                            {/* CENTER (col-span-4): Price on Right + Payment Method Logo on Left Together in Center */}
                             <div className="col-span-4 flex items-center justify-center gap-1.5">
                               <span
                                 className={`font-display tabular-nums whitespace-nowrap text-xs font-black ${
@@ -2215,7 +2075,6 @@ export function AdminDashboardView({
                               </span>
                             </div>
 
-                            {/* LEFT (col-span-5): Player Name + ID + PUBG Icon on Far Left */}
                             <div className="col-span-5 flex min-w-0 items-center justify-end gap-2 text-left">
                               <div className="min-w-0">
                                 <p className="truncate text-xs font-extrabold">
@@ -2243,13 +2102,10 @@ export function AdminDashboardView({
                   )}
                 </div>
 
-                {/* LEFT PANE (RTL End): BALANCED FULL-HEIGHT FIXED INSPECTOR — ZERO WASTED SPACE */}
                 <div className="lg:col-span-7 lg:h-full">
                   {activeOrder ? (
                     <div className="rp-admin-surface relative flex h-full flex-col overflow-hidden rounded-[22px] text-right">
-                      {/* Header Strip: RIGHT = Solid Slanted Status + Rank (Zero Blinking Dot!) | CENTER = Game + Date + Price | FAR LEFT = Code + Copy */}
                       <div className="grid shrink-0 grid-cols-1 items-center gap-2 border-b border-[#14171F]/8 px-4 py-3 sm:grid-cols-12 dark:border-white/10">
-                        {/* Right: Solid Status Ribbon & Queue Rank */}
                         <div className="flex flex-wrap items-center gap-2 sm:col-span-4">
                           <span
                             data-testid="admin-active-order-status"
@@ -2272,7 +2128,6 @@ export function AdminDashboardView({
                           )}
                         </div>
 
-                        {/* Center: Game Edition · Date · Price */}
                         <div className="text-center sm:col-span-4">
                           <p className="font-display text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
                             {activeOrder.gameTitleAr}
@@ -2286,7 +2141,6 @@ export function AdminDashboardView({
                           </p>
                         </div>
 
-                        {/* Far Left: Order Code + Copy Button */}
                         <div className="flex items-center justify-end gap-1.5 sm:col-span-4">
                           <button
                             type="button"
@@ -2302,13 +2156,9 @@ export function AdminDashboardView({
                         </div>
                       </div>
 
-                      {/* BALANCED FULL-HEIGHT 2-COLUMN BODY — RECEIPT IMAGE NEVER CLIPS BUTTONS! */}
                       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-4 md:grid-cols-12">
-                        {/* Column A (md:col-span-7): Scroll-safe Details + Comments + WhatsApp */}
                         <div className="rp-thin-scroll flex min-h-0 flex-col justify-between gap-3 md:col-span-7 md:overflow-y-auto md:pl-1">
-                          {/* 1. Spacious Player & UC Section (Open Clean Design — Price Centered) */}
                           <div className="grid grid-cols-12 items-center gap-2.5 rounded-2xl border border-[#14171F]/8 p-3.5 dark:border-white/10">
-                            {/* RIGHT (col-span-4): Large UC Image + UC Amount */}
                             <div className="col-span-4 flex items-center gap-2.5">
                               <img
                                 src={getUcImageForAmount(activeOrder.totalUc)}
@@ -2325,7 +2175,6 @@ export function AdminDashboardView({
                               </div>
                             </div>
 
-                            {/* CENTER (col-span-3): Big Centered Price */}
                             <div className="col-span-3 border-x border-[#14171F]/8 px-2 text-center dark:border-white/10">
                               <p className="text-[10.5px] font-bold text-[#6C7689] dark:text-[#848FA3]">
                                 المبلغ
@@ -2335,7 +2184,6 @@ export function AdminDashboardView({
                               </p>
                             </div>
 
-                            {/* LEFT (col-span-5): Player Name + ID + Copy + PUBG Icon */}
                             <div className="col-span-5 flex min-w-0 items-center justify-end gap-2.5 text-left">
                               <div className="min-w-0">
                                 <p className="truncate text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
@@ -2361,7 +2209,6 @@ export function AdminDashboardView({
                             </div>
                           </div>
 
-                          {/* 2. Spacious Payment Details Card with Copy on Both Account & Ref */}
                           <div className="rounded-2xl border border-[#14171F]/8 p-3.5 dark:border-white/10">
                             <div className="flex items-center justify-between gap-2 border-b border-[#14171F]/8 pb-2.5 dark:border-white/10">
                               <div className="flex items-center gap-2.5">
@@ -2429,7 +2276,6 @@ export function AdminDashboardView({
                             </div>
                           </div>
 
-                          {/* 3. Comfortable Comments / Admin Notes Section */}
                           <div className="space-y-2">
                             <div className="flex flex-wrap items-center justify-between gap-1.5">
                               <span className="text-[11px] font-bold text-[#6C7689] dark:text-[#848FA3]">
@@ -2457,7 +2303,6 @@ export function AdminDashboardView({
                             />
                           </div>
 
-                          {/* 4. Customer WhatsApp & Receipt Card Section */}
                           <div className="space-y-2">
                             {feedback && (
                               <p
@@ -2531,9 +2376,7 @@ export function AdminDashboardView({
                           </div>
                         </div>
 
-                        {/* Column B (md:col-span-5): FULL-HEIGHT RECEIPT IMAGE REACHING RIGHT DOWN TO "جاري العمل" + NEVER PUSHES BUTTONS */}
                         <div className="flex min-h-0 flex-col gap-2.5 md:col-span-5 md:h-full">
-                          {/* flex-1 min-h-0 fills the entire height right above the buttons, while absolute img guarantees zero overflow */}
                           <div className="flex min-h-[260px] flex-1 flex-col overflow-hidden rounded-2xl border border-[#14171F]/10 bg-[#F4F6F9] p-2.5 md:min-h-0 dark:border-white/10 dark:bg-[#11151E]">
                             <div className="mb-1.5 flex shrink-0 items-center justify-between px-1 text-[11px] font-bold text-[#475061] dark:text-white/85">
                               <span>صورة إيصال التحويل</span>
@@ -2566,7 +2409,6 @@ export function AdminDashboardView({
                             </div>
                           </div>
 
-                          {/* Rejected order: red "BANNED" stamp replaces the 3 action buttons */}
                           {activeOrder.status === 'rejected' ? (
                             <div
                               data-testid="admin-rejected-banned-panel"
@@ -2595,7 +2437,6 @@ export function AdminDashboardView({
                               </button>
                             </div>
                           ) : (
-                            /* 3 Action Buttons Directly Underneath Receipt Image: 1. جاري العمل (Red Moving Glass) -> 2. تم الشحن (Clean Green) -> 3. رفض */
                             <div className="flex shrink-0 flex-col gap-1.5">
                               <button
                                 type="button"
@@ -2644,17 +2485,14 @@ export function AdminDashboardView({
             </div>
           )}
 
-          {/* ==================== TAB 2: PRICES, PACKAGES & GAMES ==================== */}
           {adminTab === 'prices' && onSaveSiteContent && (
             <AdminPricesPanel siteContent={siteContent} onSaveSiteContent={onSaveSiteContent} />
           )}
 
-          {/* ==================== TAB 3: ACCOUNTS, CUSTOMERS & STAFF ==================== */}
           {adminTab === 'accounts' && (
             <AdminAccountsPanel authUser={authUser} isAdmin={isAdmin} orders={orders} />
           )}
 
-          {/* ==================== TAB 4: COUPONS & OFFERS STUDIO ==================== */}
           {adminTab === 'coupons' && (
             <AdminCouponsStudio
               coupons={coupons}
@@ -2665,7 +2503,6 @@ export function AdminDashboardView({
             />
           )}
 
-          {/* ==================== TAB 5: LIVE WEB STUDIO (DESKTOP & MOBILE) ==================== */}
           {adminTab === 'studio' && onSaveSiteContent && (
             <AdminWebStudio
               siteContent={siteContent}
@@ -2675,10 +2512,8 @@ export function AdminDashboardView({
             />
           )}
 
-          {/* ==================== TAB 6: REVIEWS ==================== */}
           {adminTab === 'reviews' && (
             <section className="space-y-4 text-right">
-              {/* Summary Bar */}
               <div className="grid grid-cols-3 gap-3.5">
                 <div className="rp-admin-surface rounded-[18px] p-4">
                   <p className="text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
@@ -2767,12 +2602,9 @@ export function AdminDashboardView({
             </section>
           )}
 
-          {/* ==================== TAB 7: PAYMENT & WHATSAPP STUDIO (2-COLUMN WITH LIVE PREVIEW) ==================== */}
           {adminTab === 'settings' && (
             <section className="grid grid-cols-1 items-start gap-5 text-right lg:grid-cols-12">
-              {/* RIGHT: Organized Payment & WhatsApp Forms */}
               <div className="space-y-4 lg:col-span-7">
-                {/* Card 1: InstaPay Official Config */}
                 <div className="rp-admin-surface rounded-[22px] p-5">
                   <div className="flex items-center justify-between border-b border-[#14171F]/8 pb-3 dark:border-white/10">
                     <div className="flex items-center gap-2.5">
@@ -2818,7 +2650,6 @@ export function AdminDashboardView({
                   </div>
                 </div>
 
-                {/* Card 2: Egyptian E-Wallets Config */}
                 <div className="rp-admin-surface rounded-[22px] p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
                     <div>
@@ -2869,7 +2700,6 @@ export function AdminDashboardView({
                   </div>
                 </div>
 
-                {/* Card 3: WhatsApp Support */}
                 <div className="rp-admin-surface rounded-[22px] p-5">
                   <div className="flex items-center gap-2.5 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
                     <span className="btn-crimson-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white">
@@ -2921,7 +2751,6 @@ export function AdminDashboardView({
                 </div>
               </div>
 
-              {/* LEFT: LIVE CUSTOMER CHECKOUT PREVIEW */}
               <aside className="lg:sticky lg:top-5 lg:col-span-5">
                 <div className="rp-admin-surface overflow-hidden rounded-[22px]">
                   <div className="border-b border-[#14171F]/8 bg-[#F7F8FA]/85 px-4 py-3 dark:border-white/10 dark:bg-[#11151D]">
@@ -2985,7 +2814,6 @@ export function AdminDashboardView({
         </div>
       </main>
 
-      {/* Receipt Lightbox Modal — Properly Light & Dark Mode Adaptive */}
       {zoomedReceiptUrl && (
         <div
           role="dialog"
@@ -3015,70 +2843,9 @@ export function AdminDashboardView({
         </div>
       )}
 
-      {/* Official Order Receipt Card Preview Modal — Light & Dark Mode Adaptive + Live Status */}
       {completedCardPreviewUrl && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="معاينة بطاقة الطلب"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0D12]/65 p-4 backdrop-blur-sm"
-          onClick={() => setCompletedCardPreviewUrl(null)}
-        >
-          <div
-            className="relative max-h-[92vh] w-full max-w-md overflow-hidden rounded-2xl border border-[#14171F]/12 bg-white p-4 text-[#14171F] shadow-2xl dark:border-white/12 dark:bg-[#141822] dark:text-white"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <span className="font-display text-xs font-extrabold">
-                معاينة بطاقة الطلب —{' '}
-                {activeOrder?.status === 'processing'
-                  ? 'جاري التنفيذ'
-                  : activeOrder
-                    ? getAdminStatusLabel(activeOrder.status)
-                    : ''}
-              </span>
-              <button
-                type="button"
-                onClick={() => setCompletedCardPreviewUrl(null)}
-                aria-label="إغلاق"
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#14171F]/8 text-[#14171F] dark:bg-white/12 dark:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <img
-              src={completedCardPreviewUrl}
-              alt="معاينة بطاقة الطلب"
-              className="mx-auto max-h-[72vh] w-auto rounded-xl object-contain"
-            />
-            <div className="mt-3 flex gap-2">
-              <button
-                type="button"
-                onClick={() => void handleDownloadOrderCard()}
-                className="tap-press inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#14171F]/14 bg-[#F4F6F9] px-3 text-xs font-bold text-[#14171F] dark:border-white/12 dark:bg-white/12 dark:text-white"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>تحميل الصورة</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCompletedCardPreviewUrl(null);
-                  void handleCompleteAndSendWhatsApp(true);
-                }}
-                className="tap-press inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-3 text-xs font-bold text-white hover:bg-[#166534]"
-              >
-                <Send className="h-3.5 w-3.5" />
-                <span>
-                  {activeOrder?.status === 'completed'
-                    ? 'إرسال على واتساب'
-                    : 'تأكيد الشحن وإرسال واتساب'}
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+          className="fixed
