@@ -10,7 +10,6 @@ import {
   Lock,
   LogIn,
   LogOut,
-  Mail,
   Moon,
   RotateCcw,
   Search,
@@ -20,12 +19,10 @@ import {
   Sun,
   Tag,
   Unlock,
-  UserPlus,
   UserRound,
   XCircle,
 } from 'lucide-react';
 import type { AppUser } from '../lib/auth';
-import { formatFirebaseAuthErrorAr } from '../lib/firebase';
 import { RedPowerRibbonLogo } from './IntroSlashCurtain';
 import { ProviderIcon } from './PaymentLogosStrip';
 import {
@@ -68,8 +65,6 @@ interface AccountOrdersViewProps {
   onSavePrefs: (prefs: SavedUserPreferences) => Promise<void>;
   onApplyCouponToTopUp: (couponCode: string) => void;
   onSignInGoogle: () => Promise<void>;
-  onSignInEmail: (email: string, password: string) => Promise<void>;
-  onSignUpEmail: (displayName: string, email: string, password: string) => Promise<void>;
   onSignOut: () => Promise<void>;
   onStartTopUp: () => void;
   onOpenTrack: () => void;
@@ -104,8 +99,6 @@ export function AccountOrdersView({
   onSavePrefs,
   onApplyCouponToTopUp,
   onSignInGoogle,
-  onSignInEmail,
-  onSignUpEmail,
   onSignOut,
   onStartTopUp,
   onOpenTrack,
@@ -128,13 +121,6 @@ export function AccountOrdersView({
   );
   const [prefsFeedback, setPrefsFeedback] = useState<string | null>(null);
   const [isSavingPreferences, setIsSavingPreferences] = useState(false);
-  const [emailAuthMode, setEmailAuthMode] = useState<'signin' | 'signup' | null>(null);
-  const [emailAuthName, setEmailAuthName] = useState('');
-  const [emailAuthEmail, setEmailAuthEmail] = useState('');
-  const [emailAuthPassword, setEmailAuthPassword] = useState('');
-  const [emailAuthError, setEmailAuthError] = useState<string | null>(null);
-  const [emailAuthNotice, setEmailAuthNotice] = useState<string | null>(null);
-  const [isEmailAuthBusy, setIsEmailAuthBusy] = useState(false);
 
   useEffect(() => {
     setDraftPubgId(savedPrefs.savedPubgId);
@@ -274,38 +260,6 @@ export function AccountOrdersView({
     window.setTimeout(() => setPrefsFeedback(null), 5000);
   };
 
-  const handleEmailAuth = async () => {
-    if (!emailAuthMode) return;
-    setEmailAuthError(null);
-    setEmailAuthNotice(null);
-    if (emailAuthMode === 'signup' && emailAuthName.trim().length < 2) {
-      setEmailAuthError('اكتب اسمك (حرفين على الأقل).');
-      return;
-    }
-    if (emailAuthPassword.length < 6) {
-      setEmailAuthError('كلمة المرور يجب ألا تقل عن 6 أحرف.');
-      return;
-    }
-
-    setIsEmailAuthBusy(true);
-    try {
-      if (emailAuthMode === 'signup') {
-        await onSignUpEmail(emailAuthName, emailAuthEmail, emailAuthPassword);
-        setEmailAuthMode('signin');
-        setEmailAuthPassword('');
-        setEmailAuthNotice('تم إنشاء الحساب. افتح رسالة التحقق في بريدك، ثم سجّل الدخول.');
-      } else {
-        await onSignInEmail(emailAuthEmail, emailAuthPassword);
-      }
-    } catch (error) {
-      setEmailAuthError(
-        formatFirebaseAuthErrorAr(error) ?? 'تم إلغاء تسجيل الدخول.',
-      );
-    } finally {
-      setIsEmailAuthBusy(false);
-    }
-  };
-
   const renderOrderCard = (order: StoreOrder) => {
     const statusMeta = getOrderStatusMeta(order.status);
     const stepNum =
@@ -366,7 +320,6 @@ export function AccountOrdersView({
           </span>
         </div>
 
-        {/* Clean 3-Step Visual Progress */}
         {order.status !== 'rejected' && (
           <div className="mt-4 grid grid-cols-3 gap-2.5">
             {[
@@ -396,7 +349,6 @@ export function AccountOrdersView({
           </div>
         )}
 
-        {/* Crisp Metadata Ledger */}
         <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#14171F]/8 pt-4 text-xs sm:grid-cols-4">
           <div>
             <p className="text-[11px] text-[#6C7689]">الحساب</p>
@@ -453,7 +405,6 @@ export function AccountOrdersView({
       data-testid="account-orders-view"
       className="relative min-h-screen overflow-x-clip bg-[#F4F6F9] text-[#14171F] dark:bg-[#0B0D12] dark:text-[#F2F4F8]"
     >
-      {/* Subtle Floating UC Accents */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden opacity-22 dark:opacity-15">
         <img
           src={UC_600_ASSET}
@@ -467,7 +418,6 @@ export function AccountOrdersView({
         />
       </div>
 
-      {/* Same Clean Non-Sticky Floating Top Row as Home: Controls Right, Logo Left */}
       <div className="relative z-20 mx-auto flex h-18 max-w-6xl items-center justify-between gap-3 px-4 sm:h-20 sm:px-6">
         <div className="flex items-center gap-2">
           <button
@@ -523,7 +473,6 @@ export function AccountOrdersView({
             : 'py-4 sm:py-7'
         }`}
       >
-        {/* Frameless Centered Auth Screen Floating Directly on the Page Backdrop */}
         {!authUser && activeTab !== 'track' ? (
           <section className="relative mx-auto flex w-full max-w-sm flex-col items-center text-center">
             <div
@@ -539,7 +488,7 @@ export function AccountOrdersView({
               تسجيل الدخول أو إنشاء حساب
             </h1>
             <p className="relative z-10 mt-2 max-w-xs text-xs leading-relaxed font-medium text-[#475061] sm:text-sm dark:text-[#A8B0BE]">
-              استخدم Google أو البريد الإلكتروني لحفظ طلباتك وبيانات PUBG ومتابعة شحنك من أي جهاز.
+              استخدم حساب Google لحفظ طلباتك وبيانات PUBG ومتابعة شحنك من أي جهاز.
             </p>
 
             <div className="relative z-10 mt-7 flex w-full flex-col gap-3">
@@ -547,121 +496,16 @@ export function AccountOrdersView({
                 type="button"
                 onClick={() => void onSignInGoogle()}
                 data-testid="account-signin-btn"
-                className="tap-press btn-crimson-gradient inline-flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-sm font-bold text-white shadow-[0_14px_26px_-12px_rgba(140,12,16,0.5)]"
+                className="tap-press btn-crimson-gradient inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-sm font-bold text-white shadow-[0_14px_26px_-12px_rgba(140,12,16,0.5)]"
               >
                 <LogIn className="h-4.5 w-4.5" strokeWidth={2.2} />
-                <span>تسجيل الدخول بحساب Google</span>
+                <span>تسجيل الدخول أو إنشاء حساب بـ Google</span>
               </button>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmailAuthMode('signin');
-                    setEmailAuthError(null);
-                    setEmailAuthNotice(null);
-                  }}
-                  className="tap-press inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#14171F]/16 bg-white/85 px-3 text-xs font-bold text-[#14171F] dark:border-white/14 dark:bg-[#1B202D]/85 dark:text-[#F2F4F8]"
-                >
-                  <Mail className="h-4 w-4" />
-                  دخول بالبريد
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmailAuthMode('signup');
-                    setEmailAuthError(null);
-                    setEmailAuthNotice(null);
-                  }}
-                  data-testid="account-signup-btn"
-                  className="tap-press inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#14171F]/16 bg-white/85 px-3 text-xs font-bold text-[#14171F] dark:border-white/14 dark:bg-[#1B202D]/85 dark:text-[#F2F4F8]"
-                >
-                  <UserPlus className="h-4 w-4" />
-                  إنشاء حساب
-                </button>
-              </div>
-
-              {emailAuthMode && (
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void handleEmailAuth();
-                  }}
-                  className="space-y-3 rounded-2xl border border-[#14171F]/12 bg-white/85 p-4 text-right dark:border-white/12 dark:bg-[#1B202D]/85"
-                >
-                  <h2 className="text-sm font-bold text-[#14171F] dark:text-[#F2F4F8]">
-                    {emailAuthMode === 'signup' ? 'إنشاء حساب بالبريد' : 'تسجيل الدخول بالبريد'}
-                  </h2>
-                  {emailAuthMode === 'signup' && (
-                    <input
-                      type="text"
-                      autoComplete="name"
-                      required
-                      minLength={2}
-                      maxLength={80}
-                      value={emailAuthName}
-                      onChange={(event) => setEmailAuthName(event.target.value)}
-                      placeholder="الاسم"
-                      aria-label="الاسم"
-                      className="min-h-[44px] w-full rounded-xl border border-[#14171F]/14 bg-[#F7F8FA] px-3 text-sm text-[#14171F] outline-none focus-visible:border-[#8F1426]"
-                    />
-                  )}
-                  <input
-                    type="email"
-                    autoComplete="email"
-                    required
-                    maxLength={120}
-                    value={emailAuthEmail}
-                    onChange={(event) => setEmailAuthEmail(event.target.value)}
-                    placeholder="البريد الإلكتروني"
-                    aria-label="البريد الإلكتروني"
-                    dir="ltr"
-                    className="min-h-[44px] w-full rounded-xl border border-[#14171F]/14 bg-[#F7F8FA] px-3 text-left text-sm text-[#14171F] outline-none focus-visible:border-[#8F1426]"
-                  />
-                  <input
-                    type="password"
-                    autoComplete={emailAuthMode === 'signup' ? 'new-password' : 'current-password'}
-                    required
-                    minLength={6}
-                    maxLength={128}
-                    value={emailAuthPassword}
-                    onChange={(event) => setEmailAuthPassword(event.target.value)}
-                    placeholder="كلمة المرور (6 أحرف على الأقل)"
-                    aria-label="كلمة المرور"
-                    dir="ltr"
-                    className="min-h-[44px] w-full rounded-xl border border-[#14171F]/14 bg-[#F7F8FA] px-3 text-left text-sm text-[#14171F] outline-none focus-visible:border-[#8F1426]"
-                  />
-                  {emailAuthError && (
-                    <p role="alert" className="text-xs font-bold text-[#8F1426]">
-                      {emailAuthError}
-                    </p>
-                  )}
-                  {emailAuthNotice && (
-                    <p role="status" className="text-xs font-bold text-emerald-700">
-                      {emailAuthNotice}
-                    </p>
-                  )}
-                  <div className="flex gap-2">
-                    <button
-                      type="submit"
-                      disabled={isEmailAuthBusy}
-                      className="tap-press min-h-[44px] flex-1 rounded-xl btn-crimson-gradient px-3 text-xs font-bold text-white disabled:opacity-55"
-                    >
-                      {isEmailAuthBusy
-                        ? 'جارٍ المعالجة...'
-                        : emailAuthMode === 'signup'
-                          ? 'إنشاء الحساب'
-                          : 'تسجيل الدخول'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEmailAuthMode(null)}
-                      className="tap-press min-h-[44px] rounded-xl border border-[#14171F]/12 px-4 text-xs font-bold text-[#475061]"
-                    >
-                      إلغاء
-                    </button>
-                  </div>
-                </form>
+              {(authError || cloudSyncNotice) && (
+                <p role="alert" className="text-xs font-bold text-[#8F1426] dark:text-[#FCA5A5]">
+                  {authError || cloudSyncNotice}
+                </p>
               )}
 
               <div className="my-1 flex items-center gap-3">
@@ -683,9 +527,7 @@ export function AccountOrdersView({
           </section>
         ) : (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          {/* Right Rail (Profile + Editorial Vertical Nav on Desktop) */}
           <aside className="space-y-4 lg:sticky lg:top-22 lg:col-span-4">
-            {/* Clean Editorial Profile Summary */}
             <section className="overflow-hidden rounded-[22px] border border-[#14171F]/10 bg-white p-5 text-right">
               <div className="flex items-center gap-3.5">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#14171F] text-white">
@@ -706,7 +548,6 @@ export function AccountOrdersView({
                 </div>
               </div>
 
-              {/* Subtle 3-Metric Hairline Strip */}
               <div className="mt-5 grid grid-cols-3 divide-x divide-x-reverse divide-[#14171F]/8 border-y border-[#14171F]/8 py-3 text-center">
                 <div className="px-1.5">
                   <p className="font-display tabular-nums text-base font-bold text-[#14171F]">
@@ -728,7 +569,6 @@ export function AccountOrdersView({
                 </div>
               </div>
 
-              {/* Account Auth & Admin Controls */}
               <div className="mt-4 flex flex-col gap-2">
                 {authUser ? (
                   <button
@@ -763,7 +603,6 @@ export function AccountOrdersView({
               </div>
             </section>
 
-            {/* Desktop Vertical Navigation Rail */}
             <nav
               role="tablist"
               aria-label="أقسام حساب العميل"
@@ -816,7 +655,6 @@ export function AccountOrdersView({
               })}
             </nav>
 
-            {/* Mobile Compact Segmented Tabs */}
             <div
               role="tablist"
               aria-label="أقسام الحساب للموبايل"
@@ -850,9 +688,7 @@ export function AccountOrdersView({
             </div>
           </aside>
 
-          {/* Left Main Content Workspace */}
           <div className="lg:col-span-8">
-            {/* TAB 1: Recent Orders */}
             {activeTab === 'orders' && (
               <section aria-labelledby="account-orders-list-heading" className="text-right">
                 <div className="flex flex-wrap items-end justify-between gap-3">
@@ -899,7 +735,6 @@ export function AccountOrdersView({
               </section>
             )}
 
-            {/* TAB 2: Track Order */}
             {activeTab === 'track' && (
               <section className="space-y-5 text-right">
                 <div className="rounded-[22px] border border-[#14171F]/10 bg-white p-5 sm:p-6">
@@ -977,7 +812,6 @@ export function AccountOrdersView({
               </section>
             )}
 
-            {/* TAB 3: Dynamic Admin-Controlled Coupons & Unlock Conditions */}
             {activeTab === 'coupons' && (
               <section className="space-y-5 text-right">
                 <div className="flex flex-wrap items-end justify-between gap-3">
@@ -1026,7 +860,6 @@ export function AccountOrdersView({
                           }`}
                         >
                           <div>
-                            {/* Top Row: Code + Discount */}
                             <div className="flex items-center justify-between gap-2">
                               <span
                                 dir="ltr"
@@ -1066,7 +899,6 @@ export function AccountOrdersView({
                               <span>{conditionLabel}</span>
                             </div>
 
-                            {/* Progress Bar for Locked Coupons */}
                             {!eligibility.unlocked && (
                               <div className="mt-3.5 rounded-xl border border-[#14171F]/8 bg-[#F6F8FB] p-3">
                                 <div className="flex items-center justify-between text-[11px] font-bold text-[#475061]">
@@ -1090,7 +922,6 @@ export function AccountOrdersView({
                             )}
                           </div>
 
-                          {/* Action Footer */}
                           <div className="mt-4 flex items-center gap-2 border-t border-dashed border-[#14171F]/12 pt-3.5">
                             {eligibility.unlocked ? (
                               <>
@@ -1136,7 +967,6 @@ export function AccountOrdersView({
               </section>
             )}
 
-            {/* TAB 4: Saved PUBG ID & Payment Preferences */}
             {activeTab === 'preferences' && (
               <section className="rounded-[22px] border border-[#14171F]/10 bg-white p-5 text-right sm:p-7">
                 <h2 className="font-display text-xl font-bold text-[#14171F]">
@@ -1151,7 +981,6 @@ export function AccountOrdersView({
                     : 'اربط حساب Google أولاً لمزامنة PUBG ID مع قاعدة البيانات واستخدامه من أجهزة أخرى.'}
                 </p>
 
-                {/* Default PUBG ID */}
                 <div className="mt-5">
                   <label
                     htmlFor="saved-pubg-id-input"
@@ -1197,7 +1026,6 @@ export function AccountOrdersView({
                   )}
                 </div>
 
-                {/* Preferred Payment Method */}
                 <div className="mt-6">
                   <p className="text-xs font-bold text-[#14171F]">وسيلة الدفع المفضلة</p>
                   <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
