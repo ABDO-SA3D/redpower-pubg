@@ -458,16 +458,13 @@ export default function App() {
     setShowIntro(false);
   }, []);
 
-  const handleSavePrefs = useCallback(
-    async (next: SavedUserPreferences) => {
-      if (firebaseUser?.emailVerified) {
-        await syncUserProfile(firebaseUser, next.savedPubgId);
-      }
-      setSavedPrefs(next);
-      saveUserPreferences(next);
-    },
-    [firebaseUser],
-  );
+  const handleSavePrefs = useCallback(async (next: SavedUserPreferences) => {
+    if (firebaseUser?.emailVerified) {
+      await syncUserProfile(firebaseUser, next.savedPubgId);
+    }
+    setSavedPrefs(next);
+    saveUserPreferences(next);
+  }, [firebaseUser]);
 
   const handleUpdateCoupons = useCallback((next: CouponOffer[]) => {
     setCoupons(next);
@@ -732,7 +729,7 @@ export default function App() {
                 className="fixed top-4 left-1/2 z-[90] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#111318]/92 px-4 py-3 text-right text-xs font-semibold text-white shadow-[0_18px_40px_-14px_rgba(0,0,0,0.45)] backdrop-blur-xl"
               >
                 <span className="leading-relaxed">{authError || cloudSyncNotice}</span>
-               <button
+                <button
                   type="button"
                   onClick={() => {
                     setAuthError(null);
@@ -743,3 +740,167 @@ export default function App() {
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* VIEW 1: Clean Home Landing Page */}
+          {activeView === 'home' && (
+            <>
+              <AnnouncementBar
+                enabled={siteContent.announcementEnabled}
+                text={siteContent.announcementText}
+              />
+              <SiteHeader
+                notifications={realNotifications}
+                unreadNotifications={unreadNotifications}
+                activeOrdersCount={activeOrdersCount}
+                userDisplayName={authUser?.displayName ?? null}
+                isAdmin={isAdmin}
+                isDark={effectiveIsDark}
+                onToggleTheme={toggleTheme}
+                onMarkNotificationsRead={handleMarkNotificationsRead}
+                onOpenAccount={() => handleOpenAccount()}
+                onOpenAdmin={handleOpenAdmin}
+                onScrollTop={handleOpenHome}
+              />
+
+              <main>
+                <HeroSection
+                  whatsappNumber={storeSettings.whatsappNumber}
+                  siteContent={siteContent}
+                  onStartTopUp={handleOpenTopUp}
+                  onOpenTrack={() => handleOpenTrack()}
+                />
+
+                <HowItWorksSection siteContent={siteContent} />
+
+                <PaymentLogosStrip />
+
+                <ReviewsSection
+                  reviews={cloudReviews}
+                  authUser={authUser}
+                  onSignInGoogle={handleSignInGoogle}
+                  onReviewCreated={(rev) => setCloudReviews((prev) => [rev, ...prev])}
+                />
+
+                <FaqPoliciesSection onOpenPolicy={handleOpenPolicy} />
+              </main>
+
+              <StoreFooter
+                whatsappNumber={storeSettings.whatsappNumber}
+                onStartTopUp={handleOpenTopUp}
+                onOpenTrack={() => handleOpenTrack()}
+                onOpenAccount={() => handleOpenAccount()}
+                onOpenPolicy={handleOpenPolicy}
+              />
+            </>
+          )}
+
+          {/* VIEW 2: Distraction-Free Full-Screen 5-Step Top-Up Flow */}
+          {activeView === 'topup' && (
+            <TopUpFlowPage
+              authUser={authUser}
+              coupons={coupons}
+              orders={allOrders}
+              storeSettings={storeSettings}
+              siteContent={siteContent}
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+              defaultPubgId={savedPrefs.savedPubgId}
+              defaultProviderId={savedPrefs.preferredProviderId}
+              defaultPhone={savedPrefs.savedPhone ?? ''}
+              initialCouponCode={pendingCouponCode}
+              onSignInGoogle={handleSignInGoogle}
+              onOrderCreated={handleOrderCreated}
+              onExitToHome={handleOpenHome}
+              onGoToAccount={(orderCode) =>
+                authUser ? handleOpenAccount(orderCode ?? '') : handleOpenTrack(orderCode ?? '')
+              }
+            />
+          )}
+
+          {/* VIEW 2.5: Standalone Guest-Friendly Order Tracking (Zero Login Wall) */}
+          {activeView === 'track' && (
+            <OrderTrackingView
+              authUser={authUser}
+              orders={allOrders}
+              initialCode={trackInitialCode}
+              whatsappNumber={storeSettings.whatsappNumber}
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+              onStartTopUp={handleOpenTopUp}
+              onOpenAccount={() => handleOpenAccount()}
+              onBackHome={handleOpenHome}
+            />
+          )}
+
+          {/* VIEW 3: 4-Tab Customer Account Portal */}
+          {activeView === 'account' && (
+            <AccountOrdersView
+              authUser={authUser}
+              isAdmin={isAdmin}
+              orders={allOrders}
+              coupons={coupons}
+              initialSearchCode={accountInitialCode}
+              savedPrefs={savedPrefs}
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+              authError={authError}
+              cloudSyncNotice={cloudSyncNotice}
+              canSyncGameAccount={Boolean(firebaseUser?.emailVerified)}
+              onSavePrefs={handleSavePrefs}
+              onApplyCouponToTopUp={handleApplyCouponToTopUp}
+              onSignInGoogle={handleSignInGoogle}
+              onSignOut={handleSignOut}
+              onStartTopUp={handleOpenTopUp}
+              onOpenTrack={() => handleOpenTrack()}
+              onOpenAdmin={handleOpenAdmin}
+              onBackHome={handleOpenHome}
+            />
+          )}
+
+          {/* VIEW 4: Executive Admin Dashboard */}
+          {activeView === 'admin' && (
+            <AdminDashboardView
+              authUser={authUser}
+              isAdmin={isAdmin}
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+              orders={allOrders}
+              coupons={coupons}
+              reviews={cloudReviews}
+              storeSettings={storeSettings}
+              siteContent={siteContent}
+              cloudSyncNotice={cloudSyncNotice}
+              authError={authError}
+              onSignInGoogle={handleSignInGoogle}
+              onAdminPasswordLogin={handleAdminPasswordLogin}
+              onSignOut={handleSignOut}
+              onUpdateOrderStatus={handleUpdateOrderStatus}
+              onSaveCoupon={handleSaveCoupon}
+              onDeleteCoupon={handleDeleteCoupon}
+              onDeleteReview={handleDeleteReview}
+              onSaveSettings={handleSaveSettings}
+              onSaveSiteContent={handleSaveSiteContent}
+              onUpdateCoupons={handleUpdateCoupons}
+              onBackHome={handleOpenHome}
+            />
+          )}
+
+          {/* VIEW 5: Dedicated Full-Page Policy & Guarantee Center */}
+          {activeView === 'policy' && (
+            <PolicyPageView
+              activePolicyKey={activePolicyKey}
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+              onSelectPolicy={handleSwitchPolicyTab}
+              onStartTopUp={handleOpenTopUp}
+              onBackHome={handleOpenHome}
+            />
+          )}
+        </div>
+      </MotionConfig>
+    </ErrorBoundary>
+  );
+}
