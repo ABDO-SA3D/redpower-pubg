@@ -40,8 +40,8 @@ import {
 const MAX_RECEIPT_DATA_URL_LEN = 210000;
 
 /**
- * Compresses an uploaded receipt image into a compact JPEG data URL (< 210KB)
- * using adaptive dimension/quality passes so phone screenshots fit Firestore bounds.
+- Compresses an uploaded receipt image into a compact JPEG data URL (< 210KB)
+- using adaptive dimension/quality passes so phone screenshots fit Firestore bounds.
  */
 export function compressReceiptImage(file: File): Promise<string> {
   return new Promise((resolve) => {
@@ -209,9 +209,29 @@ export interface CreateCloudOrderInput {
   receiptThumb: string;
 }
 
+export interface CreateGuestOrderInput {
+  orderNumber: string;
+  customerName: string;
+  customerPhone?: string;
+  gameId: 'pubg-global' | 'pubg-kr';
+  gameTitleAr: string;
+  playerId: string;
+  playerName: string;
+  packageId: string;
+  itemsSummaryAr: string;
+  totalUc: number;
+  totalEgp: number;
+  paymentMethod: PaymentMethodId;
+  walletProvider: string;
+  senderAccount: string;
+  transferRef: string;
+  receiptName: string;
+  receiptThumb: string;
+}
+
 /**
- * Atomically writes both `/orders/{orderNumber}` (private proof) and
- * `/orderTracking/{orderNumber}` (PII-free public lookup mirror) in one batch.
+- Atomically writes both `/orders/{orderNumber}` (private proof) and
+- `/orderTracking/{orderNumber}` (PII-free public lookup mirror) in one batch.
  */
 export async function createOrderInFirestore(input: CreateCloudOrderInput): Promise<void> {
   if (!ORDER_NUMBER_PATTERN.test(input.orderNumber)) {
@@ -231,7 +251,7 @@ export async function createOrderInFirestore(input: CreateCloudOrderInput): Prom
   const safeSender = input.senderAccount.trim().slice(0, 80);
   const safeRef = input.transferRef.trim().slice(0, 80);
   const safeReceiptName = input.receiptName.trim().slice(0, 140) || 'receipt.jpg';
-  const safeThumb = input.receiptThumb.slice(0, 210000);
+  const safeThumb = input.receiptThumb.slice(0, MAX_RECEIPT_DATA_URL_LEN);
 
   batch.set(doc(db, 'orders', input.orderNumber), {
     orderNumber: input.orderNumber,
@@ -261,6 +281,78 @@ export async function createOrderInFirestore(input: CreateCloudOrderInput): Prom
   batch.set(doc(db, 'orderTracking', input.orderNumber), {
     orderNumber: input.orderNumber,
     ownerUid: input.ownerUid,
+    gameTitleAr: input.gameTitleAr.slice(0, 60),
+    playerName: input.playerName.slice(0, 64),
+    itemsSummaryAr: input.itemsSummaryAr.slice(0, 140),
+    totalUc: Math.round(input.totalUc),
+    totalEgp: Math.round(input.totalEgp),
+    status: 'pending_review',
+    adminNote: '',
+    createdAt: nowTs,
+    updatedAt: nowTs,
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `${orderPath} + ${trackingPath}`);
+  }
+}
+
+/**
+- Atomically writes a guest order (`isGuest: true`, `ownerUid: null`, `status: 'pending_review'`)
+- to `/orders/{orderNumber}` and `/orderTracking/{orderNumber}` so it appears in the admin dashboard.
+ */
+export async function createGuestOrderInFirestore(input: CreateGuestOrderInput): Promise<void> {
+  if (!ORDER_NUMBER_PATTERN.test(input.orderNumber)) {
+    throw new Error('رقم الطلب غير صالح.');
+  }
+
+  const orderPath = `orders/${input.orderNumber}`;
+  const trackingPath = `orderTracking/${input.orderNumber}`;
+  const batch = writeBatch(db);
+  const nowTs = serverTimestamp();
+
+  const safeCustomerName = input.customerName.trim().slice(0, 80) || 'ضيف Red Power';
+  const safeCustomerPhone = (input.customerPhone ?? '')
+    .replace(/[^0-9+ ]/g, '')
+    .trim()
+    .slice(0, 24);
+  const safeSender = input.senderAccount.trim().slice(0, 80);
+  const safeRef = input.transferRef.trim().slice(0, 80);
+  const safeReceiptName = input.receiptName.trim().slice(0, 140) || 'receipt.jpg';
+  const safeThumb = input.receiptThumb.slice(0, MAX_RECEIPT_DATA_URL_LEN);
+
+  batch.set(doc(db, 'orders', input.orderNumber), {
+    orderNumber: input.orderNumber,
+    ownerUid: null,
+    isGuest: true,
+    customerName: safeCustomerName,
+    ...(safeCustomerPhone ? { customerPhone: safeCustomerPhone } : {}),
+    gameId: input.gameId,
+    gameTitleAr: input.gameTitleAr.slice(0, 60),
+    playerId: input.playerId,
+    playerName: input.playerName.slice(0, 64),
+    packageId: input.packageId.slice(0, 32),
+    itemsSummaryAr: input.itemsSummaryAr.slice(0, 140),
+    totalUc: Math.round(input.totalUc),
+    totalEgp: Math.round(input.totalEgp),
+    paymentMethod: input.paymentMethod,
+    walletProvider: input.walletProvider.slice(0, 40),
+    senderAccount: safeSender,
+    transferRef: safeRef,
+    receiptName: safeReceiptName,
+    receiptThumb: safeThumb,
+    status: 'pending_review',
+    adminNote: '',
+    createdAt: nowTs,
+    updatedAt: nowTs,
+  });
+
+  batch.set(doc(db, 'orderTracking', input.orderNumber), {
+    orderNumber: input.orderNumber,
+    ownerUid: null,
+    isGuest: true,
     gameTitleAr: input.gameTitleAr.slice(0, 60),
     playerName: input.playerName.slice(0, 64),
     itemsSummaryAr: input.itemsSummaryAr.slice(0, 140),
@@ -358,7 +450,7 @@ export async function updateOrderStatusInFirestore(
 }
 
 /**
- * PII-free public status lookup strictly by exact orderNumber document ID.
+- PII-free public status lookup strictly by exact orderNumber document ID.
  */
 export async function lookupPublicOrderTracking(
   rawCode: string,
