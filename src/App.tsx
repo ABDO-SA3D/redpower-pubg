@@ -732,11 +732,14 @@ export default function App() {
                 className="fixed top-4 left-1/2 z-[90] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#111318]/92 px-4 py-3 text-right text-xs font-semibold text-white shadow-[0_18px_40px_-14px_rgba(0,0,0,0.45)] backdrop-blur-xl"
               >
                 <span className="leading-relaxed">{authError || cloudSyncNotice}</span>
-                <button
+               <button
                   type="button"
                   onClick={() => {
                     setAuthError(null);
                     setCloudSyncNotice(null);
                   }}
                   aria-label="إغلاق التنبيه"
-                  className="tap-press flex h-7 w-7 shrink-0 items-center
+                  className="tap-press flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/12 text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
