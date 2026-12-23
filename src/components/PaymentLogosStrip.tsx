@@ -1,4 +1,5 @@
-import instapayLogo from '../assets/logos/instapay.png';
+import instapayLogo1x from '../assets/logos/instapay-1x.webp';
+import instapayLogo2x from '../assets/logos/instapay-2x.webp';
 import vodafoneLogo from '../assets/logos/vodafone.svg';
 import orangeLogo from '../assets/logos/orange.svg';
 import eandLogo from '../assets/logos/eand.svg';
@@ -8,13 +9,54 @@ import {
   PUBG_FROST_MODE_ASSET,
   type WalletProviderId,
 } from '../utils/storeData';
+import { getResponsiveImageProps } from '../utils/responsiveImages';
 
-export const OFFICIAL_LOGO_MAP: Record<WalletProviderId, { src: string; alt: string; maxW: string }> = {
-  instapay: { src: instapayLogo, alt: 'InstaPay Egypt', maxW: 'max-w-[92px]' },
-  vodafone: { src: vodafoneLogo, alt: 'Vodafone Cash', maxW: 'max-w-[100px]' },
-  orange: { src: orangeLogo, alt: 'Orange Cash', maxW: 'max-w-[32px]' },
-  etisalat: { src: eandLogo, alt: 'e& Cash', maxW: 'max-w-[82px]' },
-  wepay: { src: weLogo, alt: 'WE Pay', maxW: 'max-w-[36px]' },
+export interface OfficialLogoSpec {
+  src: string;
+  srcSet?: string;
+  alt: string;
+  maxW: string;
+  width: number;
+  height: number;
+}
+
+export const OFFICIAL_LOGO_MAP: Record<WalletProviderId, OfficialLogoSpec> = {
+  instapay: {
+    src: instapayLogo1x,
+    srcSet: `${instapayLogo1x} 1x, ${instapayLogo2x} 2x`,
+    alt: 'InstaPay Egypt',
+    maxW: 'max-w-[92px]',
+    width: 89,
+    height: 56,
+  },
+  vodafone: {
+    src: vodafoneLogo,
+    alt: 'Vodafone Cash',
+    maxW: 'max-w-[100px]',
+    width: 100,
+    height: 32,
+  },
+  orange: {
+    src: orangeLogo,
+    alt: 'Orange Cash',
+    maxW: 'max-w-[32px]',
+    width: 32,
+    height: 32,
+  },
+  etisalat: {
+    src: eandLogo,
+    alt: 'e& Cash',
+    maxW: 'max-w-[82px]',
+    width: 82,
+    height: 32,
+  },
+  wepay: {
+    src: weLogo,
+    alt: 'WE Pay',
+    maxW: 'max-w-[36px]',
+    width: 36,
+    height: 32,
+  },
 };
 
 export function ProviderIcon({
@@ -30,12 +72,22 @@ export function ProviderIcon({
       style={{ width: size + 16, height: size + 6 }}
       className="inline-flex shrink-0 items-center justify-center bg-transparent"
     >
-      <img src={logo.src} alt={logo.alt} className="h-full w-full object-contain" />
+      <img
+        src={logo.src}
+        srcSet={logo.srcSet}
+        alt={logo.alt}
+        width={logo.width}
+        height={logo.height}
+        loading="lazy"
+        decoding="async"
+        className="h-full w-full object-contain"
+      />
     </span>
   );
 }
 
 export function InstaPayLogoMark({ compact = false }: { compact?: boolean }) {
+  const logo = OFFICIAL_LOGO_MAP.instapay;
   return (
     <div
       className={`inline-flex items-center justify-center bg-transparent ${
@@ -43,8 +95,13 @@ export function InstaPayLogoMark({ compact = false }: { compact?: boolean }) {
       }`}
     >
       <img
-        src={instapayLogo}
+        src={logo.src}
+        srcSet={logo.srcSet}
         alt="InstaPay"
+        width={logo.width}
+        height={logo.height}
+        loading="lazy"
+        decoding="async"
         className="h-full w-auto max-w-[68px] object-contain"
       />
     </div>
@@ -73,6 +130,10 @@ export function EgyptWalletsMarks({ compact = false }: { compact?: boolean }) {
             <img
               src={logo.src}
               alt={logo.alt}
+              width={logo.width}
+              height={logo.height}
+              loading="lazy"
+              decoding="async"
               className={`h-full w-auto object-contain ${w.maxW}`}
             />
           </div>
@@ -83,17 +144,21 @@ export function EgyptWalletsMarks({ compact = false }: { compact?: boolean }) {
 }
 
 export function PaymentLogosStrip() {
+  const frostBackdropProps = getResponsiveImageProps(PUBG_FROST_MODE_ASSET, '100vw');
+
   return (
     <section
       id="payment-section"
       aria-labelledby="payment-heading"
-      className="relative overflow-hidden border-b border-[#14171F]/8 bg-[#ECEFF4] px-4 py-10 sm:px-6 sm:py-14 dark:border-white/8 dark:bg-[#0B0D12]"
+      className="rp-cv-section relative overflow-hidden border-b border-[#14171F]/8 bg-[#ECEFF4] px-4 py-10 sm:px-6 sm:py-14 dark:border-white/8 dark:bg-[#0B0D12]"
     >
       {/* Visible Backdrop Layer Behind the Ultra-Transparent Frosted Glass Strip */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <img
-          src={PUBG_FROST_MODE_ASSET}
+          {...frostBackdropProps}
           alt=""
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover object-center opacity-28 grayscale-[25%] dark:opacity-48 dark:grayscale-[20%]"
         />
@@ -133,7 +198,12 @@ export function PaymentLogosStrip() {
                 <div className="flex h-10 w-full items-center justify-center">
                   <img
                     src={logo.src}
+                    srcSet={logo.srcSet}
                     alt={logo.alt}
+                    width={logo.width}
+                    height={logo.height}
+                    loading="lazy"
+                    decoding="async"
                     className={`h-8 w-auto object-contain ${logo.maxW}`}
                   />
                 </div>

@@ -16,7 +16,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { AppUser } from '../lib/auth';
-import { RedPowerRibbonLogo } from './IntroSlashCurtain';
+import { RedPowerRibbonLogo } from './RedPowerLogo';
 import { OFFICIAL_LOGO_MAP } from './PaymentLogosStrip';
 import { lookupPublicOrderTracking } from '../services/orderService';
 import {

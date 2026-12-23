@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   query,
@@ -38,6 +39,24 @@ import {
   type StoreOrder,
   type StoreSettings,
 } from '../utils/storeData';
+
+const DEFAULT_FIRESTORE_TIMEOUT_MS = 6000;
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs = DEFAULT_FIRESTORE_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('FIRESTORE_TIMEOUT')), timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
 
 const MAX_RECEIPT_DATA_URL_LEN = 210000;
 
@@ -467,7 +486,7 @@ export async function lookupPublicOrderTracking(
   }
   const path = `orderTracking/${normalized}`;
   try {
-    const snap = await getDoc(doc(db, 'orderTracking', normalized));
+    const snap = await withTimeout(getDoc(doc(db, 'orderTracking', normalized)));
     if (!snap.exists()) return null;
     const data = snap.data() as Record<string, unknown>;
     return {
@@ -495,7 +514,7 @@ export async function orderNumberExistsInTracking(orderNumber: string): Promise<
   const normalized = orderNumber.trim().toUpperCase();
   if (!ORDER_NUMBER_PATTERN.test(normalized)) return false;
   try {
-    const snap = await getDoc(doc(db, 'orderTracking', normalized));
+    const snap = await withTimeout(getDoc(doc(db, 'orderTracking', normalized)));
     return snap.exists();
   } catch {
     return false;
@@ -791,5 +810,107 @@ export async function saveSiteContentInFirestore(content: SiteContentConfig): Pr
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'settings/siteContent');
+  }
+}
+
+// ---------- Lazy One-Shot Public Fetchers (Zero Persistent Listen/channel Hangs) ----------
+
+export async function fetchCloudCouponsOnce(
+  timeoutMs = DEFAULT_FIRESTORE_TIMEOUT_MS,
+): Promise<CouponOffer[]> {
+  try {
+    const q = query(collection(db, 'coupons'), limit(50));
+    const snapshot = await withTimeout(getDocs(q), timeoutMs);
+    return snapshot.docs
+      .map((d) => mapDocToCoupon(d.data() as Record<string, unknown>, d.id))
+      .sort((a, b) => a.code.localeCompare(b.code));
+  } catch (error) {
+    logFirestoreError(error, OperationType.LIST, 'coupons');
+    return [];
+  }
+}
+
+export async function fetchCloudReviewsOnce(
+  timeoutMs = DEFAULT_FIRESTORE_TIMEOUT_MS,
+): Promise<CustomerReview[]> {
+  try {
+    const q = query(collection(db, 'reviews'), limit(50));
+    const snapshot = await withTimeout(getDocs(q), timeoutMs);
+    return snapshot.docs
+      .map((d) => {
+        const data = d.data() as Record<string, unknown>;
+        return {
+          id: d.id,
+          authorUid: typeof data.authorUid === 'string' ? data.authorUid : undefined,
+          nameAr: String(data.nameAr ?? 'عميل Red Power'),
+          cityAr: String(data.cityAr ?? 'مصر'),
+          packAr: String(data.packAr ?? 'شدات UC'),
+          deliveryMinutes: Math.max(1, Math.min(60, Number(data.deliveryMinutes ?? 10))),
+          commentAr: String(data.commentAr ?? ''),
+          rating: Math.max(1, Math.min(5, Math.round(Number(data.rating ?? 5)))),
+          verifiedDateAr: formatReviewDateAr(data.createdAt),
+          createdSort: data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : 0,
+          source: 'cloud' as const,
+        };
+      })
+      .sort((a, b) => b.createdSort - a.createdSort)
+      .map(({ createdSort: _cs, ...rest }) => rest);
+  } catch (error) {
+    logFirestoreError(error, OperationType.LIST, 'reviews');
+    return [];
+  }
+}
+
+export async function fetchStoreSettingsOnce(
+  timeoutMs = DEFAULT_FIRESTORE_TIMEOUT_MS,
+): Promise<StoreSettings | null> {
+  try {
+    const snapshot = await withTimeout(getDoc(doc(db, 'settings', 'store')), timeoutMs);
+    if (!snapshot.exists()) return null;
+    const data = snapshot.data() as Record<string, unknown>;
+    return {
+      whatsappNumber: String(data.whatsappNumber ?? ''),
+      instapayAccount:
+        String(data.instapayAccount ?? '').trim() || DEFAULT_STORE_SETTINGS.instapayAccount,
+      instapayRecipient:
+        String(data.instapayRecipient ?? '').trim() || DEFAULT_STORE_SETTINGS.instapayRecipient,
+      ewalletNumber:
+        String(data.ewalletNumber ?? '').trim() || DEFAULT_STORE_SETTINGS.ewalletNumber,
+      ewalletRecipient:
+        String(data.ewalletRecipient ?? '').trim() || DEFAULT_STORE_SETTINGS.ewalletRecipient,
+    };
+  } catch (error) {
+    logFirestoreError(error, OperationType.GET, 'settings/store');
+    return null;
+  }
+}
+
+export async function fetchSiteContentOnce(
+  timeoutMs = DEFAULT_FIRESTORE_TIMEOUT_MS,
+): Promise<SiteContentConfig | null> {
+  try {
+    const snapshot = await withTimeout(getDoc(doc(db, 'settings', 'siteContent')), timeoutMs);
+    if (!snapshot.exists()) return null;
+    const data = snapshot.data() as Record<string, unknown>;
+    const rawConfig = data.config;
+    if (!rawConfig || typeof rawConfig !== 'object') return null;
+    return {
+      ...DEFAULT_SITE_CONTENT,
+      ...(rawConfig as Partial<SiteContentConfig>),
+      siteImages: {
+        ...DEFAULT_SITE_CONTENT.siteImages,
+        ...((rawConfig as Partial<SiteContentConfig>).siteImages ?? {}),
+      },
+      packageOverrides: {
+        ...DEFAULT_SITE_CONTENT.packageOverrides,
+        ...((rawConfig as Partial<SiteContentConfig>).packageOverrides ?? {}),
+      },
+      customPackages: Array.isArray((rawConfig as Partial<SiteContentConfig>).customPackages)
+        ? (rawConfig as SiteContentConfig).customPackages
+        : DEFAULT_SITE_CONTENT.customPackages,
+    };
+  } catch (error) {
+    logFirestoreError(error, OperationType.GET, 'settings/siteContent');
+    return null;
   }
 }

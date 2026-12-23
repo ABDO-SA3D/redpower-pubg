@@ -44,7 +44,7 @@ test('UC catalog covers UC, Royale Pass, Prime, Prime Plus, and WOW with officia
   assert.equal(filterPackagesByCategory('prime_plus').length, 3);
   assert.equal(filterPackagesByCategory('wow').length, 3);
   for (const pkg of UC_CATALOG) {
-    assert.match(pkg.imageSrc, /^\/assets\/aistudio\/\d+uc_[a-f0-9]+\.png$/);
+    assert.match(pkg.imageSrc, /^\/assets\/opt\/\d+uc-\d+w\.webp$/);
   }
 });
 
@@ -86,7 +86,7 @@ test('lookupPubgPlayer validates numeric ID length and returns Level-3 helmet pl
   const valid = lookupPubgPlayer('514-890-23112');
   assert.equal(valid.errorAr, null);
   assert.equal(valid.player?.playerId, '51489023112');
-  assert.ok(valid.player?.helmetImageSrc.includes('pubg_global_lvl3_cutout.png'));
+  assert.ok(valid.player?.helmetImageSrc.includes('pubg_global_lvl3_cutout'));
 });
 
 test('validateTransferProof enforces senderAccount, transferRef, and receiptName', () => {

@@ -5,6 +5,10 @@
 export function playGamingIntroSound(): void {
   if (typeof window === 'undefined') return;
   try {
+    const activation = (navigator as Navigator & { userActivation?: { hasBeenActive?: boolean } })
+      .userActivation;
+    if (activation && !activation.hasBeenActive) return;
+
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -12,7 +16,8 @@ export function playGamingIntroSound(): void {
 
     const ctx = new AudioCtx();
     if (ctx.state === 'suspended') {
-      void ctx.resume().catch(() => {});
+      void ctx.close().catch(() => {});
+      return;
     }
 
     const now = ctx.currentTime;

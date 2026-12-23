@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agenticresourcediscovery.org/schemas/ard-manifest.schema.json",
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Red Power Egypt",
+    "url": "https://redpowe.app/"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:redpowe.app:docs:llms",
+      "displayName": "Red Power Egypt Store Guide & PUBG Mobile UC Catalog",
+      "type": "text/markdown",
+      "url": "https://redpowe.app/llms.txt",
+      "representativeQueries": [
+        "PUBG Mobile Global and KR UC top-up prices in Egypt on Red Power",
+        "How to charge PUBG Mobile UC by Player ID using InstaPay or Vodafone Cash in Egypt",
+        "Red Power Egypt delivery time, order tracking, and refund policy"
+      ]
+    }
+  ]
+}

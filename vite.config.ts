@@ -28,7 +28,52 @@ export default defineConfig(() => {
           }
         },
       },
+      // Eliminate render-blocking CSS on initial paint: index.html renders an inline-styled
+      // Red Power entrance shell immediately while the main stylesheet preloads at high priority
+      // and is activated synchronously by src/main.tsx before React mounts (zero FOUC, zero inline JS).
+      {
+        name: 'non-blocking-app-css',
+        apply: 'build',
+        transformIndexHtml: {
+          order: 'post',
+          handler(html) {
+            return html.replace(
+              /<link rel="stylesheet"([^>]*href="[^"]*assets\/[^"]+\.css"[^>]*)>/g,
+              (_match, attrs: string) =>
+                `<link id="rp-app-css" rel="preload" as="style" fetchpriority="high"${attrs}><noscript><link rel="stylesheet"${attrs}></noscript>`,
+            );
+          },
+        },
+      },
     ],
+    build: {
+      sourcemap: true,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return;
+            if (/[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/.test(id) || id.includes('jsx-runtime')) {
+              return 'vendor-react';
+            }
+            if (/[\\/]node_modules[\\/](?:@?firebase[\\/]auth|@firebase[\\/]auth)/.test(id)) {
+              return 'vendor-firebase-auth';
+            }
+            if (/[\\/]node_modules[\\/](?:@?firebase[\\/]firestore|@firebase[\\/]firestore)/.test(id)) {
+              return 'vendor-firebase-firestore';
+            }
+            if (/[\\/]node_modules[\\/]@?firebase[\\/]/.test(id)) {
+              return 'vendor-firebase-core';
+            }
+            if (/[\\/]node_modules[\\/]qrcode[\\/]/.test(id)) {
+              return 'vendor-qrcode';
+            }
+            if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) {
+              return 'vendor-icons';
+            }
+          },
+        },
+      },
+    },
     // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
     optimizeDeps: {

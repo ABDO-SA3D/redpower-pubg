@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ChevronDown, ScrollText } from 'lucide-react';
 import { HOME_FAQS, type PolicyKey } from '../utils/storeData';
 
@@ -16,7 +15,7 @@ export function FaqPoliciesSection({ onOpenPolicy }: FaqPoliciesSectionProps) {
     <section
       id="faq-section"
       aria-labelledby="faq-heading"
-      className="border-b border-[#14171F]/8 bg-white px-4 py-12 sm:px-6 sm:py-16 dark:border-white/8 dark:bg-[#11151D]"
+      className="rp-cv-section border-b border-[#14171F]/8 bg-white px-4 py-12 sm:px-6 sm:py-16 dark:border-white/8 dark:bg-[#11151D]"
     >
       <div className="mx-auto max-w-3xl">
         {/* Centered Header */}
@@ -35,7 +34,7 @@ export function FaqPoliciesSection({ onOpenPolicy }: FaqPoliciesSectionProps) {
           </p>
         </div>
 
-        {/* Centered Sleek Accordion List — All Questions in Matching Deep Dark Crimson */}
+        {/* Centered Sleek Accordion List — Pure CSS Grid Collapse (Zero Forced Reflow / Zero motion/react) */}
         <div className="mt-7 space-y-3">
           {HOME_FAQS.map((item) => {
             const isOpen = openId === item.id;
@@ -51,8 +50,9 @@ export function FaqPoliciesSection({ onOpenPolicy }: FaqPoliciesSectionProps) {
                 <button
                   type="button"
                   aria-expanded={isOpen}
+                  aria-controls={`faq-panel-${item.id}`}
                   onClick={() => setOpenId(isOpen ? '' : item.id)}
-                  className="tap-press flex min-h-[56px] w-full items-center justify-between gap-4 px-5 py-4 text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C0C10]/30"
+                  className="tap-press flex min-h-[56px] w-full items-center justify-between gap-4 px-5 py-4 text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C0C10]/40"
                 >
                   <span
                     className={`font-display text-sm font-bold sm:text-[15px] ${QUESTION_RED_CLASS}`}
@@ -60,6 +60,7 @@ export function FaqPoliciesSection({ onOpenPolicy }: FaqPoliciesSectionProps) {
                     {item.questionAr}
                   </span>
                   <ChevronDown
+                    aria-hidden="true"
                     className={`h-5 w-5 shrink-0 transition-transform duration-200 ${QUESTION_RED_CLASS} ${
                       isOpen ? 'rotate-180' : ''
                     }`}
@@ -67,30 +68,27 @@ export function FaqPoliciesSection({ onOpenPolicy }: FaqPoliciesSectionProps) {
                   />
                 </button>
 
-                <AnimatePresence initial={false}>
-                  {isOpen && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                      className="overflow-hidden"
-                    >
-                      <p className="border-t border-[#14171F]/8 px-5 pt-3.5 pb-4 text-right text-sm leading-relaxed font-medium text-[#1F2430] dark:border-white/10 dark:text-[#B4BCCB]">
-                        {item.answerAr}
-                      </p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <div
+                  id={`faq-panel-${item.id}`}
+                  className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                    isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <p className="border-t border-[#14171F]/8 px-5 pt-3.5 pb-4 text-right text-sm leading-relaxed font-medium text-[#1F2430] dark:border-white/10 dark:text-[#B4BCCB]">
+                      {item.answerAr}
+                    </p>
+                  </div>
+                </div>
               </div>
             );
           })}
         </div>
 
-        {/* Store Policies & Guarantee Strip — Borderless Clean Centered Design */}
+        {/* Store Policies & Guarantee Strip */}
         <div className="mt-9 flex flex-col items-center justify-center gap-3.5 rounded-[24px] bg-[#F4F6F9] px-6 py-7 text-center dark:bg-[#171C27]">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#8C0C10] shadow-xs dark:bg-[#222838] dark:text-[#EF5350]">
-            <ScrollText className="h-6 w-6" strokeWidth={2.1} />
+            <ScrollText aria-hidden="true" className="h-6 w-6" strokeWidth={2.1} />
           </div>
 
           <div className="max-w-md">
@@ -106,10 +104,10 @@ export function FaqPoliciesSection({ onOpenPolicy }: FaqPoliciesSectionProps) {
             type="button"
             data-testid="open-policy-refund"
             onClick={() => onOpenPolicy('refund')}
-            className="tap-press btn-crimson-gradient mt-1 inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl px-6 text-xs font-bold text-white whitespace-nowrap shadow-xs sm:text-sm"
+            className="tap-press btn-crimson-gradient mt-1 inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl px-6 text-xs font-bold text-white whitespace-nowrap shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C0C10] focus-visible:ring-offset-2 sm:text-sm"
           >
             <span>عرض السياسات والضمان</span>
-            <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" strokeWidth={2.2} />
           </button>
         </div>
       </div>

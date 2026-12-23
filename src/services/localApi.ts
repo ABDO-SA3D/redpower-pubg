@@ -8,9 +8,68 @@ import type {
   StoreSettings,
 } from '../utils/storeData';
 
+const STATIC_ONLY_HOST_PATTERNS: readonly RegExp[] = [
+  /^(?:www\.)?redpowe\.app$/i,
+  /\.github\.io$/i,
+  /\.web\.app$/i,
+  /\.firebaseapp\.com$/i,
+  /\.pages\.dev$/i,
+];
+
+export interface LocalApiDetectionInput {
+  hostname?: string;
+  apiBaseUrl?: string;
+  staticHostFlag?: string;
+}
+
+/**
+ * Pure helper determining whether the optional Express `/api/*` backend is reachable.
+ * Prevents 404 console/network errors when the app is deployed as a static bundle
+ * (e.g. GitHub Pages / Firebase Hosting / Cloudflare Pages) without a separate API host.
+ */
+export function shouldUseLocalApi(input: LocalApiDetectionInput): boolean {
+  const base = (input.apiBaseUrl ?? '').trim();
+  if (base.length > 0) return true;
+  if ((input.staticHostFlag ?? '').trim().toLowerCase() === 'true') return false;
+  const host = (input.hostname ?? '').trim().toLowerCase();
+  if (!host) return false;
+  return !STATIC_ONLY_HOST_PATTERNS.some((pattern) => pattern.test(host));
+}
+
+function getApiBaseUrl(): string {
+  const raw = (import.meta.env?.VITE_API_BASE_URL as string | undefined) ?? '';
+  return raw.trim().replace(/\/+$/, '');
+}
+
+let runtimeApiUnavailable = false;
+
+export function isLocalBackendAvailable(): boolean {
+  if (runtimeApiUnavailable) return false;
+  const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+  return shouldUseLocalApi({
+    hostname,
+    apiBaseUrl: getApiBaseUrl(),
+    staticHostFlag: import.meta.env?.VITE_STATIC_HOST as string | undefined,
+  });
+}
+
+function resolveApiUrl(path: string): string {
+  const base = getApiBaseUrl();
+  return base ? `${base}${path}` : path;
+}
+
+function createTimeoutSignal(timeoutMs = 5000): AbortSignal | undefined {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(timeoutMs);
+  }
+  return undefined;
+}
+
 async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    credentials: 'same-origin',
+  const method = (init?.method ?? 'GET').toUpperCase();
+  const res = await fetch(resolveApiUrl(url), {
+    credentials: getApiBaseUrl() ? 'include' : 'same-origin',
+    signal: init?.signal ?? createTimeoutSignal(5000),
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
@@ -18,7 +77,21 @@ async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
     },
     ...init,
   });
-  const data = (await res.json().catch(() => ({}))) as T & { ok?: boolean; errorAr?: string };
+
+  const contentType = res.headers.get('content-type') ?? '';
+  const isJson = contentType.includes('application/json');
+
+  // If a static host returns 404 or SPA HTML for a GET /api/* call, trip the circuit breaker
+  // so no further noisy 404 requests fire during this session.
+  if (method === 'GET' && (res.status === 404 || !isJson)) {
+    runtimeApiUnavailable = true;
+    throw new Error('API_UNAVAILABLE');
+  }
+
+  const data = (isJson ? await res.json().catch(() => ({})) : {}) as T & {
+    ok?: boolean;
+    errorAr?: string;
+  };
   if (!res.ok) {
     throw new Error(data.errorAr || 'حدث خطأ أثناء الاتصال بالخادم — حاول مرة أخرى.');
   }
@@ -26,6 +99,7 @@ async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export async function fetchLocalSession(): Promise<{ user: AppUser | null; isAdmin: boolean }> {
+  if (!isLocalBackendAvailable()) return { user: null, isAdmin: false };
   try {
     const data = await apiJson<{ user: AppUser | null; isAdmin: boolean }>('/api/auth/me');
     return { user: data.user ?? null, isAdmin: Boolean(data.isAdmin) };
@@ -64,6 +138,9 @@ export async function loginAdminWithPassword(input: {
   username: string;
   password: string;
 }): Promise<{ user: AppUser; isAdmin: boolean }> {
+  if (!isLocalBackendAvailable()) {
+    throw new Error('تسجيل دخول الأدمن على الاستضافة الثابتة يتم عبر حساب Google المعتمد.');
+  }
   const data = await apiJson<{ ok: boolean; user: AppUser; isAdmin: boolean }>(
     '/api/auth/admin/login',
     {
@@ -75,12 +152,18 @@ export async function loginAdminWithPassword(input: {
 }
 
 export async function logoutLocalSession(): Promise<void> {
-  await apiJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
+  if (!isLocalBackendAvailable()) return;
+  try {
+    await apiJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
+  } catch {
+    // Ignore when static host has no local session cookie
+  }
 }
 
 export async function syncFirebaseSession(
   idToken: string,
 ): Promise<{ user: AppUser | null; isAdmin: boolean }> {
+  if (!isLocalBackendAvailable()) return { user: null, isAdmin: false };
   try {
     const data = await apiJson<{ ok: boolean; user: AppUser; isAdmin: boolean }>(
       '/api/auth/firebase-sync',
@@ -96,6 +179,7 @@ export async function syncFirebaseSession(
 }
 
 export async function fetchServerStoreSettings(): Promise<StoreSettings | null> {
+  if (!isLocalBackendAvailable()) return null;
   try {
     const data = await apiJson<{ ok: boolean; settings: StoreSettings }>('/api/store/settings');
     return data.settings ?? null;
@@ -105,6 +189,7 @@ export async function fetchServerStoreSettings(): Promise<StoreSettings | null> 
 }
 
 export async function saveServerStoreSettings(settings: StoreSettings): Promise<StoreSettings> {
+  if (!isLocalBackendAvailable()) return settings;
   const data = await apiJson<{ ok: boolean; settings: StoreSettings }>('/api/store/settings', {
     method: 'PUT',
     body: JSON.stringify(settings),
@@ -113,6 +198,7 @@ export async function saveServerStoreSettings(settings: StoreSettings): Promise<
 }
 
 export async function fetchServerOrders(): Promise<StoreOrder[]> {
+  if (!isLocalBackendAvailable()) return [];
   try {
     const data = await apiJson<{ ok: boolean; orders: StoreOrder[] }>('/api/orders');
     return Array.isArray(data.orders) ? data.orders : [];
@@ -122,6 +208,7 @@ export async function fetchServerOrders(): Promise<StoreOrder[]> {
 }
 
 export async function createServerOrder(order: StoreOrder): Promise<StoreOrder> {
+  if (!isLocalBackendAvailable()) return order;
   const data = await apiJson<{ ok: boolean; order: StoreOrder }>('/api/orders', {
     method: 'POST',
     body: JSON.stringify(order),
@@ -147,10 +234,15 @@ export async function updateServerOrderStatus(
 export async function lookupServerOrderTracking(
   orderNumber: string,
 ): Promise<PublicTrackingRecord | null> {
+  if (!isLocalBackendAvailable()) return null;
   try {
-    const res = await fetch(`/api/orders/track/${encodeURIComponent(orderNumber.trim().toUpperCase())}`, {
-      headers: { Accept: 'application/json' },
-    });
+    const res = await fetch(
+      resolveApiUrl(`/api/orders/track/${encodeURIComponent(orderNumber.trim().toUpperCase())}`),
+      {
+        headers: { Accept: 'application/json' },
+        signal: createTimeoutSignal(5000),
+      },
+    );
     if (!res.ok) return null;
     const data = (await res.json().catch(() => null)) as { record?: PublicTrackingRecord } | null;
     return data?.record ?? null;
@@ -160,6 +252,7 @@ export async function lookupServerOrderTracking(
 }
 
 export async function fetchServerCoupons(): Promise<CouponOffer[]> {
+  if (!isLocalBackendAvailable()) return [];
   try {
     const data = await apiJson<{ ok: boolean; coupons: CouponOffer[] }>('/api/coupons');
     return Array.isArray(data.coupons) ? data.coupons : [];
@@ -169,6 +262,7 @@ export async function fetchServerCoupons(): Promise<CouponOffer[]> {
 }
 
 export async function saveServerCoupon(coupon: CouponOffer): Promise<CouponOffer[]> {
+  if (!isLocalBackendAvailable()) return [];
   const data = await apiJson<{ ok: boolean; coupons: CouponOffer[] }>('/api/coupons', {
     method: 'PUT',
     body: JSON.stringify(coupon),
@@ -177,6 +271,7 @@ export async function saveServerCoupon(coupon: CouponOffer): Promise<CouponOffer
 }
 
 export async function deleteServerCoupon(code: string): Promise<CouponOffer[]> {
+  if (!isLocalBackendAvailable()) return [];
   const data = await apiJson<{ ok: boolean; coupons: CouponOffer[] }>(
     `/api/coupons/${encodeURIComponent(code)}`,
     { method: 'DELETE' },
@@ -185,6 +280,7 @@ export async function deleteServerCoupon(code: string): Promise<CouponOffer[]> {
 }
 
 export async function fetchServerReviews(): Promise<CustomerReview[]> {
+  if (!isLocalBackendAvailable()) return [];
   try {
     const data = await apiJson<{ ok: boolean; reviews: CustomerReview[] }>('/api/reviews');
     return Array.isArray(data.reviews) ? data.reviews : [];
@@ -217,6 +313,7 @@ export interface ManagedAccountRecord {
 }
 
 export async function fetchManagedAccounts(): Promise<ManagedAccountRecord[]> {
+  if (!isLocalBackendAvailable()) return [];
   try {
     const data = await apiJson<{ ok: boolean; accounts: ManagedAccountRecord[] }>('/api/admin/accounts');
     return Array.isArray(data.accounts) ? data.accounts : [];
@@ -261,6 +358,7 @@ export async function updateManagedAccountRole(
 }
 
 export async function deleteServerReview(reviewId: string): Promise<CustomerReview[]> {
+  if (!isLocalBackendAvailable()) return [];
   const data = await apiJson<{ ok: boolean; reviews: CustomerReview[] }>(
     `/api/reviews/${encodeURIComponent(reviewId)}`,
     { method: 'DELETE' },

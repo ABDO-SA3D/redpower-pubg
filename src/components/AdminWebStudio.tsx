@@ -170,22 +170,29 @@ export function AdminWebStudio({
     setPortalRoot(root);
   }, [previewDark]);
 
-  // Measure preview stage accurately across resizes
+  // Measure preview stage accurately across resizes without triggering forced reflows
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-    const update = () => {
-      const rect = el.getBoundingClientRect();
-      setStageSize({
-        w: Math.max(260, Math.floor(rect.width) - 24),
-        h: Math.max(360, Math.floor(rect.height) - 24),
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver((entries) => {
+        const rect = entries[0]?.contentRect;
+        if (!rect) return;
+        setStageSize({
+          w: Math.max(260, Math.floor(rect.width) - 24),
+          h: Math.max(360, Math.floor(rect.height) - 24),
+        });
       });
-    };
-    update();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    const rafId = window.requestAnimationFrame(() => {
+      setStageSize({
+        w: Math.max(260, Math.floor(el.clientWidth) - 24),
+        h: Math.max(360, Math.floor(el.clientHeight) - 24),
+      });
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, []);
 
   // Fallback check if srcDoc already finished parsing before onLoad attached

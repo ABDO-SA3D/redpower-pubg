@@ -3,10 +3,10 @@
   "appId": "1:287900822436:web:eb4ff73e58dbbb2f672f31",
   "apiKey": "AIzaSyAvXWhElp7t2x4xG-3Z97KspazrIyz0Sgw",
   "authDomain": "red-power-pubg.firebaseapp.com",
-  "firestoreDatabaseId": "(default)",
+  "firestoreDatabaseId": "ai-studio-redpowerpubg-884f54e5-3da2-4dc2-af11-ff387c532889",
   "storageBucket": "red-power-pubg.firebasestorage.app",
   "messagingSenderId": "287900822436",
   "measurementId": "G-J62MWPJ4QB",
-  "oAuthClientId": "",
+  "oAuthClientId": "287900822436-n1nq2bu22lkq2ov2mrstkbtdbksjjpgq.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }

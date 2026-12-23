@@ -3,6 +3,7 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import zlib from 'zlib';
 import { createServer as createViteServer } from 'vite';
 import {
   PUBG_ID_RE,
@@ -119,12 +120,13 @@ async function startServer() {
   // Defensive HTTP Security Headers & Strict Secret/Dotfile Blocking on every response
   app.use((req, res, next) => {
     const reqPath = (req.path || '').toLowerCase();
+    const isViteDevDep = !isProd && reqPath.startsWith('/node_modules/.vite/');
     if (
-      /(^|\/)\.(?!well-known(\/|$))/.test(reqPath) ||
+      (!isViteDevDep && /(^|\/)\.(?!well-known(\/|$))/.test(reqPath)) ||
       reqPath.includes('.env') ||
       reqPath.startsWith('/server/') ||
       reqPath === '/server.ts' ||
-      reqPath === '/firebase-applet-config.json' ||
+      (isProd && reqPath === '/firebase-applet-config.json') ||
       reqPath === '/package.json' ||
       reqPath === '/package-lock.json'
     ) {
@@ -133,10 +135,15 @@ async function startServer() {
     }
 
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('X-Frame-Options', isProd ? 'DENY' : 'SAMEORIGIN');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    const frameAncestorsDirective = isProd ? "frame-ancestors 'none'; " : '';
+    res.setHeader(
+      'Content-Security-Policy-Report-Only',
+      `default-src 'self'; script-src 'self' https://apis.google.com https://*.firebaseapp.com https://*.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; ${frameAncestorsDirective}require-trusted-types-for 'script'`,
+    );
     if (reqPath.startsWith('/api/auth/') || reqPath.startsWith('/api/admin/')) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
       res.setHeader('Pragma', 'no-cache');
@@ -145,7 +152,7 @@ async function startServer() {
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     }
     if (isProd || req.secure || req.headers['x-forwarded-proto'] === 'https') {
-      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
     }
     next();
   });
@@ -178,9 +185,42 @@ async function startServer() {
         'Disallow: /api/',
         '',
         `Sitemap: ${base}/sitemap.xml`,
+        `Agentmap: ${base}/.well-known/ard.json`,
         '',
       ].join('\n'),
     );
+  });
+
+  app.get('/llms.txt', (_req, res) => {
+    const candidates = [
+      path.resolve(__dirname, 'dist', 'llms.txt'),
+      path.resolve(__dirname, 'public', 'llms.txt'),
+    ];
+    const target = candidates.find((p) => fs.existsSync(p));
+    if (!target) {
+      res.status(404).type('text/plain').send('Not found');
+      return;
+    }
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.sendFile(target);
+  });
+
+  app.get('/.well-known/ard.json', (_req, res) => {
+    const candidates = [
+      path.resolve(__dirname, 'dist', '.well-known', 'ard.json'),
+      path.resolve(__dirname, 'public', '.well-known', 'ard.json'),
+    ];
+    const target = candidates.find((p) => fs.existsSync(p));
+    if (!target) {
+      res.status(404).type('application/json').json({ error: 'Not found' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.sendFile(target);
   });
 
   app.get('/sitemap.xml', (req, res) => {
@@ -714,10 +754,111 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir, { dotfiles: 'deny', maxAge: '1h' }));
-    app.get('*', (_req, res) => {
+    const compressedAssetCache = new Map<string, Buffer>();
+    const COMPRESSIBLE_MIME: Record<string, string> = {
+      '.js': 'application/javascript; charset=utf-8',
+      '.mjs': 'application/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.html': 'text/html; charset=utf-8',
+      '.svg': 'image/svg+xml; charset=utf-8',
+      '.json': 'application/json; charset=utf-8',
+      '.xml': 'application/xml; charset=utf-8',
+      '.txt': 'text/plain; charset=utf-8',
+      '.webmanifest': 'application/manifest+json; charset=utf-8',
+    };
+
+    const sendCompressedFile = (
+      req: express.Request,
+      res: express.Response,
+      filePath: string,
+      cacheControl: string,
+    ): boolean => {
+      const ext = path.extname(filePath).toLowerCase();
+      const mime = COMPRESSIBLE_MIME[ext];
+      if (!mime) return false;
+      const acceptEncoding = String(req.headers['accept-encoding'] || '');
+      const encoding = acceptEncoding.includes('br')
+        ? 'br'
+        : acceptEncoding.includes('gzip')
+          ? 'gzip'
+          : null;
+      if (!encoding) return false;
+      if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return false;
+
+      const cacheKey = `${filePath}:${encoding}`;
+      let payload = compressedAssetCache.get(cacheKey);
+      if (!payload) {
+        const raw = fs.readFileSync(filePath);
+        payload =
+          encoding === 'br'
+            ? zlib.brotliCompressSync(raw, {
+                params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
+              })
+            : zlib.gzipSync(raw, { level: 6 });
+        if (compressedAssetCache.size < 250) {
+          compressedAssetCache.set(cacheKey, payload);
+        }
+      }
+
+      res.setHeader('Content-Type', mime);
+      res.setHeader('Content-Encoding', encoding);
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Cache-Control', cacheControl);
+      res.setHeader('Content-Length', String(payload.length));
+      res.status(200).send(payload);
+      return true;
+    };
+
+    // Fast Brotli/Gzip responder for static text assets in dist/
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        next();
+        return;
+      }
+      const cleanRel = req.path.replace(/^\/+/, '');
+      if (!cleanRel || cleanRel.includes('..') || cleanRel.startsWith('.')) {
+        next();
+        return;
+      }
+      const candidate = path.resolve(distDir, cleanRel);
+      if (!candidate.startsWith(distDir + path.sep)) {
+        next();
+        return;
+      }
+      const cacheControl = candidate.endsWith('.html')
+        ? 'no-cache'
+        : candidate.includes(`${path.sep}assets${path.sep}`)
+          ? 'public, max-age=31536000, immutable'
+          : 'public, max-age=3600';
+      if (sendCompressedFile(req, res, candidate, cacheControl)) {
+        return;
+      }
+      next();
+    });
+
+    app.use(
+      express.static(distDir, {
+        dotfiles: 'deny',
+        index: false,
+        setHeaders(res, filePath) {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else if (
+            filePath.includes(`${path.sep}assets${path.sep}`) ||
+            /\.(?:js|css|map|webp|avif|png|jpe?g|svg|woff2|ico)$/i.test(filePath)
+          ) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      }),
+    );
+    app.get('*', (req, res) => {
       const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
+        if (sendCompressedFile(req, res, indexFile, 'no-cache')) {
+          return;
+        }
+        res.setHeader('Cache-Control', 'no-cache');
         res.sendFile(indexFile);
       } else {
         res.status(404).send('Not found');

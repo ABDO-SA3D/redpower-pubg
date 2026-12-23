@@ -6,12 +6,13 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "build": "vite build",
+    "build": "node scripts/optimize-images.mjs && vite build",
+    "optimize:images": "node scripts/optimize-images.mjs",
     "preview": "vite preview",
     "clean": "node -e \"import('fs').then(fs=>{fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('server.js',{force:true});})\"",
     "lint": "tsc --noEmit",
     "rules:lint": "eslint firestore.rules",
-    "test": "tsx --test server/midasbuyLookup.test.ts src/utils/storeData.test.ts"
+    "test": "tsx --test server/midasbuyLookup.test.ts src/utils/storeData.test.ts src/utils/responsiveImages.test.ts src/services/localApi.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
@@ -36,6 +37,7 @@
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.28.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"

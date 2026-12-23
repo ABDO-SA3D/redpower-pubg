@@ -46,14 +46,14 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { AppUser } from '../lib/auth';
-import instapayLogo from '../assets/logos/instapay.png';
+import instapayLogo from '../assets/logos/instapay-1x.webp';
 import vodafoneLogo from '../assets/logos/vodafone.svg';
 import orangeLogo from '../assets/logos/orange.svg';
 import eandLogo from '../assets/logos/eand.svg';
 import weLogo from '../assets/logos/we.svg';
 import bannedStampRed from '../assets/stamps/banned-stamp-red.png';
 import bannedStampWhite from '../assets/stamps/banned-stamp-white.png';
-import { RedPowerRibbonLogo } from './IntroSlashCurtain';
+import { RedPowerRibbonLogo } from './RedPowerLogo';
 import { AdminCouponsStudio } from './AdminCouponsStudio';
 import { AdminAccountsPanel, AdminPricesPanel } from './AdminSiteCmsPanels';
 import { AdminWebStudio } from './AdminWebStudio';

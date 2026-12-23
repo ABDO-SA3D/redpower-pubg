@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { MessageCircle, Search, ShoppingBag } from 'lucide-react';
 import {
   DEFAULT_HERO_CHARACTERS,
@@ -20,6 +19,7 @@ import {
   buildWhatsAppUrl,
   type SiteContentConfig,
 } from '../utils/storeData';
+import { getResponsiveImageProps } from '../utils/responsiveImages';
 
 const CUTOUT_BACKING_SETS: Record<string, { top: string; left: string; right: string }> = {
   'hero-global-lvl3': {
@@ -108,7 +108,7 @@ export function HeroSection({
 
   const [charIdx, setCharIdx] = useState<number>(0);
 
-  // Smoothly auto-rotate Hero PUBG artworks every 15 seconds (no refresh needed)
+  // Smoothly auto-rotate Hero PUBG artworks every 10 seconds
   useEffect(() => {
     if (enabledCharacters.length <= 1) return;
     const timer = window.setInterval(() => {
@@ -117,13 +117,14 @@ export function HeroSection({
     return () => window.clearInterval(timer);
   }, [enabledCharacters.length]);
 
-  const activeHeroChar = enabledCharacters[charIdx % enabledCharacters.length] ?? enabledCharacters[0];
+  const activeCharIndex = charIdx % enabledCharacters.length;
+  const activeHeroChar = enabledCharacters[activeCharIndex] ?? enabledCharacters[0];
   const lowerSrc = activeHeroChar.src.toLowerCase();
   const isTransparentCutout =
+    activeHeroChar.id.startsWith('hero-') ||
+    lowerSrc.includes('cutout') ||
     lowerSrc.endsWith('.png') ||
-    lowerSrc.endsWith('.webp') ||
-    lowerSrc.startsWith('data:image/png') ||
-    lowerSrc.startsWith('data:image/webp');
+    lowerSrc.startsWith('data:image/png');
 
   const [offerIdx, setOfferIdx] = useState(0);
   useEffect(() => {
@@ -135,23 +136,33 @@ export function HeroSection({
 
   const currentOffer = FLOATING_SHOWCASE[offerIdx];
 
-  const renderFloatingOffer = (compact = false) => (
-    <button
-      type="button"
-      onClick={onStartTopUp}
-      data-testid={compact ? 'hero-live-offer-card-mobile' : 'hero-live-offer-card'}
-      className={`tap-press group relative flex flex-col items-center justify-center bg-transparent px-4 text-center focus-visible:outline-none ${
-        compact ? 'min-h-[210px] py-2' : 'min-h-[290px] py-3'
-      }`}
-    >
-      <AnimatePresence mode="wait">
-        <motion.div
+  const heroBackdropProps = getResponsiveImageProps(siteContent.siteImages.heroBackdrop, '100vw');
+  const activeCharImgProps = getResponsiveImageProps(
+    activeHeroChar.src,
+    '(max-width: 640px) 230px, 330px',
+  );
+  const uc600Props = getResponsiveImageProps(UC_600_ASSET, '(max-width: 640px) 74px, 125px');
+  const uc1800Props = getResponsiveImageProps(UC_1800_ASSET, '(max-width: 640px) 78px, 134px');
+  const uc60Props = getResponsiveImageProps(UC_60_ASSET, '(max-width: 640px) 62px, 104px');
+  const uc8100Props = getResponsiveImageProps(UC_8100_ASSET, '(max-width: 640px) 80px, 136px');
+
+  const renderFloatingOffer = (compact = false) => {
+    const offerImgProps = getResponsiveImageProps(
+      currentOffer.img,
+      compact ? '132px' : '(max-width: 1024px) 188px, 206px',
+    );
+    return (
+      <button
+        type="button"
+        onClick={onStartTopUp}
+        data-testid={compact ? 'hero-live-offer-card-mobile' : 'hero-live-offer-card'}
+        className={`tap-press group relative flex flex-col items-center justify-center bg-transparent px-4 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C0C10] focus-visible:rounded-2xl ${
+          compact ? 'min-h-[224px] py-2' : 'min-h-[296px] py-3'
+        }`}
+      >
+        <div
           key={currentOffer.id}
-          initial={{ opacity: 0, y: 14, scale: 0.92 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -14, scale: 0.92 }}
-          transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-          className="flex flex-col items-center"
+          className={`flex flex-col items-center ${offerIdx > 0 ? 'rp-anim-fade-pop' : ''}`}
         >
           {/* Clean Angled Ribbon Badge Above Pack */}
           <span
@@ -163,16 +174,20 @@ export function HeroSection({
             {currentOffer.badge}
           </span>
 
-          {/* Real Floating UC Asset (Enlarged, No Box) */}
-          <motion.img
-            src={currentOffer.img}
-            alt={currentOffer.badge}
-            animate={{ y: [0, -10, 0], scale: [1, 1.03, 1] }}
-            transition={{ duration: 4.0, repeat: Infinity, ease: 'easeInOut' }}
-            className={`w-auto object-contain drop-shadow-[0_22px_28px_rgba(17,19,24,0.3)] dark:drop-shadow-[0_24px_32px_rgba(0,0,0,0.65)] ${
-              compact ? 'h-28' : 'h-36 sm:h-40 lg:h-44'
+          {/* Fixed-aspect container prevents CLS when offer image loads or rotates */}
+          <div
+            className={`flex items-center justify-center ${
+              compact ? 'h-28 w-[132px]' : 'h-36 w-[170px] sm:h-40 sm:w-[188px] lg:h-44 lg:w-[206px]'
             }`}
-          />
+          >
+            <img
+              {...offerImgProps}
+              alt={currentOffer.badge}
+              loading="eager"
+              decoding="async"
+              className="rp-anim-float-offer h-full w-full object-contain drop-shadow-[0_10px_12px_rgba(17,19,24,0.28)] dark:drop-shadow-[0_12px_14px_rgba(0,0,0,0.6)]"
+            />
+          </div>
 
           {/* Bold Readable Text Underneath */}
           <p
@@ -196,24 +211,24 @@ export function HeroSection({
               </span>
             )}
           </div>
-        </motion.div>
-      </AnimatePresence>
+        </div>
 
-      {/* Progress Dots */}
-      <div className="mt-3.5 flex items-center gap-2">
-        {FLOATING_SHOWCASE.map((offer, i) => (
-          <span
-            key={offer.id}
-            className={`h-2 rounded-full transition-all duration-300 ${
-              i === offerIdx
-                ? 'w-7 bg-[#8C0C10] dark:bg-[#EF5350]'
-                : 'w-2 bg-[#111318]/20 dark:bg-white/25'
-            }`}
-          />
-        ))}
-      </div>
-    </button>
-  );
+        {/* Compact Progress Dots */}
+        <div aria-hidden="true" className="mt-3.5 flex items-center justify-center gap-1.5">
+          {FLOATING_SHOWCASE.map((offer, i) => (
+            <span
+              key={offer.id}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                i === offerIdx
+                  ? 'w-7 bg-[#8C0C10] dark:bg-[#EF5350]'
+                  : 'w-2 bg-[#111318]/18 dark:bg-white/22'
+              }`}
+            />
+          ))}
+        </div>
+      </button>
+    );
+  };
 
   return (
     <section
@@ -221,26 +236,23 @@ export function HeroSection({
       aria-labelledby="hero-heading"
       className="relative overflow-x-clip border-b border-[#111318]/8 bg-[#ECEFF4] dark:border-white/8 dark:bg-[#0B0D12]"
     >
-      {/* Soft Directional PUBG Hero Backdrop — Matches Payment Strip Softness, Clearer Left (Desktop) / Top (Mobile), Solid Behind Copy */}
+      {/* Soft Directional PUBG Hero Backdrop */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <img
-          src={siteContent.siteImages.heroBackdrop}
+          {...heroBackdropProps}
           alt=""
+          loading="eager"
+          decoding="async"
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover object-center opacity-30 grayscale-[28%] sm:opacity-32 dark:opacity-38 dark:grayscale-[24%]"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#F1F3F7]/28 from-0% via-[#F3F5F8]/86 via-52% to-[#F4F6F9] to-74% lg:bg-gradient-to-l lg:from-[#F4F6F9] lg:from-30% lg:via-[#F3F5F8]/82 lg:via-56% lg:to-[#ECEFF4]/24 lg:to-100% dark:from-[#0B0D12]/34 dark:via-[#0B0D12]/88 dark:to-[#0B0D12] dark:lg:bg-gradient-to-l dark:lg:from-[#0B0D12] dark:lg:via-[#0B0D12]/84 dark:lg:to-[#0B0D12]/28" />
       </div>
 
-      {/* Centered 3-Zone Architectural Hero — Right Copy Further Right, Left Artwork Left, Compact Bottom Spacing */}
+      {/* Centered 3-Zone Architectural Hero */}
       <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-5 pt-22 pb-6 sm:px-8 sm:pt-25 sm:pb-7 lg:min-h-[448px] lg:grid-cols-12 lg:gap-4 lg:px-8 lg:pt-24 lg:pb-5">
-        {/* RIGHT ZONE (lg:order-1, lg:col-span-5): Copy + Actions Nudged Further Right */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-          className="order-2 flex flex-col items-center text-center lg:order-1 lg:col-span-5 lg:mt-4 lg:translate-x-8 xl:translate-x-12"
-        >
+        {/* RIGHT ZONE (lg:order-1, lg:col-span-5): Copy + Actions */}
+        <div className="order-2 flex flex-col items-center text-center lg:order-1 lg:col-span-5 lg:mt-4 lg:translate-x-8 xl:translate-x-12">
           <h1
             id="hero-heading"
             className="font-display text-[1.78rem] leading-[1.26] font-extrabold text-[#111318] [text-wrap:balance] sm:text-[2.45rem] lg:text-[2.65rem] dark:text-[#F2F4F8]"
@@ -259,27 +271,25 @@ export function HeroSection({
           </div>
 
           <div className="mt-4 flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:justify-center lg:mt-7">
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.96 }}
               onClick={onStartTopUp}
               data-testid="hero-start-topup-btn"
-              className="btn-crimson-gradient inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-2xl px-7 py-3 text-[15px] font-bold text-white shadow-[0_16px_30px_-10px_rgba(140,12,16,0.52)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C0C10] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F4F6F9] dark:focus-visible:ring-offset-[#0B0D12]"
+              className="tap-press btn-crimson-gradient inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-2xl px-7 py-3 text-[15px] font-bold text-white shadow-[0_16px_30px_-10px_rgba(140,12,16,0.52)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C0C10] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F4F6F9] dark:focus-visible:ring-offset-[#0B0D12]"
             >
-              <ShoppingBag className="h-[19px] w-[19px] shrink-0" strokeWidth={2.2} />
+              <ShoppingBag aria-hidden="true" className="h-[19px] w-[19px] shrink-0" strokeWidth={2.2} />
               <span className="whitespace-nowrap">{siteContent.heroPrimaryCtaLabel}</span>
-            </motion.button>
+            </button>
 
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.97 }}
               onClick={onOpenTrack}
               data-testid="hero-track-order-btn"
-              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[#111318]/14 bg-white px-6 py-3 text-sm font-bold text-[#111318] shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111318]/35 dark:border-white/14 dark:bg-[#161B26] dark:text-[#F2F4F8]"
+              className="tap-press inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[#111318]/14 bg-white px-6 py-3 text-sm font-bold text-[#111318] shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C0C10] dark:border-white/14 dark:bg-[#161B26] dark:text-[#F2F4F8]"
             >
-              <Search className="h-4 w-4 text-[#111318] dark:text-[#F2F4F8]" strokeWidth={2.2} />
+              <Search aria-hidden="true" className="h-4 w-4 text-[#111318] dark:text-[#F2F4F8]" strokeWidth={2.2} />
               <span className="whitespace-nowrap">{siteContent.heroTrackCtaLabel}</span>
-            </motion.button>
+            </button>
 
             {waUrl && (
               <a
@@ -287,9 +297,9 @@ export function HeroSection({
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="hero-whatsapp-btn"
-                className="tap-press inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[#111318]/14 bg-white px-5 py-3 text-sm font-bold text-[#111318] shadow-2xs dark:border-white/14 dark:bg-[#161B26] dark:text-[#F2F4F8]"
+                className="tap-press inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[#111318]/14 bg-white px-5 py-3 text-sm font-bold text-[#111318] shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C0C10] dark:border-white/14 dark:bg-[#161B26] dark:text-[#F2F4F8]"
               >
-                <MessageCircle className="h-4 w-4" strokeWidth={2.2} />
+                <MessageCircle aria-hidden="true" className="h-4 w-4" strokeWidth={2.2} />
                 <span className="whitespace-nowrap">واتساب الدعم</span>
               </a>
             )}
@@ -298,7 +308,7 @@ export function HeroSection({
           <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs font-semibold text-[#1F2430] sm:text-[13px] lg:mt-6 dark:text-[#A8B0BE]">
             <span>{siteContent.heroTrustLine}</span>
           </div>
-        </motion.div>
+        </div>
 
         {/* DESKTOP ONLY CENTER ZONE (lg:order-2, lg:col-span-3): Frameless Floating UC Offer */}
         <div className="hidden w-full items-center justify-center lg:order-2 lg:col-span-3 lg:flex">
@@ -306,10 +316,7 @@ export function HeroSection({
         </div>
 
         {/* LEFT ZONE (lg:order-3, lg:col-span-4): Transparent PUBG Characters Auto-Rotating + Spaced Enlarged UC Packs */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.56, ease: [0.16, 1, 0.3, 1] }}
+        <div
           data-testid="hero-frameless-png-stage"
           className="relative order-1 flex flex-col items-center justify-center lg:order-3 lg:col-span-4 lg:mt-3 lg:-translate-x-10 xl:-translate-x-12"
         >
@@ -323,176 +330,185 @@ export function HeroSection({
             </div>
 
             {/* Orbit Ring */}
-            <motion.div
+            <div
               aria-hidden="true"
-              animate={{ rotate: 360 }}
-              transition={{ duration: 48, repeat: Infinity, ease: 'linear' }}
-              className="pointer-events-none absolute h-[170px] w-[170px] rounded-full border border-dashed border-[#111318]/12 sm:h-[240px] sm:w-[240px] lg:h-[295px] lg:w-[295px] dark:border-white/12"
+              className="rp-anim-orbit pointer-events-none absolute h-[170px] w-[170px] rounded-full border border-dashed border-[#111318]/12 sm:h-[240px] sm:w-[240px] lg:h-[295px] lg:w-[295px] dark:border-white/12"
             />
 
-            {/* Centerpiece: Official PUBG Character / Artwork (Auto-Rotates Smoothly Every 6s) */}
-            <motion.div
-              animate={{ y: [0, -6, 0] }}
-              transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
-              className="relative z-10 flex items-center justify-center"
-            >
-              <AnimatePresence mode="wait">
-                {isTransparentCutout ? (
-                  (() => {
-                    const backing =
-                      CUTOUT_BACKING_SETS[activeHeroChar.id] ??
-                      (lowerSrc.includes('kr_mythic')
-                        ? CUTOUT_BACKING_SETS['hero-kr-mythic']
-                        : lowerSrc.includes('global_classic')
-                          ? CUTOUT_BACKING_SETS['hero-global-classic']
-                          : CUTOUT_BACKING_SETS['hero-global-lvl3']);
+            {/* Centerpiece: Official PUBG Character / Artwork (LCP Hero Image — zero opacity-0 delay) */}
+            <div className="rp-anim-float-y relative z-10 flex items-center justify-center">
+              {isTransparentCutout ? (
+                (() => {
+                  const backing =
+                    CUTOUT_BACKING_SETS[activeHeroChar.id] ??
+                    (lowerSrc.includes('kr_mythic')
+                      ? CUTOUT_BACKING_SETS['hero-kr-mythic']
+                      : lowerSrc.includes('global_classic')
+                        ? CUTOUT_BACKING_SETS['hero-global-classic']
+                        : CUTOUT_BACKING_SETS['hero-global-lvl3']);
 
-                    return (
-                      <motion.div
-                        key={activeHeroChar.id}
-                        initial={{ opacity: 0, scale: 0.94 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
-                        className="relative flex h-[210px] w-[250px] items-center justify-center sm:h-[285px] sm:w-[330px] lg:h-[355px] lg:w-[375px]"
-                      >
-                        {/* 3-Card Fanned PUBG Collage Behind the Transparent Cutout Character */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute top-1 left-1/2 z-0 h-[76px] w-[124px] -translate-x-1/2 overflow-hidden rounded-xl border-2 border-white/85 bg-[#11151E] opacity-92 shadow-[0_14px_28px_-14px_rgba(15,19,28,0.34)] sm:top-2 sm:h-[98px] sm:w-[158px] sm:rounded-2xl lg:top-2 lg:h-[116px] lg:w-[186px] dark:border-white/22"
-                        >
-                          <img
-                            src={backing.top}
-                            alt=""
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover object-top"
-                          />
-                        </div>
+                  const topProps = getResponsiveImageProps(backing.top, '186px');
+                  const leftProps = getResponsiveImageProps(backing.left, '144px');
+                  const rightProps = getResponsiveImageProps(backing.right, '144px');
 
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute top-7 left-2 z-[1] h-[126px] w-[90px] -rotate-10 overflow-hidden rounded-xl border-2 border-white/85 bg-[#11151E] shadow-[0_18px_32px_-14px_rgba(15,19,28,0.36)] sm:top-10 sm:left-3 sm:h-[172px] sm:w-[122px] sm:rounded-2xl lg:top-12 lg:left-2 lg:h-[205px] lg:w-[144px] dark:border-white/22"
-                        >
-                          <img
-                            src={backing.left}
-                            alt=""
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover object-top"
-                          />
-                        </div>
-
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute top-6 right-2 z-[1] h-[126px] w-[90px] rotate-10 overflow-hidden rounded-xl border-2 border-white/85 bg-[#11151E] shadow-[0_18px_32px_-14px_rgba(15,19,28,0.36)] sm:top-9 sm:right-3 sm:h-[172px] sm:w-[122px] sm:rounded-2xl lg:top-11 lg:right-2 lg:h-[205px] lg:w-[144px] dark:border-white/22"
-                        >
-                          <img
-                            src={backing.right}
-                            alt=""
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover object-top"
-                          />
-                        </div>
-
-                        {/* Transparent Foreground PUBG Character Cutout */}
-                        <img
-                          src={activeHeroChar.src}
-                          alt={activeHeroChar.labelAr}
-                          referrerPolicy="no-referrer"
-                          className="bust-feather relative z-10 mt-3 h-[192px] w-auto max-w-[230px] object-contain drop-shadow-[0_22px_28px_rgba(17,19,24,0.28)] sm:mt-4 sm:h-[262px] sm:max-w-[285px] lg:mt-5 lg:h-[335px] lg:max-w-[330px] dark:drop-shadow-[0_24px_34px_rgba(0,0,0,0.68)]"
-                        />
-                      </motion.div>
-                    );
-                  })()
-                ) : (
-                  <motion.div
-                    key={activeHeroChar.id}
-                    initial={{ opacity: 0, scale: 0.94 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.96 }}
-                    transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
-                    className="relative h-[185px] w-[165px] sm:h-[250px] sm:w-[225px] lg:h-[315px] lg:w-[270px]"
-                  >
-                    {/* Slanted Crimson Offset Backing Plate */}
+                  return (
                     <div
-                      aria-hidden="true"
-                      style={{ clipPath: 'polygon(12% 0%, 100% 0%, 88% 100%, 0% 100%)' }}
-                      className="pointer-events-none absolute inset-0 translate-x-2.5 translate-y-2.5 bg-[#8C0C10]/85 shadow-[0_20px_40px_-18px_rgba(140,12,16,0.55)]"
-                    />
-                    {/* Official PUBG Key Art Inside Clean Slanted Gaming Frame */}
-                    <div
-                      style={{ clipPath: 'polygon(12% 0%, 100% 0%, 88% 100%, 0% 100%)' }}
-                      className="relative h-full w-full overflow-hidden bg-[#11151E] shadow-[0_24px_46px_-20px_rgba(15,19,28,0.48)]"
+                      key={activeHeroChar.id}
+                      className={`relative flex h-[210px] w-[250px] items-center justify-center sm:h-[285px] sm:w-[330px] lg:h-[355px] lg:w-[375px] ${
+                        activeCharIndex > 0 ? 'rp-anim-fade-pop' : ''
+                      }`}
                     >
+                      {/* 3-Card Fanned PUBG Collage Behind the Transparent Cutout Character */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1 left-1/2 z-0 h-[76px] w-[124px] -translate-x-1/2 overflow-hidden rounded-xl border-2 border-white/85 bg-[#11151E] opacity-92 shadow-[0_14px_28px_-14px_rgba(15,19,28,0.34)] sm:top-2 sm:h-[98px] sm:w-[158px] sm:rounded-2xl lg:top-2 lg:h-[116px] lg:w-[186px] dark:border-white/22"
+                      >
+                        <img
+                          {...topProps}
+                          alt=""
+                          loading="eager"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover object-top"
+                        />
+                      </div>
+
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-7 left-2 z-[1] h-[126px] w-[90px] -rotate-10 overflow-hidden rounded-xl border-2 border-white/85 bg-[#11151E] shadow-[0_18px_32px_-14px_rgba(15,19,28,0.36)] sm:top-10 sm:left-3 sm:h-[172px] sm:w-[122px] sm:rounded-2xl lg:top-12 lg:left-2 lg:h-[205px] lg:w-[144px] dark:border-white/22"
+                      >
+                        <img
+                          {...leftProps}
+                          alt=""
+                          loading="eager"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover object-top"
+                        />
+                      </div>
+
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-6 right-2 z-[1] h-[126px] w-[90px] rotate-10 overflow-hidden rounded-xl border-2 border-white/85 bg-[#11151E] shadow-[0_18px_32px_-14px_rgba(15,19,28,0.36)] sm:top-9 sm:right-3 sm:h-[172px] sm:w-[122px] sm:rounded-2xl lg:top-11 lg:right-2 lg:h-[205px] lg:w-[144px] dark:border-white/22"
+                      >
+                        <img
+                          {...rightProps}
+                          alt=""
+                          loading="eager"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover object-top"
+                        />
+                      </div>
+
+                      {/* Transparent Foreground PUBG Character Cutout (LCP Element) */}
                       <img
-                        src={activeHeroChar.src}
+                        {...activeCharImgProps}
                         alt={activeHeroChar.labelAr}
+                        loading="eager"
+                        decoding="sync"
+                        fetchPriority="high"
                         referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover object-top"
+                        className="bust-feather relative z-10 mt-3 h-[192px] w-auto max-w-[230px] object-contain drop-shadow-[0_22px_28px_rgba(17,19,24,0.28)] sm:mt-4 sm:h-[262px] sm:max-w-[285px] lg:mt-5 lg:h-[335px] lg:max-w-[330px] dark:drop-shadow-[0_24px_34px_rgba(0,0,0,0.68)]"
                       />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111318]/45 via-transparent to-transparent" />
                     </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
+                  );
+                })()
+              ) : (
+                <div
+                  key={activeHeroChar.id}
+                  className="rp-anim-fade-pop relative h-[185px] w-[165px] sm:h-[250px] sm:w-[225px] lg:h-[315px] lg:w-[270px]"
+                >
+                  {/* Slanted Crimson Offset Backing Plate */}
+                  <div
+                    aria-hidden="true"
+                    style={{ clipPath: 'polygon(12% 0%, 100% 0%, 88% 100%, 0% 100%)' }}
+                    className="pointer-events-none absolute inset-0 translate-x-2.5 translate-y-2.5 bg-[#8C0C10]/85 shadow-[0_20px_40px_-18px_rgba(140,12,16,0.55)]"
+                  />
+                  {/* Official PUBG Key Art Inside Clean Slanted Gaming Frame */}
+                  <div
+                    style={{ clipPath: 'polygon(12% 0%, 100% 0%, 88% 100%, 0% 100%)' }}
+                    className="relative h-full w-full overflow-hidden bg-[#11151E] shadow-[0_24px_46px_-20px_rgba(15,19,28,0.48)]"
+                  >
+                    <img
+                      {...activeCharImgProps}
+                      alt={activeHeroChar.labelAr}
+                      loading="eager"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover object-top"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111318]/45 via-transparent to-transparent" />
+                  </div>
+                </div>
+              )}
+            </div>
 
-            {/* Floating Official UC Packs — Pushed Outward Away From Helmet & Enlarged */}
-            <motion.img
-              src={UC_600_ASSET}
+            {/* Floating Official UC Packs */}
+            <img
+              {...uc600Props}
               alt="شدات ببجي موبايل 600 UC الرسمية"
+              loading="eager"
+              decoding="async"
               referrerPolicy="no-referrer"
-              animate={{ y: [0, -9, 0], rotate: [-4, 3, -4] }}
-              transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut' }}
-              className="pointer-events-none absolute top-0 right-0 z-20 h-[62px] w-auto object-contain drop-shadow-[0_16px_20px_rgba(17,19,24,0.24)] sm:top-1 sm:-right-1 sm:h-[88px] lg:-top-2 lg:-right-6 lg:h-[106px]"
+              className="rp-anim-pack-a pointer-events-none absolute top-0 right-0 z-20 h-[62px] w-auto object-contain drop-shadow-[0_8px_10px_rgba(17,19,24,0.26)] sm:top-1 sm:-right-1 sm:h-[88px] lg:-top-2 lg:-right-6 lg:h-[106px]"
             />
 
-            <motion.img
-              src={UC_1800_ASSET}
+            <img
+              {...uc1800Props}
               alt="شدات ببجي موبايل 1800 UC الرسمية"
+              loading="eager"
+              decoding="async"
               referrerPolicy="no-referrer"
-              animate={{ y: [0, 8, 0], rotate: [3, -3, 3] }}
-              transition={{ duration: 4.5, delay: 0.4, repeat: Infinity, ease: 'easeInOut' }}
-              className="pointer-events-none absolute top-3 left-0 z-20 h-[66px] w-auto object-contain drop-shadow-[0_16px_22px_rgba(17,19,24,0.24)] sm:top-4 sm:-left-1 sm:h-[94px] lg:top-2 lg:-left-7 lg:h-[114px]"
+              className="rp-anim-pack-b pointer-events-none absolute top-3 left-0 z-20 h-[66px] w-auto object-contain drop-shadow-[0_8px_10px_rgba(17,19,24,0.26)] sm:top-4 sm:-left-1 sm:h-[94px] lg:top-2 lg:-left-7 lg:h-[114px]"
             />
 
-            <motion.img
-              src={UC_60_ASSET}
+            <img
+              {...uc60Props}
               alt="شدات ببجي موبايل 60 UC الرسمية"
+              loading="eager"
+              decoding="async"
               referrerPolicy="no-referrer"
-              animate={{ y: [0, -7, 0], rotate: [4, -4, 4] }}
-              transition={{ duration: 4.1, delay: 0.6, repeat: Infinity, ease: 'easeInOut' }}
-              className="pointer-events-none absolute right-0 bottom-2 z-20 h-[52px] w-auto object-contain drop-shadow-[0_14px_18px_rgba(17,19,24,0.24)] sm:-right-1 sm:bottom-3 sm:h-[74px] lg:-right-4 lg:bottom-3 lg:h-[88px]"
+              className="rp-anim-pack-c pointer-events-none absolute right-0 bottom-2 z-20 h-[52px] w-auto object-contain drop-shadow-[0_7px_9px_rgba(17,19,24,0.26)] sm:-right-1 sm:bottom-3 sm:h-[74px] lg:-right-4 lg:bottom-3 lg:h-[88px]"
             />
 
-            <motion.img
-              src={UC_8100_ASSET}
+            <img
+              {...uc8100Props}
               alt="شدات ببجي موبايل 8100 UC VIP الرسمية"
+              loading="eager"
+              decoding="async"
               referrerPolicy="no-referrer"
-              animate={{ y: [0, -8, 0] }}
-              transition={{ duration: 5.0, delay: 0.9, repeat: Infinity, ease: 'easeInOut' }}
-              className="pointer-events-none absolute bottom-1 left-0 z-20 h-[68px] w-auto object-contain drop-shadow-[0_18px_24px_rgba(17,19,24,0.26)] sm:bottom-2 sm:-left-1 sm:h-[96px] lg:bottom-2 lg:-left-6 lg:h-[116px]"
+              className="rp-anim-pack-d pointer-events-none absolute bottom-1 left-0 z-20 h-[68px] w-auto object-contain drop-shadow-[0_8px_10px_rgba(17,19,24,0.28)] sm:bottom-2 sm:-left-1 sm:h-[96px] lg:bottom-2 lg:-left-6 lg:h-[116px]"
             />
           </div>
 
-          {/* Subtle Clickable Artwork Indicator Dots (Shows All Rotating Transparent Characters) */}
+          {/* Compact Character Slider Dots */}
           {enabledCharacters.length > 1 && (
-            <div className="relative z-20 mt-3 flex items-center justify-center gap-1.5">
-              {enabledCharacters.map((item, idx) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setCharIdx(idx)}
-                  aria-label={`عرض ${item.labelAr}`}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    idx === charIdx % enabledCharacters.length
-                      ? 'w-5 bg-[#8C0C10] dark:bg-[#EF5350]'
-                      : 'w-1.5 bg-[#111318]/22 hover:bg-[#111318]/45 dark:bg-white/25 dark:hover:bg-white/50'
-                  }`}
-                />
-              ))}
+            <div
+              role="group"
+              aria-label="اختيار صورة العرض الرئيسية"
+              className="relative z-20 mt-3 flex items-center justify-center gap-1.5"
+            >
+              {enabledCharacters.map((item, idx) => {
+                const isActive = idx === activeCharIndex;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setCharIdx(idx)}
+                    aria-label={`عرض ${item.labelAr}`}
+                    aria-pressed={isActive}
+                    className={`h-1.5 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C0C10] ${
+                      isActive
+                        ? 'w-5 bg-[#8C0C10] dark:bg-[#EF5350]'
+                        : 'w-1.5 bg-[#111318]/22 hover:bg-[#111318]/45 dark:bg-white/25 dark:hover:bg-white/50'
+                    }`}
+                  />
+                );
+              })}
             </div>
           )}
-        </motion.div>
+        </div>
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 import { FileText, Moon, ShieldCheck, ShoppingBag, Sun, ArrowRight } from 'lucide-react';
-import { RedPowerRibbonLogo } from './IntroSlashCurtain';
+import { RedPowerRibbonLogo } from './RedPowerLogo';
+import { getResponsiveImageProps } from '../utils/responsiveImages';
 import {
   POLICY_DOCUMENTS,
   UC_600_ASSET,
@@ -41,13 +42,17 @@ export function PolicyPageView({
       {/* Subtle Decorative Floating UC Accents */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden opacity-25 dark:opacity-18">
         <img
-          src={UC_600_ASSET}
+          {...getResponsiveImageProps(UC_600_ASSET, '128px')}
           alt=""
+          loading="lazy"
+          decoding="async"
           className="absolute top-28 left-8 h-24 w-auto -rotate-6 object-contain blur-[0.5px] sm:h-32"
         />
         <img
-          src={UC_60_ASSET}
+          {...getResponsiveImageProps(UC_60_ASSET, '112px')}
           alt=""
+          loading="lazy"
+          decoding="async"
           className="absolute right-8 bottom-16 h-20 w-auto rotate-12 object-contain blur-[0.5px] sm:h-28"
         />
       </div>

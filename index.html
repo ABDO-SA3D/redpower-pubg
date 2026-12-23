@@ -36,6 +36,7 @@
     <link rel="canonical" href="https://redpowe.app/" id="link-canonical" />
     <link rel="alternate" hreflang="ar-EG" href="https://redpowe.app/" />
     <link rel="alternate" hreflang="x-default" href="https://redpowe.app/" />
+    <link rel="ard" href="/.well-known/ard.json" type="application/json" />
 
     <!-- Open Graph / WhatsApp / Facebook / Telegram Link Previews -->
     <meta property="og:site_name" content="Red Power Egypt" />
@@ -222,16 +223,74 @@
       }
     </script>
 
-    <!-- Fonts Performance Preconnect -->
+    <!-- Critical Above-the-Fold Preloads (Red Power Logo + LCP Hero Cutout WebP) -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="%BASE_URL%assets/opt/red-logo-280w.webp"
+      imagesrcset="%BASE_URL%assets/opt/red-logo-280w.webp 280w, %BASE_URL%assets/opt/red-logo-560w.webp 560w"
+      imagesizes="(max-width: 640px) 180px, 280px"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="%BASE_URL%assets/opt/pubg_global_lvl3_cutout-340w.webp"
+      imagesrcset="%BASE_URL%assets/opt/pubg_global_lvl3_cutout-340w.webp 340w, %BASE_URL%assets/opt/pubg_global_lvl3_cutout-680w.webp 680w"
+      imagesizes="(max-width: 640px) 230px, 330px"
+      fetchpriority="high"
+    />
+
+    <!-- Fonts Performance Preconnect & Non-Blocking Font Loading -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="dns-prefetch" href="https://firestore.googleapis.com" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@700;800&family=Tajawal:wght@400;500;700&display=swap"
-      rel="stylesheet"
+      id="rp-google-fonts"
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@700;800&family=Tajawal:wght@400;500;700&display=swap"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@700;800&family=Tajawal:wght@400;500;700&display=swap"
+      />
+    </noscript>
+    <style>html,body{margin:0;background:#f3f5f8;color:#14171f}.dark,html.dark body{background:#0b0d12;color:#f2f4f8}</style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Initial Red Power Logo Entrance Shell (matches IntroSlashCurtain seamlessly on mount) -->
+      <div
+        dir="ltr"
+        style="position:fixed;inset:0;height:100dvh;width:100%;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0 20px;background:linear-gradient(176deg,#0E1015 0%,#181C26 49.5%,#FFFFFF 50.5%,#E6EAF0 100%);font-family:'Tajawal','Cairo',system-ui,sans-serif;"
+      >
+        <div
+          style="display:flex;width:100%;max-width:340px;flex-direction:column;align-items:center;border-radius:24px;border:1px solid rgba(255,255,255,0.15);background:rgba(18,21,29,0.96);padding:28px 24px;box-shadow:0 28px 60px -14px rgba(0,0,0,0.65);"
+        >
+          <img
+            src="%BASE_URL%assets/opt/red-logo-280w.webp"
+            srcset="%BASE_URL%assets/opt/red-logo-280w.webp 280w, %BASE_URL%assets/opt/red-logo-560w.webp 560w"
+            sizes="(max-width: 640px) 180px, 280px"
+            width="280"
+            height="70"
+            fetchpriority="high"
+            decoding="sync"
+            alt="Red Power"
+            style="height:44px;width:auto;object-fit:contain;"
+          />
+          <p dir="rtl" style="margin:12px 0 0;font-size:12px;font-weight:700;color:#B7C0CE;">
+            جاري تجهيز المتجر...
+          </p>
+          <div style="margin-top:14px;height:6px;width:176px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,0.15);">
+            <div style="height:100%;width:18%;border-radius:999px;background:linear-gradient(90deg,#8F1426,#C92A32,#FFFFFF);"></div>
+          </div>
+        </div>
+      </div>
+    </div>
     <noscript>
       <main style="font-family: sans-serif; padding: 2rem; max-width: 780px; margin: auto; direction: rtl;">
         <h1>Red Power Egypt — شحن شدات ببجي موبايل مصر بالـ ID</h1>

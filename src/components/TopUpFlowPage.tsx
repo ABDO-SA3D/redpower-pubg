@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 import type { AppUser } from '../lib/auth';
 import { createServerOrder } from '../services/localApi';
-import { RedPowerRibbonLogo } from './IntroSlashCurtain';
+import { RedPowerRibbonLogo } from './RedPowerLogo';
 import { OFFICIAL_LOGO_MAP } from './PaymentLogosStrip';
 import { playConfirmChime } from '../utils/soundEffects';
 import {
@@ -907,8 +907,8 @@ export function TopUpFlowPage({
           receiptThumb: receiptDataUrl,
         });
         savedInCloud = true;
-      } catch (err) {
-        console.warn('Firestore order write unavailable, falling back to server store:', err);
+      } catch {
+        // Fallback silently to guest Firestore / local store
       }
     }
 
@@ -934,8 +934,8 @@ export function TopUpFlowPage({
           receiptThumb: receiptDataUrl,
         });
         savedInCloud = true;
-      } catch (err) {
-        console.warn('Guest Firestore order write failed:', err);
+      } catch {
+        // Fallback silently to local/server order store
       }
     }
 
@@ -967,8 +967,8 @@ export function TopUpFlowPage({
     try {
       const serverSaved = await createServerOrder(newOrder);
       newOrder.source = serverSaved.source ?? (savedInCloud ? 'cloud' : 'local');
-    } catch (err) {
-      console.warn('Server order save fallback:', err);
+    } catch {
+      // Fallback silently when optional server API is not attached
     }
 
     onOrderCreated(newOrder);

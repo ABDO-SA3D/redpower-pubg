@@ -23,7 +23,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { AppUser } from '../lib/auth';
-import { RedPowerRibbonLogo } from './IntroSlashCurtain';
+import { RedPowerRibbonLogo } from './RedPowerLogo';
 import { ProviderIcon } from './PaymentLogosStrip';
 import {
   ORDER_NUMBER_PATTERN,

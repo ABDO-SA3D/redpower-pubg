@@ -73,7 +73,6 @@
       radial-gradient(ellipse 75% 45% at 85% -5%, rgba(140, 12, 16, 0.04) 0%, transparent 60%),
       radial-gradient(ellipse 70% 50% at 15% 15%, rgba(148, 163, 184, 0.12) 0%, transparent 62%),
       linear-gradient(180deg, #eff2f6 0%, #f4f6f9 45%, #eef1f5 100%);
-    background-attachment: fixed;
     overflow-x: clip;
     transition: background-color 200ms ease, color 200ms ease;
   }
@@ -464,6 +463,141 @@
   color: #f2f4f8;
 }
 
+/* Skip off-screen layout/style work on initial paint for below-the-fold sections */
+.rp-cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
+/* GPU-composited animations for Hero & HowItWorks (transform & opacity only — zero layout reflow) */
+@keyframes rp-float-y {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes rp-float-offer {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.03);
+  }
+}
+
+@keyframes rp-orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rp-pack-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate3d(0, -9px, 0) rotate(3deg);
+  }
+}
+
+@keyframes rp-pack-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(3deg);
+  }
+  50% {
+    transform: translate3d(0, 8px, 0) rotate(-3deg);
+  }
+}
+
+@keyframes rp-pack-c {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(4deg);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0) rotate(-4deg);
+  }
+}
+
+@keyframes rp-pack-d {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes rp-plane-glide {
+  0% {
+    transform: translate3d(104%, 0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-104%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes rp-fade-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.rp-anim-float-y {
+  animation: rp-float-y 4.8s ease-in-out infinite;
+}
+
+.rp-anim-float-offer {
+  animation: rp-float-offer 4s ease-in-out infinite;
+}
+
+.rp-anim-orbit {
+  animation: rp-orbit-spin 48s linear infinite;
+}
+
+.rp-anim-pack-a {
+  animation: rp-pack-a 3.8s ease-in-out infinite;
+}
+
+.rp-anim-pack-b {
+  animation: rp-pack-b 4.5s ease-in-out 0.4s infinite;
+}
+
+.rp-anim-pack-c {
+  animation: rp-pack-c 4.1s ease-in-out 0.6s infinite;
+}
+
+.rp-anim-pack-d {
+  animation: rp-pack-d 5s ease-in-out 0.9s infinite;
+}
+
+.rp-anim-plane {
+  animation: rp-plane-glide 7.2s linear infinite;
+  will-change: transform, opacity;
+}
+
+.rp-anim-fade-pop {
+  animation: rp-fade-pop 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -477,5 +611,17 @@
   .tap-press:active,
   .tap-card:active {
     transform: none;
+  }
+
+  .rp-anim-float-y,
+  .rp-anim-float-offer,
+  .rp-anim-orbit,
+  .rp-anim-pack-a,
+  .rp-anim-pack-b,
+  .rp-anim-pack-c,
+  .rp-anim-pack-d,
+  .rp-anim-plane,
+  .rp-anim-fade-pop {
+    animation: none;
   }
 }

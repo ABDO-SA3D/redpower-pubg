@@ -2,5 +2,7 @@
   "name": "Red Power — شحن شدات ببجي مصر",
   "description": "متجر مصري لشحن شدات ببجي موبايل والرويال باس وعضويات Prime عبر إنستا باي والمحافظ الإلكترونية.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

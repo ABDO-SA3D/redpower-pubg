@@ -1,36 +1,43 @@
 import { initializeApp } from 'firebase/app';
-import {
-  createUserWithEmailAndPassword,
-  GoogleAuthProvider,
-  getAuth,
-  getRedirectResult,
-  sendEmailVerification,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
-  updateProfile,
-  type User,
-} from 'firebase/auth';
+import type { Auth, GoogleAuthProvider, User } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
-import type { AppUser } from './auth';
+import {
+  ADMIN_EMAILS,
+  BOOTSTRAPPED_ADMIN_EMAIL,
+  isAdminAppUser,
+  type AppUser,
+} from './auth';
+
+export { ADMIN_EMAILS, BOOTSTRAPPED_ADMIN_EMAIL };
 
 const app = initializeApp(firebaseConfig);
 
 // CRITICAL: Pass the provisioned named database ID explicitly
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
 
-const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
+// Firebase Auth is loaded lazily on demand so anonymous visitors never
+// download firebase/auth, iframe.js, or apis.google.com on initial page load.
+let cachedAuth: Auth | null = null;
+let cachedGoogleProvider: GoogleAuthProvider | null = null;
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'saadabdo380@gmail.com';
-export const ADMIN_EMAILS: readonly string[] = [BOOTSTRAPPED_ADMIN_EMAIL];
+async function loadFirebaseAuth() {
+  const mod = await import('firebase/auth');
+  if (!cachedAuth) {
+    cachedAuth = mod.getAuth(app);
+  }
+  if (!cachedGoogleProvider) {
+    cachedGoogleProvider = new mod.GoogleAuthProvider();
+    cachedGoogleProvider.setCustomParameters({ prompt: 'select_account' });
+  }
+  return { mod, auth: cachedAuth, googleProvider: cachedGoogleProvider };
+}
 
 export function isAdminUser(user: User | AppUser | null): boolean {
   if (!user) return false;
-  if ('role' in user && user.role === 'admin') return true;
+  if ('role' in user) {
+    return isAdminAppUser(user);
+  }
   if (!user.email || !user.emailVerified) return false;
   return ADMIN_EMAILS.includes(user.email.toLowerCase());
 }
@@ -51,14 +58,22 @@ export function firebaseUserToAppUser(user: User): AppUser {
   };
 }
 
+export async function subscribeAuthState(
+  callback: (user: User | null) => void,
+): Promise<() => void> {
+  const { mod, auth } = await loadFirebaseAuth();
+  return mod.onAuthStateChanged(auth, callback);
+}
+
 export async function signInWithGooglePopup(): Promise<User | null> {
+  const { mod, auth, googleProvider } = await loadFirebaseAuth();
   try {
-    const result = await signInWithPopup(auth, googleProvider);
+    const result = await mod.signInWithPopup(auth, googleProvider);
     return result.user;
   } catch (error) {
     const code = (error as { code?: string })?.code ?? '';
     if (code === 'auth/popup-blocked') {
-      await signInWithRedirect(auth, googleProvider);
+      await mod.signInWithRedirect(auth, googleProvider);
       return null;
     }
     throw error;
@@ -70,30 +85,33 @@ export async function createEmailAccount(
   email: string,
   password: string,
 ): Promise<void> {
-  const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  const { mod, auth } = await loadFirebaseAuth();
+  const credential = await mod.createUserWithEmailAndPassword(auth, email.trim(), password);
   try {
-    await updateProfile(credential.user, { displayName: displayName.trim().slice(0, 80) });
-    await sendEmailVerification(credential.user);
+    await mod.updateProfile(credential.user, { displayName: displayName.trim().slice(0, 80) });
+    await mod.sendEmailVerification(credential.user);
   } finally {
-    await signOut(auth);
+    await mod.signOut(auth);
   }
 }
 
 export async function signInWithEmailPassword(email: string, password: string): Promise<void> {
-  const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+  const { mod, auth } = await loadFirebaseAuth();
+  const credential = await mod.signInWithEmailAndPassword(auth, email.trim(), password);
   if (credential.user.emailVerified) return;
 
   try {
-    await sendEmailVerification(credential.user);
+    await mod.sendEmailVerification(credential.user);
   } finally {
-    await signOut(auth);
+    await mod.signOut(auth);
   }
   throw new Error('redpower/email-not-verified');
 }
 
 export async function consumeGoogleRedirectResult(): Promise<User | null> {
   try {
-    const result = await getRedirectResult(auth);
+    const { mod, auth } = await loadFirebaseAuth();
+    const result = await mod.getRedirectResult(auth);
     return result?.user ?? null;
   } catch {
     return null;
@@ -141,7 +159,8 @@ export function formatFirebaseAuthErrorAr(error: unknown): string | null {
 }
 
 export async function signOutAccount(): Promise<void> {
-  await signOut(auth);
+  const { mod, auth } = await loadFirebaseAuth();
+  await mod.signOut(auth);
 }
 
 export enum OperationType {
@@ -175,12 +194,13 @@ export function buildFirestoreErrorInfo(
   operationType: OperationType,
   path: string | null,
 ): FirestoreErrorInfo {
+  const currentUser = cachedAuth?.currentUser ?? null;
   return {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid ? `${auth.currentUser.uid.slice(0, 6)}…` : null,
-      emailVerified: auth.currentUser?.emailVerified ?? false,
-      isAnonymous: auth.currentUser?.isAnonymous ?? false,
+      userId: currentUser?.uid ? `${currentUser.uid.slice(0, 6)}…` : null,
+      emailVerified: currentUser?.emailVerified ?? false,
+      isAnonymous: currentUser?.isAnonymous ?? false,
     },
     operationType,
     path,
@@ -193,7 +213,9 @@ export function logFirestoreError(
   path: string | null,
 ): FirestoreErrorInfo {
   const errInfo = buildFirestoreErrorInfo(error, operationType, path);
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  if (import.meta.env.DEV) {
+    console.error('Firestore Error: ', JSON.stringify(errInfo));
+  }
   return errInfo;
 }
 

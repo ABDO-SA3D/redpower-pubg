@@ -31,6 +31,8 @@ jobs:
         run: npm ci
 
       - name: Build production bundle
+        env:
+          VITE_STATIC_HOST: "true"
         run: npm run build
 
       - name: Prepare SPA fallback and .nojekyll for GitHub Pages
