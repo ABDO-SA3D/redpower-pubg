@@ -480,9 +480,7 @@ async function startServer() {
     const created = createStoredOrder({
       orderNumber,
       ownerUid: session ? session.uid : undefined,
-      customerName: session
-        ? session.displayName
-        : 'ضيف Red Power',
+      customerName: session ? session.displayName : 'ضيف Red Power',
       customerPhone:
         typeof body.customerPhone === 'string'
           ? body.customerPhone.replace(/[^0-9+ ]/g, '').trim().slice(0, 24)
