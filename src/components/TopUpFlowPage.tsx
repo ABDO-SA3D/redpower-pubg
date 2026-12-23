@@ -53,7 +53,6 @@ import {
   PUBG_OFFICIAL_PHARAOH_ASSET,
   PUBG_OFFICIAL_SQUAD_ASSET,
   PUBG_OFFICIAL_XSUIT_VOID_ASSET,
-  STORE_COUPONS,
   UC_1800_ASSET,
   UC_600_ASSET,
   UC_60_ASSET,
@@ -274,7 +273,7 @@ function FallingAirdropSilhouettes() {
 
 export function TopUpFlowPage({
   authUser,
-  coupons = STORE_COUPONS,
+  coupons = [],
   orders = [],
   storeSettings,
   siteContent = DEFAULT_SITE_CONTENT,

@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -575,36 +576,37 @@ export async function upsertCouponInFirestore(
   const code = coupon.code.trim().toUpperCase();
   const ref = doc(db, 'coupons', code);
   const nowTs = serverTimestamp();
-  const targetPayload =
+  const hasTarget =
     typeof coupon.unlockTargetValue === 'number' &&
     Number.isFinite(coupon.unlockTargetValue) &&
-    coupon.unlockTargetValue >= 1
-      ? { unlockTargetValue: Math.min(1000000, Math.round(coupon.unlockTargetValue)) }
-      : {};
+    coupon.unlockTargetValue >= 1;
+  const targetVal = hasTarget
+    ? Math.min(1000000, Math.round(coupon.unlockTargetValue!))
+    : undefined;
+  const baseFields = {
+    code,
+    titleAr: coupon.titleAr.trim().slice(0, 80),
+    discountEgp: Math.max(1, Math.min(5000, Math.round(coupon.discountEgp))),
+    minOrderEgp: Math.max(0, Math.min(100000, Math.round(coupon.minOrderEgp))),
+    descriptionAr: coupon.descriptionAr.trim().slice(0, 200),
+    active: Boolean(coupon.active),
+    unlockCondition: coupon.unlockCondition,
+  };
   try {
-    if (isNew) {
+    const existingSnap = await getDoc(ref);
+    if (!existingSnap.exists()) {
       await setDoc(ref, {
-        code,
-        titleAr: coupon.titleAr.trim().slice(0, 80),
-        discountEgp: Math.max(1, Math.min(5000, Math.round(coupon.discountEgp))),
-        minOrderEgp: Math.max(0, Math.min(100000, Math.round(coupon.minOrderEgp))),
-        descriptionAr: coupon.descriptionAr.trim().slice(0, 200),
-        active: Boolean(coupon.active),
-        unlockCondition: coupon.unlockCondition,
-        ...targetPayload,
+        ...baseFields,
+        ...(targetVal !== undefined ? { unlockTargetValue: targetVal } : {}),
         createdAt: nowTs,
         updatedAt: nowTs,
       });
     } else {
       await updateDoc(ref, {
-        code,
-        titleAr: coupon.titleAr.trim().slice(0, 80),
-        discountEgp: Math.max(1, Math.min(5000, Math.round(coupon.discountEgp))),
-        minOrderEgp: Math.max(0, Math.min(100000, Math.round(coupon.minOrderEgp))),
-        descriptionAr: coupon.descriptionAr.trim().slice(0, 200),
-        active: Boolean(coupon.active),
-        unlockCondition: coupon.unlockCondition,
-        ...targetPayload,
+        ...baseFields,
+        ...(targetVal !== undefined
+          ? { unlockTargetValue: targetVal }
+          : { unlockTargetValue: deleteField() }),
         updatedAt: nowTs,
       });
     }
@@ -817,7 +819,7 @@ export async function saveSiteContentInFirestore(content: SiteContentConfig): Pr
 
 export async function fetchCloudCouponsOnce(
   timeoutMs = DEFAULT_FIRESTORE_TIMEOUT_MS,
-): Promise<CouponOffer[]> {
+): Promise<CouponOffer[] | null> {
   try {
     const q = query(collection(db, 'coupons'), limit(50));
     const snapshot = await withTimeout(getDocs(q), timeoutMs);
@@ -826,7 +828,7 @@ export async function fetchCloudCouponsOnce(
       .sort((a, b) => a.code.localeCompare(b.code));
   } catch (error) {
     logFirestoreError(error, OperationType.LIST, 'coupons');
-    return [];
+    return null;
   }
 }
 

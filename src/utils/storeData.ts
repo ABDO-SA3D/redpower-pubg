@@ -767,7 +767,7 @@ export const DEFAULT_HERO_CHARACTERS: readonly HeroCharacterItem[] = [
 ];
 
 export const DEFAULT_MARQUEE_ITEMS: readonly string[] = [
-  'كود خصم RP10 · خصم فوري 10 ج.م',
+  'أقوى عروض وباقات شدات ببجي في مصر',
   'PUBG GLOBAL & KR',
   '600 + 60 شدة هدية (660 UC) · الأكثر طلباً',
   'شحن فوري خلال 10–15 دقيقة',
@@ -1121,7 +1121,7 @@ export function evaluateCouponEligibility(
 export function applyCouponDiscount(
   baseEgp: number,
   rawCode: string,
-  coupons: readonly CouponOffer[] = STORE_COUPONS,
+  coupons: readonly CouponOffer[] = [],
   orders?: readonly StoreOrder[],
 ): { coupon: CouponOffer | null; discountEgp: number; errorAr: string | null } {
   const code = rawCode.trim().toUpperCase();
@@ -1804,17 +1804,20 @@ export function saveUserPreferences(prefs: SavedUserPreferences): void {
 const COUPONS_STORAGE_KEY = 'red_power_coupons_v1';
 
 export function loadStoredCoupons(): CouponOffer[] {
-  if (typeof window === 'undefined') return STORE_COUPONS.map((c) => ({ ...c }));
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(COUPONS_STORAGE_KEY);
-    if (!raw) return STORE_COUPONS.map((c) => ({ ...c }));
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      return STORE_COUPONS.map((c) => ({ ...c }));
+    if (!Array.isArray(parsed)) {
+      return [];
     }
-    return parsed as CouponOffer[];
+    return parsed.filter(
+      (item): item is CouponOffer =>
+        Boolean(item && typeof item === 'object' && typeof (item as CouponOffer).code === 'string'),
+    );
   } catch {
-    return STORE_COUPONS.map((c) => ({ ...c }));
+    return [];
   }
 }
 

@@ -19,6 +19,7 @@ import {
   getOrderStatusMeta,
   getPaymentProviders,
   getProviderFeeEgp,
+  loadStoredCoupons,
   lookupPubgPlayer,
   mergeCloudAndLocalOrders,
   sanitizePubgId,
@@ -191,3 +192,27 @@ test('PUBG Mobile KR catalog is enabled with KR UC tiers and KR exclusive offers
   assert.equal(filterPackagesByCategory('prime', UC_KR_CATALOG).length, 0);
   assert.equal(filterPackagesByCategory('wow', UC_KR_CATALOG).length, 0);
 });
+
+test('deleted or disabled coupons (like RP10) never resurrect or apply discounts', () => {
+  assert.deepEqual(loadStoredCoupons(), []);
+
+  // Empty active list (deleted in admin / empty Firestore) must reject RP10
+  const deletedRes = applyCouponDiscount(495, 'RP10', [], INITIAL_SAMPLE_ORDERS);
+  assert.equal(deletedRes.coupon, null);
+  assert.equal(deletedRes.discountEgp, 0);
+  assert.ok(deletedRes.errorAr);
+
+  // Default call without coupons arg must not fall back to hardcoded RP10
+  const defaultRes = applyCouponDiscount(495, 'RP10');
+  assert.equal(defaultRes.coupon, null);
+  assert.equal(defaultRes.discountEgp, 0);
+  assert.ok(defaultRes.errorAr);
+
+  // Disabled coupon (active: false) must be rejected
+  const disabledList = STORE_COUPONS.map((c) => (c.code === 'RP10' ? { ...c, active: false } : c));
+  const disabledRes = applyCouponDiscount(495, 'RP10', disabledList, INITIAL_SAMPLE_ORDERS);
+  assert.equal(disabledRes.coupon, null);
+  assert.equal(disabledRes.discountEgp, 0);
+  assert.ok(disabledRes.errorAr);
+});
+

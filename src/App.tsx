@@ -423,7 +423,7 @@ export default function App() {
           fetchStoreSettingsOnce(6000),
           fetchSiteContentOnce(6000),
         ]);
-        if (cloudCoupons.length > 0) {
+        if (cloudCoupons !== null) {
           setCoupons(cloudCoupons);
           saveStoredCoupons(cloudCoupons);
         }
@@ -438,6 +438,19 @@ export default function App() {
       .catch(() => {
         // Fallback silently to local defaults / cached values
       });
+  }, []);
+
+  // Re-fetch live coupons from Firestore when entering Checkout / Account so admin deletes/toggles take effect immediately
+  const refreshCloudCoupons = useCallback(() => {
+    void import('./services/orderService')
+      .then(({ fetchCloudCouponsOnce }) => fetchCloudCouponsOnce(6000))
+      .then((cloudCoupons) => {
+        if (cloudCoupons !== null) {
+          setCoupons(cloudCoupons);
+          saveStoredCoupons(cloudCoupons);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Lazy one-shot Firestore reviews fetch — triggered when user scrolls near Reviews or opens Admin
@@ -498,7 +511,7 @@ export default function App() {
       if (serverSettings) {
         setStoreSettings(serverSettings);
       }
-      if (srvCoupons.length > 0) {
+      if (srvCoupons.length > 0 && !publicDataHydratedRef.current) {
         setCoupons(srvCoupons);
         saveStoredCoupons(srvCoupons);
       }
@@ -550,17 +563,21 @@ export default function App() {
 
   // Lazily hydrate cloud data & auth when navigating to interactive views
   useEffect(() => {
-    if (activeView === 'topup' || activeView === 'track') {
+    if (activeView === 'topup') {
+      hydratePublicStoreData();
+      refreshCloudCoupons();
+    } else if (activeView === 'track') {
       hydratePublicStoreData();
     } else if (activeView === 'account') {
       hydratePublicStoreData();
+      refreshCloudCoupons();
       void ensureFirebaseAuthListener();
     } else if (activeView === 'admin') {
       hydratePublicStoreData();
       hydrateCloudReviews();
       void ensureFirebaseAuthListener();
     }
-  }, [activeView, ensureFirebaseAuthListener, hydrateCloudReviews, hydratePublicStoreData]);
+  }, [activeView, ensureFirebaseAuthListener, hydrateCloudReviews, hydratePublicStoreData, refreshCloudCoupons]);
 
   // Keep Admin Dashboard live-synced with Firestore coupons, reviews, settings, and siteContent
   useEffect(() => {
@@ -579,10 +596,8 @@ export default function App() {
           if (cancelled) return;
           unsubs.push(
             subscribeCloudCoupons((cloudCoupons) => {
-              if (cloudCoupons.length > 0) {
-                setCoupons(cloudCoupons);
-                saveStoredCoupons(cloudCoupons);
-              }
+              setCoupons(cloudCoupons);
+              saveStoredCoupons(cloudCoupons);
             }),
           );
           unsubs.push(
@@ -760,8 +775,9 @@ export default function App() {
         try {
           const { upsertCouponInFirestore } = await import('./services/orderService');
           await upsertCouponInFirestore(coupon, isNew);
-        } catch {
-          // Silent fallback to local/server state
+        } catch (error) {
+          setCloudSyncNotice('تعذر حفظ الكوبون في قاعدة البيانات — تحقق من تسجيل الدخول بحساب الأدمن.');
+          throw error;
         }
       }
       if (localUser?.role === 'admin' && isLocalBackendAvailable()) {
@@ -785,8 +801,9 @@ export default function App() {
         try {
           const { deleteCouponInFirestore } = await import('./services/orderService');
           await deleteCouponInFirestore(code);
-        } catch {
-          // Silent fallback
+        } catch (error) {
+          setCloudSyncNotice('تعذر حذف الكوبون من قاعدة البيانات — تحقق من تسجيل الدخول بحساب الأدمن.');
+          throw error;
         }
       }
       if (localUser?.role === 'admin' && isLocalBackendAvailable()) {

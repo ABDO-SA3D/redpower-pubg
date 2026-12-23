@@ -28,7 +28,6 @@ import { ProviderIcon } from './PaymentLogosStrip';
 import {
   ORDER_NUMBER_PATTERN,
   PAYMENT_PROVIDERS,
-  STORE_COUPONS,
   UC_1800_ASSET,
   UC_600_ASSET,
   evaluateCouponEligibility,
@@ -88,7 +87,7 @@ export function AccountOrdersView({
   authUser,
   isAdmin,
   orders,
-  coupons = STORE_COUPONS,
+  coupons = [],
   initialSearchCode = '',
   savedPrefs,
   isDark = false,
