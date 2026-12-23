@@ -66,10 +66,11 @@ test('GitHub Pages custom domain CNAME and Firebase config remain aligned for re
 
   const fbConfig = JSON.parse(fs.readFileSync(path.join(root, 'firebase-applet-config.json'), 'utf8')) as {
     projectId: string;
-    firestoreDatabaseId: string;
   };
   assert.equal(fbConfig.projectId, 'red-power-pubg');
-  assert.equal(fbConfig.firestoreDatabaseId, '(default)');
+
+  const fbClient = fs.readFileSync(path.join(root, 'src', 'lib', 'firebase.ts'), 'utf8');
+  assert.match(fbClient, /ACTIVE_FIRESTORE_DATABASE_ID\s*=\s*[\s\S]*'\(default\)'/);
 
   const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'deploy-pages.yml'), 'utf8');
   assert.match(workflow, /VITE_STATIC_HOST:\s*"true"/);

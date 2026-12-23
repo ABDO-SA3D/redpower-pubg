@@ -13,8 +13,12 @@ export { ADMIN_EMAILS, BOOTSTRAPPED_ADMIN_EMAIL };
 
 const app = initializeApp(firebaseConfig);
 
-// CRITICAL: Pass the provisioned named database ID explicitly
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// Pin Firestore to the user's primary `(default)` database in `red-power-pubg`
+// so platform syncs of firebase-applet-config.json never divert reads/writes to an empty named DB.
+export const ACTIVE_FIRESTORE_DATABASE_ID =
+  (import.meta.env?.VITE_FIRESTORE_DATABASE_ID as string | undefined)?.trim() || '(default)';
+
+export const db = getFirestore(app, ACTIVE_FIRESTORE_DATABASE_ID);
 
 // Firebase Auth is loaded lazily on demand so anonymous visitors never
 // download firebase/auth, iframe.js, or apis.google.com on initial page load.

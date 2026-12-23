@@ -140,9 +140,10 @@ async function startServer() {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     const frameAncestorsDirective = isProd ? "frame-ancestors 'none'; " : '';
+    const devConnectExtra = isProd ? '' : ' ws://localhost:* ws://127.0.0.1:*';
     res.setHeader(
       'Content-Security-Policy-Report-Only',
-      `default-src 'self'; script-src 'self' https://apis.google.com https://*.firebaseapp.com https://*.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; ${frameAncestorsDirective}require-trusted-types-for 'script'`,
+      `default-src 'self'; script-src 'self' https://apis.google.com https://*.firebaseapp.com https://*.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.azurecontainerapps.io wss://*.firebaseio.com${devConnectExtra}; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; ${frameAncestorsDirective}require-trusted-types-for 'script'`,
     );
     if (reqPath.startsWith('/api/auth/') || reqPath.startsWith('/api/admin/')) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -482,7 +483,7 @@ async function startServer() {
     }
     const record = lookupPublicStoredOrder(code);
     if (!record) {
-      res.status(404).json({ ok: false, record: null });
+      res.status(200).json({ ok: true, found: false, record: null });
       return;
     }
     res.json({ ok: true, record });
