@@ -45,11 +45,13 @@ import {
 import {
   deleteCouponInFirestore,
   deleteReviewInFirestore,
+  saveSiteContentInFirestore,
   saveStoreSettingsInFirestore,
   subscribeAllAdminOrders,
   subscribeCloudCoupons,
   subscribeCloudReviews,
   subscribeCustomerOrders,
+  subscribeSiteContent,
   subscribeStoreSettings,
   syncUserProfile,
   updateOrderStatusInFirestore,
@@ -340,7 +342,7 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  // Subscribe to public Firestore coupons, reviews & store settings
+  // Subscribe to public Firestore coupons, reviews, store settings & live siteContent
   useEffect(() => {
     const unsubCoupons = subscribeCloudCoupons((cloudCoupons) => {
       if (cloudCoupons.length > 0) {
@@ -354,10 +356,15 @@ export default function App() {
     const unsubSettings = subscribeStoreSettings((settings) => {
       setStoreSettings(settings);
     });
+    const unsubSiteContent = subscribeSiteContent((remoteContent) => {
+      setSiteContent(remoteContent);
+      saveSiteContentConfig(remoteContent);
+    });
     return () => {
       unsubCoupons();
       unsubReviews();
       unsubSettings();
+      unsubSiteContent();
     };
   }, []);
 
@@ -552,10 +559,19 @@ export default function App() {
     [isFirebaseAdmin, localUser],
   );
 
-  const handleSaveSiteContent = useCallback((next: SiteContentConfig) => {
-    setSiteContent(next);
-    saveSiteContentConfig(next);
-  }, []);
+  const handleSaveSiteContent = useCallback(
+    (next: SiteContentConfig) => {
+      setSiteContent(next);
+      saveSiteContentConfig(next);
+      if (isFirebaseAdmin) {
+        void saveSiteContentInFirestore(next).catch((err) => {
+          console.warn('Firestore siteContent sync skipped:', err);
+          setCloudSyncNotice('تم حفظ التعديلات محلياً، لكن تعذر مزامنتها مع Firestore.');
+        });
+      }
+    },
+    [isFirebaseAdmin],
+  );
 
   const handleSignInGoogle = useCallback(async () => {
     setAuthError(null);
