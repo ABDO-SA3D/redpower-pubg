@@ -24,6 +24,7 @@ import {
 } from '../lib/firebase';
 import { lookupServerOrderTracking } from './localApi';
 import {
+  DEFAULT_SITE_CONTENT,
   DEFAULT_STORE_SETTINGS,
   ORDER_NUMBER_PATTERN,
   PUBG_ID_PATTERN,
@@ -33,6 +34,7 @@ import {
   type OrderStatus,
   type PaymentMethodId,
   type PublicTrackingRecord,
+  type SiteContentConfig,
   type StoreOrder,
   type StoreSettings,
 } from '../utils/storeData';
@@ -40,8 +42,8 @@ import {
 const MAX_RECEIPT_DATA_URL_LEN = 210000;
 
 /**
-- Compresses an uploaded receipt image into a compact JPEG data URL (< 210KB)
-- using adaptive dimension/quality passes so phone screenshots fit Firestore bounds.
+ * Compresses an uploaded receipt image into a compact JPEG data URL (< 210KB)
+ * using adaptive dimension/quality passes so phone screenshots fit Firestore bounds.
  */
 export function compressReceiptImage(file: File): Promise<string> {
   return new Promise((resolve) => {
@@ -230,8 +232,8 @@ export interface CreateGuestOrderInput {
 }
 
 /**
-- Atomically writes both `/orders/{orderNumber}` (private proof) and
-- `/orderTracking/{orderNumber}` (PII-free public lookup mirror) in one batch.
+ * Atomically writes both `/orders/{orderNumber}` (private proof) and
+ * `/orderTracking/{orderNumber}` (PII-free public lookup mirror) in one batch.
  */
 export async function createOrderInFirestore(input: CreateCloudOrderInput): Promise<void> {
   if (!ORDER_NUMBER_PATTERN.test(input.orderNumber)) {
@@ -300,8 +302,8 @@ export async function createOrderInFirestore(input: CreateCloudOrderInput): Prom
 }
 
 /**
-- Atomically writes a guest order (`isGuest: true`, `ownerUid: null`, `status: 'pending_review'`)
-- to `/orders/{orderNumber}` and `/orderTracking/{orderNumber}` so it appears in the admin dashboard.
+ * Atomically writes a guest order (`isGuest: true`, `ownerUid: null`, `status: 'pending_review'`)
+ * to `/orders/{orderNumber}` and `/orderTracking/{orderNumber}` so it appears in the admin dashboard.
  */
 export async function createGuestOrderInFirestore(input: CreateGuestOrderInput): Promise<void> {
   if (!ORDER_NUMBER_PATTERN.test(input.orderNumber)) {
@@ -450,7 +452,7 @@ export async function updateOrderStatusInFirestore(
 }
 
 /**
-- PII-free public status lookup strictly by exact orderNumber document ID.
+ * PII-free public status lookup strictly by exact orderNumber document ID.
  */
 export async function lookupPublicOrderTracking(
   rawCode: string,
@@ -736,5 +738,58 @@ export async function saveStoreSettingsInFirestore(settings: StoreSettings): Pro
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'settings/store');
+  }
+}
+
+// ---------- Cloud Site Content (/settings/siteContent) ----------
+
+export function subscribeSiteContent(
+  onContent: (content: SiteContentConfig) => void,
+  onError?: () => void,
+): Unsubscribe {
+  const ref = doc(db, 'settings', 'siteContent');
+  return onSnapshot(
+    ref,
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        onContent({ ...DEFAULT_SITE_CONTENT });
+        return;
+      }
+      const data = snapshot.data() as Record<string, unknown>;
+      const rawConfig = data.config;
+      if (rawConfig && typeof rawConfig === 'object') {
+        onContent({
+          ...DEFAULT_SITE_CONTENT,
+          ...(rawConfig as Partial<SiteContentConfig>),
+          siteImages: {
+            ...DEFAULT_SITE_CONTENT.siteImages,
+            ...((rawConfig as Partial<SiteContentConfig>).siteImages ?? {}),
+          },
+          packageOverrides: {
+            ...DEFAULT_SITE_CONTENT.packageOverrides,
+            ...((rawConfig as Partial<SiteContentConfig>).packageOverrides ?? {}),
+          },
+          customPackages: Array.isArray((rawConfig as Partial<SiteContentConfig>).customPackages)
+            ? (rawConfig as SiteContentConfig).customPackages
+            : DEFAULT_SITE_CONTENT.customPackages,
+        });
+      }
+    },
+    (error) => {
+      logFirestoreError(error, OperationType.GET, 'settings/siteContent');
+      onError?.();
+    },
+  );
+}
+
+export async function saveSiteContentInFirestore(content: SiteContentConfig): Promise<void> {
+  const ref = doc(db, 'settings', 'siteContent');
+  try {
+    await setDoc(ref, {
+      config: content,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'settings/siteContent');
   }
 }
