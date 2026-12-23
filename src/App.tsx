@@ -518,7 +518,37 @@ export default function App() {
     }
   }, [ensureFirebaseAuthListener, initialHiddenAdmin]);
 
-  // Lazily hydrate cloud data & auth when navigating to interactive views (never on anonymous Home load)
+  // Hydrate live Firestore store settings, siteContent (prices/offers/banners/WhatsApp) and coupons
+  // once after the intro settles on Home idle (one-shot getDoc/getDocs, zero blocking on FCP/LCP).
+  useEffect(() => {
+    if (typeof window === 'undefined' || showIntro || activeView !== 'home') return;
+    if (publicDataHydratedRef.current) return;
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: IdleRequestCallback, opts?: IdleRequestOptions) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | null = null;
+    let fallbackTimer: number | null = null;
+    const runHydration = () => hydratePublicStoreData();
+
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(runHydration, { timeout: 1500 });
+    } else {
+      fallbackTimer = window.setTimeout(runHydration, 750);
+    }
+
+    return () => {
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+      }
+    };
+  }, [activeView, hydratePublicStoreData, showIntro]);
+
+  // Lazily hydrate cloud data & auth when navigating to interactive views
   useEffect(() => {
     if (activeView === 'topup' || activeView === 'track') {
       hydratePublicStoreData();
@@ -531,6 +561,57 @@ export default function App() {
       void ensureFirebaseAuthListener();
     }
   }, [activeView, ensureFirebaseAuthListener, hydrateCloudReviews, hydratePublicStoreData]);
+
+  // Keep Admin Dashboard live-synced with Firestore coupons, reviews, settings, and siteContent
+  useEffect(() => {
+    if (activeView !== 'admin' || !isFirebaseAdmin) return;
+    let cancelled = false;
+    const unsubs: Array<() => void> = [];
+
+    void import('./services/orderService')
+      .then(
+        ({
+          subscribeCloudCoupons,
+          subscribeCloudReviews,
+          subscribeSiteContent,
+          subscribeStoreSettings,
+        }) => {
+          if (cancelled) return;
+          unsubs.push(
+            subscribeCloudCoupons((cloudCoupons) => {
+              if (cloudCoupons.length > 0) {
+                setCoupons(cloudCoupons);
+                saveStoredCoupons(cloudCoupons);
+              }
+            }),
+          );
+          unsubs.push(
+            subscribeCloudReviews((reviews) => {
+              setCloudReviews(reviews);
+            }),
+          );
+          unsubs.push(
+            subscribeStoreSettings((settings) => {
+              setStoreSettings(settings);
+            }),
+          );
+          unsubs.push(
+            subscribeSiteContent((remoteContent) => {
+              setSiteContent(remoteContent);
+              saveSiteContentConfig(remoteContent);
+            }),
+          );
+        },
+      )
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+      for (const unsub of unsubs) {
+        unsub();
+      }
+    };
+  }, [activeView, isFirebaseAdmin]);
 
   // Keep page title, meta description, canonical URL, and robots tags synced per active view
   useEffect(() => {

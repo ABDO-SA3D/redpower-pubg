@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -344,21 +344,29 @@ export function TopUpFlowPage({
         : siteContent.siteImages.globalGameCard,
   }));
   const isKrGame = selectedGame.id === 'pubg-kr';
-  const activeCatalog = getCatalogForGame(
-    selectedGame.id,
-    siteContent.packageOverrides,
-    siteContent.customPackages,
+  const activeCatalog = useMemo(
+    () =>
+      getCatalogForGame(
+        selectedGame.id,
+        siteContent.packageOverrides,
+        siteContent.customPackages,
+      ),
+    [selectedGame.id, siteContent.packageOverrides, siteContent.customPackages],
   );
   const resolvedSelectedPackage =
     activeCatalog.find((p) => p.id === selectedPackage.id) ?? activeCatalog[0] ?? selectedPackage;
   const activeCategoryTabs = isKrGame ? KR_CATEGORY_TABS : GLOBAL_CATEGORY_TABS;
 
   useEffect(() => {
-    const updated = activeCatalog.find((p) => p.id === selectedPackage.id) ?? activeCatalog[0];
-    if (updated && updated !== selectedPackage) {
-      setSelectedPackage(updated);
-    }
-  }, [siteContent.packageOverrides, selectedGame.id, activeCatalog, selectedPackage]);
+    setSelectedPackage((prev) => {
+      const updated = activeCatalog.find((p) => p.id === prev.id) ?? activeCatalog[0];
+      if (!updated) return prev;
+      if (updated === prev || (updated.id === prev.id && JSON.stringify(updated) === JSON.stringify(prev))) {
+        return prev;
+      }
+      return updated;
+    });
+  }, [activeCatalog]);
 
   useEffect(() => {
     if (!isKrGame) {

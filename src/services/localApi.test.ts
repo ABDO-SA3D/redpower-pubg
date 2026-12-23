@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shouldUseLocalApi } from './localApi.ts';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  createManagedAccount,
+  createServerReview,
+  deleteManagedAccount,
+  loginLocalAccount,
+  registerLocalAccount,
+  shouldUseLocalApi,
+  updateManagedAccountRole,
+  updateServerOrderStatus,
+} from './localApi.ts';
 
 test('shouldUseLocalApi disables /api calls on static-only hosts without VITE_API_BASE_URL', () => {
   assert.equal(shouldUseLocalApi({ hostname: 'redpowe.app' }), false);
@@ -24,4 +35,45 @@ test('shouldUseLocalApi enables /api calls on localhost, Node servers, or when V
     }),
     true,
   );
+});
+
+test('static-host mutations reject cleanly in Node/static mode without firing network calls', async () => {
+  // In Node (no window), isLocalBackendAvailable() is false
+  assert.equal(await updateServerOrderStatus('RP-1001', 'completed', ''), null);
+  await assert.rejects(() => registerLocalAccount({ name: 'Test', email: 'a@b.com', password: 'secret' }));
+  await assert.rejects(() => loginLocalAccount({ email: 'a@b.com', password: 'secret' }));
+  await assert.rejects(() =>
+    createServerReview({
+      nameAr: 'عميل',
+      cityAr: 'مصر',
+      packAr: '60 UC',
+      deliveryMinutes: 10,
+      commentAr: 'خدمة ممتازة جدا',
+      rating: 5,
+    }),
+  );
+  await assert.rejects(() =>
+    createManagedAccount({ name: 'Admin', email: 'a@b.com', password: 'secret', role: 'customer' }),
+  );
+  await assert.rejects(() => deleteManagedAccount('uid-1'));
+  await assert.rejects(() => updateManagedAccountRole('uid-1', 'admin'));
+});
+
+test('GitHub Pages custom domain CNAME and Firebase config remain aligned for redpowe.app', () => {
+  const root = path.resolve(import.meta.dirname, '..', '..');
+  const cname = fs.readFileSync(path.join(root, 'public', 'CNAME'), 'utf8').trim();
+  assert.equal(cname, 'redpowe.app');
+
+  const fbConfig = JSON.parse(fs.readFileSync(path.join(root, 'firebase-applet-config.json'), 'utf8')) as {
+    projectId: string;
+    firestoreDatabaseId: string;
+  };
+  assert.equal(fbConfig.projectId, 'red-power-pubg');
+  assert.equal(fbConfig.firestoreDatabaseId, 'ai-studio-redpowerpubg-884f54e5-3da2-4dc2-af11-ff387c532889');
+
+  const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'deploy-pages.yml'), 'utf8');
+  assert.match(workflow, /VITE_STATIC_HOST:\s*"true"/);
+  assert.match(workflow, /touch dist\/\.nojekyll/);
+  assert.match(workflow, /cp dist\/index\.html dist\/404\.html/);
+  assert.doesNotMatch(workflow, /\bnpm ci\b/);
 });

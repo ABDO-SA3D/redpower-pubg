@@ -113,6 +113,9 @@ export async function registerLocalAccount(input: {
   email: string;
   password: string;
 }): Promise<{ user: AppUser; isAdmin: boolean }> {
+  if (!isLocalBackendAvailable()) {
+    throw new Error('إنشاء الحساب على الاستضافة الثابتة يتم عبر Google أو Firebase.');
+  }
   const data = await apiJson<{ ok: boolean; user: AppUser; isAdmin: boolean }>(
     '/api/auth/register',
     {
@@ -127,6 +130,9 @@ export async function loginLocalAccount(input: {
   email: string;
   password: string;
 }): Promise<{ user: AppUser; isAdmin: boolean }> {
+  if (!isLocalBackendAvailable()) {
+    throw new Error('تسجيل الدخول على الاستضافة الثابتة يتم عبر حساب Google.');
+  }
   const data = await apiJson<{ ok: boolean; user: AppUser; isAdmin: boolean }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify(input),
@@ -220,7 +226,8 @@ export async function updateServerOrderStatus(
   orderNumber: string,
   status: OrderStatus,
   adminNote: string,
-): Promise<StoreOrder> {
+): Promise<StoreOrder | null> {
+  if (!isLocalBackendAvailable()) return null;
   const data = await apiJson<{ ok: boolean; order: StoreOrder }>(
     `/api/orders/${encodeURIComponent(orderNumber)}`,
     {
@@ -297,6 +304,9 @@ export async function createServerReview(input: {
   commentAr: string;
   rating: number;
 }): Promise<CustomerReview> {
+  if (!isLocalBackendAvailable()) {
+    throw new Error('إضافة التقييمات على الاستضافة الثابتة تتم عبر حساب Google المرتبط بـ Firebase.');
+  }
   const data = await apiJson<{ ok: boolean; review: CustomerReview }>('/api/reviews', {
     method: 'POST',
     body: JSON.stringify(input),
@@ -328,6 +338,9 @@ export async function createManagedAccount(input: {
   password: string;
   role: 'admin' | 'customer';
 }): Promise<ManagedAccountRecord[]> {
+  if (!isLocalBackendAvailable()) {
+    throw new Error('إدارة الحسابات المحلية غير متاحة على GitHub Pages — يتم استخدام حسابات Firebase.');
+  }
   const data = await apiJson<{ ok: boolean; accounts: ManagedAccountRecord[] }>('/api/admin/accounts', {
     method: 'POST',
     body: JSON.stringify(input),
@@ -336,6 +349,9 @@ export async function createManagedAccount(input: {
 }
 
 export async function deleteManagedAccount(uid: string): Promise<ManagedAccountRecord[]> {
+  if (!isLocalBackendAvailable()) {
+    throw new Error('إدارة الحسابات المحلية غير متاحة على GitHub Pages — يتم استخدام حسابات Firebase.');
+  }
   const data = await apiJson<{ ok: boolean; accounts: ManagedAccountRecord[] }>(
     `/api/admin/accounts/${encodeURIComponent(uid)}`,
     { method: 'DELETE' },
@@ -347,6 +363,9 @@ export async function updateManagedAccountRole(
   uid: string,
   role: 'admin' | 'customer',
 ): Promise<ManagedAccountRecord[]> {
+  if (!isLocalBackendAvailable()) {
+    throw new Error('إدارة الحسابات المحلية غير متاحة على GitHub Pages — يتم استخدام حسابات Firebase.');
+  }
   const data = await apiJson<{ ok: boolean; accounts: ManagedAccountRecord[] }>(
     `/api/admin/accounts/${encodeURIComponent(uid)}/role`,
     {

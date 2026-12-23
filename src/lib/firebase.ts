@@ -65,14 +65,27 @@ export async function subscribeAuthState(
   return mod.onAuthStateChanged(auth, callback);
 }
 
+const FB_AUTH_HINT_STORAGE_KEY = 'red_power_fb_auth_hint_v1';
+
+function markFirebaseAuthHint(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(FB_AUTH_HINT_STORAGE_KEY, '1');
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 export async function signInWithGooglePopup(): Promise<User | null> {
   const { mod, auth, googleProvider } = await loadFirebaseAuth();
   try {
     const result = await mod.signInWithPopup(auth, googleProvider);
+    markFirebaseAuthHint();
     return result.user;
   } catch (error) {
     const code = (error as { code?: string })?.code ?? '';
     if (code === 'auth/popup-blocked') {
+      markFirebaseAuthHint();
       await mod.signInWithRedirect(auth, googleProvider);
       return null;
     }
@@ -98,7 +111,10 @@ export async function createEmailAccount(
 export async function signInWithEmailPassword(email: string, password: string): Promise<void> {
   const { mod, auth } = await loadFirebaseAuth();
   const credential = await mod.signInWithEmailAndPassword(auth, email.trim(), password);
-  if (credential.user.emailVerified) return;
+  if (credential.user.emailVerified) {
+    markFirebaseAuthHint();
+    return;
+  }
 
   try {
     await mod.sendEmailVerification(credential.user);
