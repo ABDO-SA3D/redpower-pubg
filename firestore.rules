@@ -318,14 +318,15 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidCouponCode(code);
     }
 
-    // Store checkout & contact settings (singleton doc 'store'; admin-managed)
+    // Store checkout & contact settings + live siteContent (prices, images, names)
     match /settings/{settingId} {
-      allow get: if settingId == 'store';
+      allow get: if settingId == 'store' || settingId == 'siteContent';
       allow list: if false;
       allow create, update: if isAdmin()
-        && settingId == 'store'
-        && isValidStoreSettings(incoming())
-        && incoming().updatedAt == request.time;
+        && (
+          (settingId == 'store' && isValidStoreSettings(incoming()) && incoming().updatedAt == request.time)
+          || (settingId == 'siteContent' && incoming().updatedAt == request.time)
+        );
       allow delete: if false;
     }
   }
