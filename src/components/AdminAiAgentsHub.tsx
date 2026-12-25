@@ -159,6 +159,15 @@ export function AdminAiAgentsHub({
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [openPrompts, setOpenPrompts] = useState<Record<string, boolean>>({});
 
+  // Auto-dismiss green success notifications after 5 seconds
+  useEffect(() => {
+    if (!notice || notice.type !== 'success') return;
+    const timer = window.setTimeout(() => {
+      setNotice((current) => (current === notice ? null : current));
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   // Hire New Game / Subscription Agent Modal
   const [showHireModal, setShowHireModal] = useState(false);
   const [customRoleDraft, setCustomRoleDraft] = useState('');
