@@ -120,9 +120,20 @@ export function AdminAgentDetailPage({
     <div data-testid={`agent-detail-page-${agentId}`} className="space-y-4">
       {/* Clean Light/Dark Adaptive Contextual Header Bar (Current Page Title + Back + Refresh + Tabs) */}
       <div className="rounded-[20px] border border-[#14171F]/10 bg-white p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-[#141822]">
-        {/* Top Row: Clear Breadcrumb/Page Name on Right + Back & Refresh Distributed on Left */}
+        {/* Top Row: Back Button + Current Page Title on Right, Refresh on Left */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#14171F]/8 pb-3.5 dark:border-white/10">
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onBackToHq}
+              className="tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 text-xs font-extrabold text-[#14171F] transition hover:border-[#B5141C]/45 hover:text-[#B5141C] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+            >
+              <ArrowRight className="h-3.5 w-3.5 text-[#B5141C]" />
+              <span>رجوع</span>
+            </button>
+
+            <span className="hidden h-6 w-px bg-[#14171F]/10 sm:block dark:bg-white/10" aria-hidden="true" />
+
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F6F9] text-[#B5141C] dark:bg-[#1B202D]">
               <RoleIcon className="h-4.5 w-4.5" strokeWidth={2.1} />
             </span>
@@ -156,14 +167,6 @@ export function AdminAgentDetailPage({
                 <span>حذف</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={onBackToHq}
-              className="tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-white px-3.5 text-xs font-extrabold text-[#14171F] transition hover:border-[#B5141C]/45 hover:text-[#B5141C] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-            >
-              <ArrowRight className="h-3.5 w-3.5 text-[#B5141C]" />
-              <span>رجوع</span>
-            </button>
           </div>
         </div>
 
