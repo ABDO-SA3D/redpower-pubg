@@ -90,6 +90,22 @@ test('PricingEngine computes 100% deterministic costs, profits, savings, loss al
   for (const b of bundles) {
     assert.ok(b.netProfitEgp > 0);
   }
+
+  // Coupon Safety Engine blocks loss-making 25 EGP discount on low minOrder (50 EGP)
+  const unsafeCoupon = PricingEngine.evaluateCouponSafety(matrix, 25, 50);
+  assert.equal(unsafeCoupon.isSafe, false);
+  assert.ok(unsafeCoupon.worstNetProfitWalletEgp < 0);
+  assert.ok(unsafeCoupon.recommendedMinOrderEgp >= 1000);
+
+  // Coupon Safety Engine blocks loss-making 15 EGP discount on 1,800 UC (wallet profit = 12.76 EGP)
+  const tightCoupon = PricingEngine.evaluateCouponSafety(matrix, 15, 1200);
+  assert.equal(tightCoupon.isSafe, false);
+  assert.ok(tightCoupon.worstNetProfitWalletEgp < 0);
+
+  // Coupon Safety Engine approves 15 EGP discount on 3,850+ UC (minOrder 2400 EGP)
+  const safeCoupon = PricingEngine.evaluateCouponSafety(matrix, 15, 2400);
+  assert.equal(safeCoupon.isSafe, true);
+  assert.ok(safeCoupon.worstNetProfitWalletEgp >= 0);
 });
 
 test('CEO autonomously generates 20+ concrete daily tasks distributed across all departments', () => {

@@ -77,8 +77,13 @@ import {
 } from '../services/workforceCloudSync';
 import { AdminAccountsSlaPanel } from './workforce/AdminAccountsSlaPanel';
 import { AdminCeoMissionBoard } from './workforce/AdminCeoMissionBoard';
+import { AdminCreativeStudioPanel } from './workforce/AdminCreativeStudioPanel';
 import { AdminLiveMeshVisualizer } from './workforce/AdminLiveMeshVisualizer';
+import { AdminNewsRadarStudioPanel } from './workforce/AdminNewsRadarStudioPanel';
+import { AdminQaSecurityPanel } from './workforce/AdminQaSecurityPanel';
+import { AdminSeoGeoStudioPanel } from './workforce/AdminSeoGeoStudioPanel';
 import { AdminSideBySidePricingStudio } from './workforce/AdminSideBySidePricingStudio';
+import { AdminSocialCampaignStudio } from './workforce/AdminSocialCampaignStudio';
 import { AdminWorkforceAgentView } from './workforce/AdminWorkforceAgentView';
 import {
   UC_CATALOG,
@@ -114,6 +119,7 @@ export function AdminAiAgentsHub({
   storeSettings,
   siteContent,
   onJumpToOrder,
+  onSaveCoupon,
   onSaveSiteContent,
 }: AdminAiAgentsHubProps) {
   const [activeAgentId, setActiveAgentId] = useState<string | null>(null);
@@ -1020,6 +1026,74 @@ export function AdminAiAgentsHub({
           }}
           onJumpToOrder={onJumpToOrder}
           onRunChainB={() => void handleRunChain('delayed_order_rescue')}
+        />
+      );
+    }
+
+    if (id === 'graphic') {
+      return (
+        <AdminCreativeStudioPanel
+          liveContext={liveContext}
+          pricingConfig={workforceState.pricingConfig}
+          onApplyBanner={handleApplyBannerText}
+          onHandoffToSocial={(summaryAr, payload) =>
+            void handleDispatchHandoff(
+              'graphic',
+              'social',
+              'تسليم بوستر HD جاهز للنشر من الاستوديو الإبداعي',
+              summaryAr,
+              payload,
+            )
+          }
+        />
+      );
+    }
+
+    if (id === 'social') {
+      return (
+        <AdminSocialCampaignStudio
+          liveContext={liveContext}
+          pricingConfig={workforceState.pricingConfig}
+          onSaveCoupon={onSaveCoupon}
+        />
+      );
+    }
+
+    if (id === 'news_radar') {
+      return (
+        <AdminNewsRadarStudioPanel
+          state={workforceState}
+          busyKey={busyKey}
+          onBroadcastBreakingNews={(eventTitle, urgency) =>
+            void handleExecuteSkill(
+              'news_radar',
+              'broadcast_breaking_event_trigger',
+              { eventTitle, urgency },
+              false,
+            )
+          }
+        />
+      );
+    }
+
+    if (id === 'seo_geo') {
+      return (
+        <AdminSeoGeoStudioPanel
+          liveContext={liveContext}
+          pricingConfig={workforceState.pricingConfig}
+        />
+      );
+    }
+
+    if (id === 'qa_security') {
+      return (
+        <AdminQaSecurityPanel
+          orders={orders}
+          liveContext={liveContext}
+          pricingConfig={workforceState.pricingConfig}
+          githubRuns={githubRuns}
+          onJumpToOrder={onJumpToOrder}
+          onFixAllPrices={handleApplyAllRecommendedFromMatrix}
         />
       );
     }

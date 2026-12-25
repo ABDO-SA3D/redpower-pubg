@@ -335,6 +335,73 @@ export class PricingEngine {
     return bundles;
   }
 
+  /**
+   * 100% deterministic coupon margin guard — prevents profit-destroying discounts
+   * (e.g. 25 EGP off on a 60 UC pack whose profit is only 7 EGP).
+   */
+  static evaluateCouponSafety(
+    rows: readonly SideBySidePricingRow[],
+    discountEgp: number,
+    minOrderEgp: number,
+  ): {
+    isSafe: boolean;
+    affectedCount: number;
+    worstNetProfitInstapayEgp: number;
+    worstNetProfitWalletEgp: number;
+    worstPackLabelAr: string;
+    recommendedMinOrderEgp: number;
+    verdictAr: string;
+  } {
+    const safeDisc = Math.max(1, Math.round(Number(discountEgp) || 10));
+    const safeMin = Math.max(0, Math.round(Number(minOrderEgp) || 0));
+    const eligible = rows.filter((r) => r.currentStorePriceEgp >= safeMin);
+
+    if (eligible.length === 0) {
+      return {
+        isSafe: true,
+        affectedCount: 0,
+        worstNetProfitInstapayEgp: 0,
+        worstNetProfitWalletEgp: 0,
+        worstPackLabelAr: '—',
+        recommendedMinOrderEgp: safeMin,
+        verdictAr: `الحد الأدنى (${safeMin} ج.م) أعلى من كل الباقات الحالية — لن يتأثر هامش الربح.`,
+      };
+    }
+
+    let worst = eligible[0];
+    let worstInsta = round2(worst.netProfitInstapayEgp - safeDisc);
+    let worstWallet = round2(worst.netProfitWalletEgp - safeDisc);
+
+    for (const r of eligible) {
+      const pi = round2(r.netProfitInstapayEgp - safeDisc);
+      const pw = round2(r.netProfitWalletEgp - safeDisc);
+      if (pw < worstWallet) {
+        worst = r;
+        worstInsta = pi;
+        worstWallet = pw;
+      }
+    }
+
+    // Find lowest package price where profit after discount stays >= 10 EGP on Wallet
+    const safeTier = [...rows]
+      .sort((a, b) => a.currentStorePriceEgp - b.currentStorePriceEgp)
+      .find((r) => r.netProfitWalletEgp - safeDisc >= 10);
+    const recommendedMinOrderEgp = safeTier ? safeTier.currentStorePriceEgp : Math.max(safeMin, 1200);
+    const isSafe = worstInsta >= 5 && worstWallet >= 0;
+
+    return {
+      isSafe,
+      affectedCount: eligible.length,
+      worstNetProfitInstapayEgp: worstInsta,
+      worstNetProfitWalletEgp: worstWallet,
+      worstPackLabelAr: worst.labelAr,
+      recommendedMinOrderEgp,
+      verdictAr: isSafe
+        ? `كوبون آمن 100%: حتى مع خصم ${safeDisc} ج.م يظل صافي ربح أقل باقة مؤهلة (${worst.labelAr}) موجباً (+${worstInsta} ج.م إنستا باي / +${worstWallet} ج.م محفظة).`
+        : `تحذير خسارة: خصم ${safeDisc} ج.م عند حد أدنى ${safeMin} ج.م يجعل باقة ${worst.labelAr} تحقق ${worstWallet} ج.م بالمحفظة! ارفع الحد الأدنى إلى ${recommendedMinOrderEgp} ج.م لحماية ربحك.`,
+    };
+  }
+
   private static buildPitchAdvice(input: {
     labelAr: string;
     ucAmount: number;
