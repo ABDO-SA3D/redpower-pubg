@@ -77,6 +77,7 @@ import { AdminAgentDetailPage } from './AdminAgentDetailPage';
 import { AdminAiAlertsLogsSidebar } from './AdminAiAlertsLogsSidebar';
 import { AdminCompetitorsIntelPanel } from './AdminCompetitorsIntelPanel';
 import {
+  DEFAULT_SITE_CONTENT,
   PUBG_FROST_MODE_ASSET,
   PUBG_GLOBAL_CLASSIC_ASSET,
   PUBG_HERO_ERANGEL_ASSET,
@@ -497,18 +498,17 @@ export function AdminAiAgentsHub({
     });
   };
 
-  const handleApplySeoHeroOptimization = () => {
+  const handleRestoreOriginalHeroCopy = () => {
     if (!onSaveSiteContent) return;
     onSaveSiteContent({
       ...siteContent,
-      heroTitleLine1: 'شحن شدات ببجي موبايل مصر بالـ ID',
-      heroTitleLine2: 'إنستا باي 0 عمولة وفودافون كاش',
-      heroSubtitle:
-        'أسرع متجر مصري لشحن 60 و660 شدة ببجي العالمية والكورية والرويال باس بالـ ID فقط بدون كلمة مرور وتسليم خلال 10–15 دقيقة.',
+      heroTitleLine1: DEFAULT_SITE_CONTENT.heroTitleLine1,
+      heroTitleLine2: DEFAULT_SITE_CONTENT.heroTitleLine2,
+      heroSubtitle: DEFAULT_SITE_CONTENT.heroSubtitle,
     });
     setNotice({
       type: 'success',
-      text: 'تم تحسين عناوين الصفحة الرئيسية بكلمات البحث المصرية الأعلى طلباً.',
+      text: 'تم استعادة العناوين والوصف الأساسي للصفحة الرئيسية بنجاح.',
     });
   };
 
@@ -1647,11 +1647,11 @@ export function AdminAiAgentsHub({
             </div>
             <button
               type="button"
-              onClick={handleApplySeoHeroOptimization}
-              className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold text-white"
+              onClick={handleRestoreOriginalHeroCopy}
+              className="tap-press inline-flex items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 py-2 text-[11px] font-bold text-[#14171F] transition hover:border-[#B5141C]/40 hover:text-[#B5141C] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
             >
-              <Globe className="h-3.5 w-3.5" />
-              <span>تحسين عناوين الصفحة الرئيسية</span>
+              <Globe className="h-3.5 w-3.5 text-[#B5141C]" />
+              <span>استعادة العنوان الأساسي للصفحة الرئيسية</span>
             </button>
           </div>
 

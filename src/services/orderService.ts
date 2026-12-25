@@ -30,6 +30,7 @@ import {
   DEFAULT_STORE_SETTINGS,
   ORDER_NUMBER_PATTERN,
   PUBG_ID_PATTERN,
+  restoreOriginalHeroIfSeoOverride,
   type CouponOffer,
   type CouponUnlockCondition,
   type CustomerReview,
@@ -767,8 +768,10 @@ export async function saveStoreSettingsInFirestore(settings: StoreSettings): Pro
 export function subscribeSiteContent(
   onContent: (content: SiteContentConfig) => void,
   onError?: () => void,
+  options?: { autoCleanSeoHero?: boolean },
 ): Unsubscribe {
   const ref = doc(db, 'settings', 'siteContent');
+  let cleanedOnce = false;
   return onSnapshot(
     ref,
     (snapshot) => {
@@ -779,7 +782,7 @@ export function subscribeSiteContent(
       const data = snapshot.data() as Record<string, unknown>;
       const rawConfig = data.config;
       if (rawConfig && typeof rawConfig === 'object') {
-        onContent({
+        const merged: SiteContentConfig = {
           ...DEFAULT_SITE_CONTENT,
           ...(rawConfig as Partial<SiteContentConfig>),
           siteImages: {
@@ -793,7 +796,13 @@ export function subscribeSiteContent(
           customPackages: Array.isArray((rawConfig as Partial<SiteContentConfig>).customPackages)
             ? (rawConfig as SiteContentConfig).customPackages
             : DEFAULT_SITE_CONTENT.customPackages,
-        });
+        };
+        const { config: normalized, restored } = restoreOriginalHeroIfSeoOverride(merged);
+        if (restored && options?.autoCleanSeoHero && !cleanedOnce) {
+          cleanedOnce = true;
+          void saveSiteContentInFirestore(normalized).catch(() => {});
+        }
+        onContent(normalized);
       }
     },
     (error) => {
@@ -896,7 +905,7 @@ export async function fetchSiteContentOnce(
     const data = snapshot.data() as Record<string, unknown>;
     const rawConfig = data.config;
     if (!rawConfig || typeof rawConfig !== 'object') return null;
-    return {
+    const merged: SiteContentConfig = {
       ...DEFAULT_SITE_CONTENT,
       ...(rawConfig as Partial<SiteContentConfig>),
       siteImages: {
@@ -911,6 +920,7 @@ export async function fetchSiteContentOnce(
         ? (rawConfig as SiteContentConfig).customPackages
         : DEFAULT_SITE_CONTENT.customPackages,
     };
+    return restoreOriginalHeroIfSeoOverride(merged).config;
   } catch (error) {
     logFirestoreError(error, OperationType.GET, 'settings/siteContent');
     return null;

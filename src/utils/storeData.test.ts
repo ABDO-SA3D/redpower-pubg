@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DEFAULT_SITE_CONTENT,
   GAME_ITEMS,
   INITIAL_SAMPLE_ORDERS,
   STORE_COUPONS,
@@ -22,6 +23,7 @@ import {
   loadStoredCoupons,
   lookupPubgPlayer,
   mergeCloudAndLocalOrders,
+  restoreOriginalHeroIfSeoOverride,
   sanitizePubgId,
   updateCartQuantity,
   validateTransferProof,
@@ -214,5 +216,30 @@ test('deleted or disabled coupons (like RP10) never resurrect or apply discounts
   assert.equal(disabledRes.coupon, null);
   assert.equal(disabledRes.discountEgp, 0);
   assert.ok(disabledRes.errorAr);
+});
+
+test('restoreOriginalHeroIfSeoOverride restores baseline hero copy while preserving custom edits', () => {
+  const seoOverwritten = {
+    ...DEFAULT_SITE_CONTENT,
+    heroTitleLine1: 'شحن شدات ببجي موبايل مصر بالـ ID',
+    heroTitleLine2: 'إنستا باي 0 عمولة وفودافون كاش',
+    heroSubtitle: 'أسرع متجر مصري لشحن 60 و660 شدة ببجي العالمية والكورية والرويال باس بالـ ID فقط.',
+    announcementText: 'عرض تجريبي',
+  };
+  const restored = restoreOriginalHeroIfSeoOverride(seoOverwritten);
+  assert.equal(restored.restored, true);
+  assert.equal(restored.config.heroTitleLine1, DEFAULT_SITE_CONTENT.heroTitleLine1);
+  assert.equal(restored.config.heroTitleLine2, DEFAULT_SITE_CONTENT.heroTitleLine2);
+  assert.equal(restored.config.heroSubtitle, DEFAULT_SITE_CONTENT.heroSubtitle);
+  assert.equal(restored.config.announcementText, 'عرض تجريبي');
+
+  const custom = {
+    ...DEFAULT_SITE_CONTENT,
+    heroTitleLine1: 'عنوان مخصص من الاستوديو',
+    heroTitleLine2: 'سطر ثاني مخصص',
+  };
+  const kept = restoreOriginalHeroIfSeoOverride(custom);
+  assert.equal(kept.restored, false);
+  assert.equal(kept.config.heroTitleLine1, 'عنوان مخصص من الاستوديو');
 });
 

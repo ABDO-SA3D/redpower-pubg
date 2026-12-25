@@ -806,6 +806,32 @@ export const DEFAULT_SITE_CONTENT: SiteContentConfig = {
 const SITE_CMS_STORAGE_KEY = 'red_power_site_cms_v8';
 const HERO_CORE_RESTORED_KEY = 'red_power_hero_core_restored_v1';
 
+export function isLegacySeoHeroOverride(
+  content: Pick<SiteContentConfig, 'heroTitleLine1' | 'heroTitleLine2'>,
+): boolean {
+  return (
+    content.heroTitleLine1.trim() === 'شحن شدات ببجي موبايل مصر بالـ ID' &&
+    content.heroTitleLine2.trim() === 'إنستا باي 0 عمولة وفودافون كاش'
+  );
+}
+
+export function restoreOriginalHeroIfSeoOverride(
+  config: SiteContentConfig,
+): { config: SiteContentConfig; restored: boolean } {
+  if (!isLegacySeoHeroOverride(config)) {
+    return { config, restored: false };
+  }
+  return {
+    config: {
+      ...config,
+      heroTitleLine1: DEFAULT_SITE_CONTENT.heroTitleLine1,
+      heroTitleLine2: DEFAULT_SITE_CONTENT.heroTitleLine2,
+      heroSubtitle: DEFAULT_SITE_CONTENT.heroSubtitle,
+    },
+    restored: true,
+  };
+}
+
 function isSafeImageSrc(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const trimmed = value.trim();
@@ -861,7 +887,7 @@ export function loadSiteContentConfig(): SiteContentConfig {
       // ignore storage errors
     }
 
-    return {
+    const hydrated: SiteContentConfig = {
       heroTitleLine1:
         typeof parsed.heroTitleLine1 === 'string' && parsed.heroTitleLine1.trim()
           ? parsed.heroTitleLine1.slice(0, 80)
@@ -934,6 +960,11 @@ export function loadSiteContentConfig(): SiteContentConfig {
           )
         : [],
     };
+    const { config: normalized, restored } = restoreOriginalHeroIfSeoOverride(hydrated);
+    if (restored) {
+      saveSiteContentConfig(normalized);
+    }
+    return normalized;
   } catch {
     return loadSiteContentConfigFromDefaults();
   }

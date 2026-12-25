@@ -620,10 +620,14 @@ export default function App() {
             }),
           );
           unsubs.push(
-            subscribeSiteContent((remoteContent) => {
-              setSiteContent(remoteContent);
-              saveSiteContentConfig(remoteContent);
-            }),
+            subscribeSiteContent(
+              (remoteContent) => {
+                setSiteContent(remoteContent);
+                saveSiteContentConfig(remoteContent);
+              },
+              undefined,
+              { autoCleanSeoHero: true },
+            ),
           );
         },
       )
