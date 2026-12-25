@@ -9,6 +9,7 @@ import {
   Megaphone,
   Palette,
   Plus,
+  RefreshCw,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -32,6 +33,8 @@ interface AdminAiOfficeCanvasProps {
   ceoStation: OfficeDeskStation;
   stations: readonly OfficeDeskStation[];
   handoffs: readonly AgentCollaborationHandoff[];
+  loadingCloud?: boolean;
+  onRefresh?: () => void;
   onOpenAgent: (id: AgentId) => void;
   onOpenHireModal: () => void;
 }
@@ -64,14 +67,13 @@ export function getRoleIcon(id: AgentId) {
 }
 
 /**
- * Renders completely distinct illustrated SVG employee avatars + unique desk props
- * for every department role (zero duplicate avatars, strictly Red Power palette).
+ * Renders distinct illustrated SVG employee avatars + desk props for each department role.
  */
 export function UniqueAgentAvatarSvg({
   agentId,
   highlighted = false,
   working = false,
-  sizeClass = 'h-[86px] w-full',
+  sizeClass = 'h-[82px] w-full',
 }: {
   agentId: AgentId;
   highlighted?: boolean;
@@ -85,7 +87,6 @@ export function UniqueAgentAvatarSvg({
   const renderCharacter = () => {
     switch (agentId) {
       case 'ceo':
-        // Executive CEO with obsidian tailored coat + gold lapel & subtle executive crown crest
         return (
           <>
             <path d="M56 66 C56 47, 71 41, 90 41 C109 41, 124 47, 124 66 Z" fill="#14171F" stroke={gold} strokeWidth="1.2" />
@@ -93,7 +94,6 @@ export function UniqueAgentAvatarSvg({
             <path d="M87.8 44 L90 59 L92.2 44 Z" fill="#B5141C" />
             <circle cx="90" cy="28.5" r="13.8" fill="#EDC8A7" />
             <path d="M76 26 C76.5 16, 84 13, 90 13 C96 13, 103.5 16, 104 26 C100 20.5, 80 20.5, 76 26 Z" fill="#14171F" />
-            {/* Gold Executive Crown Emblem */}
             <path d="M83 12 L85 7 L90 10 L95 7 L97 12 Z" fill={gold} />
             <circle cx="85.5" cy="29.5" r="1.4" fill="#14171F" />
             <circle cx="94.5" cy="29.5" r="1.4" fill="#14171F" />
@@ -152,7 +152,6 @@ export function UniqueAgentAvatarSvg({
           </>
         );
       case 'news_design':
-        // Graphic Designer & PUBG News Scout with creative beret/artistic collar + dual swatch badge
         return (
           <>
             <path d="M62 66 C62 49, 74 44, 90 44 C106 44, 118 49, 118 66 Z" fill="#261C24" />
@@ -166,7 +165,6 @@ export function UniqueAgentAvatarSvg({
           </>
         );
       case 'expansion':
-        // Games & Expansion Specialist with tactical headset + PUBG lvl3 crest collar
         return (
           <>
             <path d="M60 66 C60 49, 73 43, 90 43 C107 43, 120 49, 120 66 Z" fill="#1B2230" />
@@ -214,7 +212,6 @@ export function UniqueAgentAvatarSvg({
           </>
         );
       default:
-        // Custom Hired Game/Subscription Specialist
         return (
           <>
             <path d="M61 66 C61 49, 74 43, 90 43 C106 43, 119 49, 119 66 Z" fill="#8C0C10" stroke={gold} strokeWidth="1.1" />
@@ -285,13 +282,11 @@ export function UniqueAgentAvatarSvg({
         );
       default:
         return (
-          <motion.circle
+          <circle
             cx="153"
             cy="75"
             r="3.2"
             fill={working ? gold : '#15803D'}
-            animate={{ opacity: [1, 0.45, 1] }}
-            transition={{ duration: working ? 0.6 : 2.2, repeat: Infinity }}
           />
         );
     }
@@ -304,7 +299,7 @@ export function UniqueAgentAvatarSvg({
         cy="99"
         rx="68"
         ry="6.5"
-        fill={highlighted ? 'rgba(0,0,0,0.28)' : 'rgba(20,23,31,0.12)'}
+        fill={highlighted ? 'rgba(0,0,0,0.22)' : 'rgba(20,23,31,0.09)'}
       />
       <rect
         x="70"
@@ -316,16 +311,16 @@ export function UniqueAgentAvatarSvg({
       />
 
       <motion.g
-        animate={working ? { y: [0, -2.5, 0], rotate: [-1.1, 1.1, -1.1] } : { y: [0, -1.2, 0] }}
+        animate={working ? { y: [0, -2, 0] } : { y: [0, -1, 0] }}
         style={{ originX: '90px', originY: '60px' }}
-        transition={{ duration: working ? 0.65 : 2.6, repeat: Infinity, ease: 'easeInOut' }}
+        transition={{ duration: working ? 0.9 : 2.8, repeat: Infinity, ease: 'easeInOut' }}
       >
         {renderCharacter()}
       </motion.g>
 
       <path
         d="M18 66 L162 66 L170 84 L10 84 Z"
-        fill={highlighted ? 'rgba(255,255,255,0.18)' : '#1D2230'}
+        fill={highlighted ? 'rgba(255,255,255,0.18)' : '#232837'}
         stroke={highlighted ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.1)'}
         strokeWidth="1.2"
       />
@@ -335,7 +330,7 @@ export function UniqueAgentAvatarSvg({
         width="160"
         height="7"
         rx="2"
-        fill={highlighted ? 'rgba(0,0,0,0.28)' : '#12151F'}
+        fill={highlighted ? 'rgba(0,0,0,0.28)' : '#161A24'}
       />
 
       {/* Left Monitor */}
@@ -345,7 +340,7 @@ export function UniqueAgentAvatarSvg({
         width="38"
         height="25"
         rx="4"
-        fill="#0F131C"
+        fill="#141822"
         stroke={highlighted ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.18)'}
         strokeWidth="1.2"
       />
@@ -356,8 +351,8 @@ export function UniqueAgentAvatarSvg({
         height="3"
         rx="1.5"
         fill={screenGlow}
-        animate={{ width: working ? [10, 26, 15] : [14, 22, 14] }}
-        transition={{ duration: working ? 0.9 : 2.8, repeat: Infinity }}
+        animate={{ width: working ? [12, 24, 15] : [14, 20, 14] }}
+        transition={{ duration: working ? 1.1 : 3, repeat: Infinity }}
       />
       <rect x="40" y="57" width="26" height="2.4" rx="1.2" fill="rgba(255,255,255,0.32)" />
       <rect x="40" y="62" width="20" height="2.4" rx="1.2" fill="rgba(255,255,255,0.22)" />
@@ -370,7 +365,7 @@ export function UniqueAgentAvatarSvg({
         width="37"
         height="23"
         rx="4"
-        fill="#0F131C"
+        fill="#141822"
         stroke={highlighted ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.18)'}
         strokeWidth="1.2"
       />
@@ -381,8 +376,8 @@ export function UniqueAgentAvatarSvg({
         height="7"
         rx="1"
         fill={screenGlow}
-        animate={{ height: working ? [5, 11, 6] : [6, 9, 6], y: working ? [61, 55, 60] : [60, 57, 60] }}
-        transition={{ duration: working ? 0.65 : 2.2, repeat: Infinity }}
+        animate={{ height: working ? [5, 10, 6] : [6, 9, 6], y: working ? [61, 56, 60] : [60, 57, 60] }}
+        transition={{ duration: working ? 0.9 : 2.5, repeat: Infinity }}
       />
       <motion.rect
         x="120"
@@ -391,8 +386,8 @@ export function UniqueAgentAvatarSvg({
         height="11"
         rx="1"
         fill={gold}
-        animate={{ height: working ? [11, 5, 12] : [9, 12, 9], y: working ? [55, 61, 54] : [57, 54, 57] }}
-        transition={{ duration: working ? 0.8 : 2.5, repeat: Infinity }}
+        animate={{ height: working ? [11, 6, 12] : [9, 11, 9], y: working ? [55, 60, 54] : [57, 55, 57] }}
+        transition={{ duration: working ? 1.0 : 2.8, repeat: Infinity }}
       />
       <motion.rect
         x="128"
@@ -401,8 +396,8 @@ export function UniqueAgentAvatarSvg({
         height="12"
         rx="1"
         fill={highlighted ? '#FFFFFF' : '#15803D'}
-        animate={{ height: working ? [7, 12, 8] : [10, 8, 10], y: working ? [59, 54, 58] : [56, 58, 56] }}
-        transition={{ duration: working ? 0.6 : 2.1, repeat: Infinity }}
+        animate={{ height: working ? [7, 11, 8] : [10, 8, 10], y: working ? [59, 55, 58] : [56, 58, 56] }}
+        transition={{ duration: working ? 0.85 : 2.4, repeat: Infinity }}
       />
       <rect x="121" y="71" width="6" height="4" fill="#2A3142" />
 
@@ -420,16 +415,16 @@ export function UniqueAgentAvatarSvg({
         cy="74"
         r="2.6"
         fill="#F2D1B3"
-        animate={{ y: working ? [0, -2.5, 0] : [0, -1, 0] }}
-        transition={{ duration: working ? 0.35 : 1.4, repeat: Infinity }}
+        animate={{ y: working ? [0, -2, 0] : [0, -0.8, 0] }}
+        transition={{ duration: working ? 0.45 : 1.6, repeat: Infinity }}
       />
       <motion.circle
         cx="96"
         cy="74"
         r="2.6"
         fill="#F2D1B3"
-        animate={{ y: working ? [-2.5, 0, -2.5] : [-1, 0, -1] }}
-        transition={{ duration: working ? 0.35 : 1.4, repeat: Infinity }}
+        animate={{ y: working ? [-2, 0, -2] : [-0.8, 0, -0.8] }}
+        transition={{ duration: working ? 0.45 : 1.6, repeat: Infinity }}
       />
 
       {renderProp()}
@@ -441,160 +436,182 @@ export function AdminAiOfficeCanvas({
   ceoStation,
   stations,
   handoffs,
+  loadingCloud = false,
+  onRefresh,
   onOpenAgent,
   onOpenHireModal,
 }: AdminAiOfficeCanvasProps) {
   const commercialWing = stations.filter((s) => s.wing === 'commercial');
   const operationsWing = stations.filter((s) => s.wing === 'operations');
 
-  const renderDeskCard = (station: OfficeDeskStation) => {
+  const renderDeskCard = (station: OfficeDeskStation, idx: number) => {
     const Icon = getRoleIcon(station.id);
     const working = station.status === 'working';
 
     return (
-      <button
+      <motion.button
         key={station.id}
         type="button"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, delay: idx * 0.03 }}
+        whileHover={{ y: -2 }}
         onClick={() => onOpenAgent(station.id)}
         data-testid={`office-desk-${station.id}`}
-        className="tap-press group relative flex w-full flex-col justify-between overflow-hidden rounded-[20px] border border-[#14171F]/10 bg-[#F7F8FA] p-3.5 text-right text-[#14171F] transition-all hover:border-[#B5141C]/50 hover:shadow-md dark:border-white/[0.08] dark:bg-[#131824] dark:text-[#F2F4F8] dark:hover:bg-[#171D2C]"
+        className="tap-press group flex w-full flex-col justify-between overflow-hidden rounded-[18px] border border-[#14171F]/10 bg-[#F7F8FA] p-4 text-right text-[#14171F] transition-colors hover:border-[#B5141C]/40 hover:shadow-sm dark:border-white/10 dark:bg-[#1A1F2B] dark:text-[#F2F4F8] dark:hover:border-[#B5141C]/45"
       >
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#14171F] text-white transition-colors group-hover:bg-[#B5141C] dark:bg-[#F2F4F8] dark:text-[#14171F] dark:group-hover:bg-[#B5141C] dark:group-hover:text-white">
-              <Icon className="h-3.5 w-3.5" strokeWidth={2.1} />
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#14171F]/8 bg-white text-[#14171F] transition-colors group-hover:border-[#B5141C]/25 group-hover:text-[#B5141C] dark:border-white/10 dark:bg-[#141822] dark:text-[#F2F4F8]">
+              <Icon className="h-4 w-4" strokeWidth={2} />
             </span>
             <div className="min-w-0">
               <p className="font-display truncate text-xs font-black">{station.roleTitleAr}</p>
-              <p className="truncate text-[10px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+              <p className="truncate text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
                 {station.departmentAr}
               </p>
             </div>
           </div>
 
           <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+            className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
               station.status === 'alert'
-                ? 'bg-[#B5141C] text-white'
+                ? 'bg-[#B5141C]/12 text-[#B5141C] dark:bg-[#B5141C]/25 dark:text-[#F28489]'
                 : working
-                  ? 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
-                  : 'bg-[#15803D]/14 text-[#15803D] dark:bg-[#15803D]/25 dark:text-[#86EFAC]'
+                  ? 'bg-[#9A6E1B]/12 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
+                  : 'bg-[#15803D]/10 text-[#15803D] dark:bg-[#15803D]/22 dark:text-[#86EFAC]'
             }`}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${working ? 'animate-ping bg-current' : 'bg-current'}`} />
+            <span className="h-1.5 w-1.5 rounded-full bg-current" />
             <span>{station.status === 'alert' ? 'تنبيه' : 'نشط'}</span>
           </span>
         </div>
 
-        <div className="mt-2 rounded-xl bg-white px-2.5 py-1.5 text-[10.5px] font-bold leading-snug text-[#2D3545] shadow-2xs dark:bg-[#11151D] dark:text-[#D5DCE8]">
+        <div className="mt-2.5 rounded-xl border border-[#14171F]/6 bg-white px-3 py-2 text-[11px] font-semibold leading-relaxed text-[#475061] dark:border-white/[0.06] dark:bg-[#141822] dark:text-[#B4BCCB]">
           {station.liveBubbleAr}
         </div>
 
-        <div className="my-1">
+        <div className="my-2 rounded-xl border border-[#14171F]/6 bg-white py-1 dark:border-white/[0.06] dark:bg-[#141822]">
           <UniqueAgentAvatarSvg agentId={station.id} working={working} />
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#14171F]/8 pt-2 text-[10px] font-extrabold text-[#6C7689] dark:border-white/10 dark:text-[#848FA3]">
+        <div className="flex items-center justify-between border-t border-[#14171F]/8 pt-2.5 text-[10.5px] font-bold text-[#6C7689] dark:border-white/10 dark:text-[#848FA3]">
           <span className="truncate">{station.kpiAr}</span>
-          <span className="shrink-0 text-[#B5141C]">
-            {station.openTasksCount > 0 ? `${station.openTasksCount} مهام · دخول ←` : 'دخول للمكتب ←'}
+          <span className="shrink-0 font-extrabold text-[#B5141C]">
+            {station.openTasksCount > 0 ? `${station.openTasksCount} مهام ←` : 'دخول ←'}
           </span>
         </div>
-      </button>
+      </motion.button>
     );
   };
 
   return (
-    <div className="relative overflow-hidden rounded-[24px] border border-[#14171F]/10 bg-white p-4 shadow-sm sm:p-5 dark:border-white/[0.08] dark:bg-[#0D1018]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.03] dark:opacity-[0.05]"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
-          backgroundSize: '28px 28px',
-        }}
-      />
-
-      <div className="relative space-y-5">
-        {/* TOP EXECUTIVE FLOOR: CEO COMMAND SUITE */}
-        <div className="mx-auto max-w-2xl">
-          <button
-            type="button"
-            onClick={() => onOpenAgent('ceo')}
-            data-testid="office-desk-ceo"
-            className="rp-red-glass-card tap-press group relative flex w-full flex-col items-center gap-4 overflow-hidden rounded-[22px] p-4 text-right text-white shadow-lg sm:flex-row sm:p-5"
-          >
-            <div className="w-40 shrink-0">
-              <UniqueAgentAvatarSvg agentId="ceo" highlighted sizeClass="h-[92px] w-full" />
-            </div>
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Crown className="h-4.5 w-4.5 text-[#DFB962]" />
-                  <span className="font-display text-sm font-black">{ceoStation.roleTitleAr}</span>
-                </div>
-                <span className="rounded-full bg-white/18 px-2.5 py-0.5 text-[10.5px] font-extrabold">
-                  المشرف العام على الشركة
-                </span>
-              </div>
-              <p className="text-xs font-semibold leading-relaxed text-white/90">
-                {ceoStation.liveBubbleAr}
-              </p>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/18 pt-2 text-[11px] font-extrabold">
-                <span className="text-[#F5DC93]">{ceoStation.kpiAr}</span>
-                <span>افتح مكتب المدير التنفيذي والمهام ←</span>
+    <div className="rounded-[20px] border border-[#14171F]/10 bg-white p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-[#141822]">
+      <div className="space-y-6">
+        {/* TOP ROW: CEO TITLE ON TOP + COMPACT REFRESH BUTTON BESIDE IT */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F4F6F9] text-[#B5141C] dark:bg-[#1B202D]">
+                <Crown className="h-4 w-4" strokeWidth={2.1} />
+              </span>
+              <div>
+                <h2 className="font-display text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
+                  {ceoStation.roleTitleAr}
+                </h2>
+                <p className="text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+                  اضغط على المدير التنفيذي لفتح الإحصائيات والتقارير، أو اختر أي موظف بالأسفل
+                </p>
               </div>
             </div>
-          </button>
 
-          {/* Visual Executive Command Flow Arrow Down */}
-          <div className="flex justify-center pt-2">
-            <motion.span
-              animate={{ y: [0, 3, 0] }}
-              transition={{ duration: 1.8, repeat: Infinity }}
-              className="inline-flex items-center gap-1 rounded-full border border-[#B5141C]/25 bg-white px-3 py-0.5 text-[10px] font-extrabold text-[#B5141C] shadow-2xs dark:bg-[#141822]"
-            >
-              <ArrowDown className="h-3 w-3" />
-              <span>توجيه المهام اليومية للأقسام</span>
-            </motion.span>
-          </div>
-        </div>
-
-        {/* COMMERCIAL, DESIGN & REVENUE WING */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#B5141C]" />
-              <p className="font-display text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                جناح السوق والربحية والمحتوى والجرافيك
-              </p>
-            </div>
-            <span className="text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
-              اضغط على أي موظف لفتح صفحته المستقلة
-            </span>
-          </div>
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {commercialWing.map(renderDeskCard)}
-          </div>
-        </div>
-
-        {/* CENTRAL BIDIRECTIONAL COLLABORATION BRIDGE */}
-        <div className="relative rounded-2xl border border-[#B5141C]/20 bg-[#F7F8FA]/90 px-4 py-3.5 dark:border-[#B5141C]/25 dark:bg-[#121622]">
-          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <motion.span
-                animate={{ rotate: [0, 180, 360] }}
-                transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-                className="flex h-6 w-6 items-center justify-center rounded-full bg-[#B5141C] text-white"
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={loadingCloud}
+                className="tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#14171F]/10 bg-[#F7F8FA] px-3.5 text-xs font-bold text-[#475061] transition hover:border-[#14171F]/20 hover:text-[#14171F] dark:border-white/10 dark:bg-[#1B202D] dark:text-[#B4BCCB] dark:hover:text-white"
               >
-                <ArrowLeftRight className="h-3.5 w-3.5" />
-              </motion.span>
-              <span className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                محور التعاون المباشر بين الأقسام
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingCloud ? 'animate-spin' : ''}`} />
+                <span>تحديث</span>
+              </button>
+            )}
+          </div>
+
+          {/* CENTERED CEO CARD (Clean Light/Dark Adaptive — Zero Dark Block in Light Mode) */}
+          <div className="mx-auto max-w-3xl">
+            <motion.button
+              type="button"
+              whileHover={{ y: -2 }}
+              onClick={() => onOpenAgent('ceo')}
+              data-testid="office-desk-ceo"
+              className="tap-press group flex w-full flex-col items-center gap-4 rounded-[20px] border border-[#14171F]/10 bg-[#F7F8FA] p-4 text-right text-[#14171F] transition-colors hover:border-[#B5141C]/45 hover:shadow-sm sm:flex-row sm:p-5 dark:border-white/10 dark:bg-[#1A1F2B] dark:text-[#F2F4F8]"
+            >
+              <div className="w-36 shrink-0 rounded-2xl border border-[#14171F]/8 bg-white p-1.5 dark:border-white/10 dark:bg-[#141822]">
+                <UniqueAgentAvatarSvg agentId="ceo" sizeClass="h-[88px] w-full" />
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-2 text-center sm:text-right">
+                <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-between">
+                  <div className="flex items-center gap-2">
+                    <Crown className="h-4 w-4 text-[#B5141C]" />
+                    <span className="font-display text-sm font-black">{ceoStation.roleTitleAr}</span>
+                  </div>
+                  <span className="rounded-md bg-[#B5141C]/10 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#B5141C] dark:bg-[#B5141C]/20 dark:text-[#F28489]">
+                    المشرف العام والإحصائيات
+                  </span>
+                </div>
+
+                <p className="text-xs font-medium leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
+                  {ceoStation.liveBubbleAr}
+                </p>
+
+                <div className="flex flex-wrap items-center justify-center gap-3 border-t border-[#14171F]/8 pt-2.5 text-[11px] font-extrabold sm:justify-between dark:border-white/10">
+                  <span className="text-[#6C7689] dark:text-[#848FA3]">{ceoStation.kpiAr}</span>
+                  <span className="text-[#B5141C]">فتح لوحة المدير التنفيذي والإحصائيات ←</span>
+                </div>
+              </div>
+            </motion.button>
+
+            <div className="flex justify-center pt-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#14171F]/10 bg-[#F7F8FA] px-3 py-1 text-[10.5px] font-bold text-[#5A6476] dark:border-white/10 dark:bg-[#1A1F2B] dark:text-[#94A0B4]">
+                <ArrowDown className="h-3 w-3 text-[#B5141C]" />
+                <span>الأقسام والموظفون بالترتيب</span>
               </span>
             </div>
-            <span className="text-[10.5px] font-bold text-[#B5141C] dark:text-[#DFB962]">تزامن حي ⇄</span>
+          </div>
+        </div>
+
+        {/* SECTION 1: COMMERCIAL, PRICING, MARKETING & DESIGN WING (Centered & Symmetrical) */}
+        <section className="space-y-3">
+          <div className="text-center">
+            <h3 className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+              جناح السوق والربحية والمحتوى والجرافيك
+            </h3>
+            <p className="mt-0.5 text-[11px] font-medium text-[#6C7689] dark:text-[#848FA3]">
+              اختر أي موظف لفتح صفحته وبياناته المستقلة
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {commercialWing.map((station, idx) => renderDeskCard(station, idx))}
+          </div>
+        </section>
+
+        {/* SECTION 2: BALANCED COLLABORATION BRIDGE */}
+        <section className="rounded-[18px] border border-[#14171F]/10 bg-[#F7F8FA] p-4 dark:border-white/10 dark:bg-[#1A1F2B]">
+          <div className="mb-3 flex flex-col items-center justify-center gap-1 text-center">
+            <div className="inline-flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#B5141C]/10 text-[#B5141C]">
+                <ArrowLeftRight className="h-3.5 w-3.5" />
+              </span>
+              <span className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                التنسيق المباشر بين الأقسام
+              </span>
+            </div>
+            <p className="text-[10.5px] font-medium text-[#6C7689] dark:text-[#848FA3]">
+              تبادل فوري لبيانات الأسعار والعروض والأمان
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
@@ -603,66 +620,55 @@ export function AdminAiOfficeCanvas({
                 key={h.id}
                 type="button"
                 onClick={() => onOpenAgent(h.toAgentId)}
-                className="tap-press rounded-xl border border-[#14171F]/8 bg-white p-2.5 text-right transition-colors hover:border-[#B5141C]/45 dark:border-white/[0.08] dark:bg-[#171D2C]"
+                className="tap-press rounded-xl border border-[#14171F]/8 bg-white p-3 text-right transition-colors hover:border-[#B5141C]/40 dark:border-white/10 dark:bg-[#141822]"
               >
-                <div className="flex items-center justify-between gap-1 text-[10.5px] font-extrabold">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold">
                   <span className="truncate text-[#B5141C] dark:text-[#F28489]">{h.fromNameAr}</span>
-                  <motion.span
-                    animate={{ x: [-1.5, 1.5, -1.5] }}
-                    transition={{ duration: 1.6, repeat: Infinity }}
-                    className="shrink-0 text-[#9A6E1B] dark:text-[#DFB962]"
-                  >
-                    <ArrowLeftRight className="h-3 w-3" />
-                  </motion.span>
+                  <ArrowLeftRight className="h-3 w-3 shrink-0 text-[#6C7689]" />
                   <span className="truncate text-[#14171F] dark:text-[#F2F4F8]">{h.toNameAr}</span>
                 </div>
-                <p className="mt-1 line-clamp-2 text-[10.5px] leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
+                <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-[#5A6476] dark:text-[#A4AEBF]">
                   {h.messageAr}
                 </p>
               </button>
             ))}
           </div>
-        </div>
+        </section>
 
-        {/* OPERATIONS, EXPANSION, SEO & SECURITY WING + HIRE NEW AGENT SLOT */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#14171F] dark:bg-[#DFB962]" />
-              <p className="font-display text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                جناح العمليات والتوسع والـ SEO والأمان
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenHireModal}
-              className="tap-press inline-flex items-center gap-1 text-[11px] font-extrabold text-[#B5141C] hover:underline dark:text-[#DFB962]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>تعيين موظف لعبة أو اشتراك جديد</span>
-            </button>
+        {/* SECTION 3: OPERATIONS, EXPANSION, SEO & SECURITY WING (Centered & Symmetrical) */}
+        <section className="space-y-3">
+          <div className="text-center">
+            <h3 className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+              جناح العمليات والتوسع والـ SEO والأمان
+            </h3>
+            <p className="mt-0.5 text-[11px] font-medium text-[#6C7689] dark:text-[#848FA3]">
+              مراجعة الطلبات، تصدر البحث، الجودة والأمان، وتوسع الألعاب
+            </p>
           </div>
+
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {operationsWing.map(renderDeskCard)}
-
-            {/* Interactive Hire New Game/Subscription Agent Slot */}
-            <button
-              type="button"
-              onClick={onOpenHireModal}
-              className="tap-press flex min-h-[210px] flex-col items-center justify-center gap-2.5 rounded-[20px] border-2 border-dashed border-[#B5141C]/35 bg-[#F7F8FA]/70 p-4 text-center transition-all hover:border-[#B5141C] hover:bg-[#B5141C]/5 dark:bg-[#131824]/80"
-            >
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#B5141C]/12 text-[#B5141C]">
-                <Plus className="h-6 w-6" />
-              </span>
-              <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                إضافة موظف لعبة أو اشتراك جديد
-              </p>
-              <p className="text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
-                Free Fire · Valorant · بطاقات PSN · اشتراكات رقمية
-              </p>
-            </button>
+            {operationsWing.map((station, idx) => renderDeskCard(station, idx))}
           </div>
-        </div>
+        </section>
+
+        {/* SECTION 4: DEDICATED CENTERED BOTTOM CARD — ADD NEW AGENT / GAME / SUBSCRIPTION */}
+        <section className="border-t border-[#14171F]/8 pt-5 dark:border-white/10">
+          <button
+            type="button"
+            onClick={onOpenHireModal}
+            className="tap-press flex w-full flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#14171F]/20 bg-[#F7F8FA] px-5 py-5 text-center transition-all hover:border-[#B5141C]/50 hover:bg-[#B5141C]/[0.03] dark:border-white/15 dark:bg-[#1A1F2B] dark:hover:border-[#B5141C]/50"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#B5141C]/20 bg-white text-[#B5141C] dark:bg-[#141822]">
+              <Plus className="h-5 w-5" />
+            </span>
+            <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+              إضافة موظف أو لعبة أو اشتراك جديد
+            </p>
+            <p className="text-[11px] font-medium text-[#6C7689] dark:text-[#848FA3]">
+              ببجي العالمية والكورية · Free Fire · Valorant · بطاقات PSN · اشتراكات رقمية
+            </p>
+          </button>
+        </section>
       </div>
     </div>
   );
