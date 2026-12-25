@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   Calendar,
   Check,
   CheckCircle2,
@@ -8,41 +9,64 @@ import {
   ChevronUp,
   Coins,
   Copy,
+  Crown,
   ExternalLink,
   FileCode2,
+  Gamepad2,
   Globe,
   Lock,
   Megaphone,
+  Palette,
+  Plus,
   RefreshCw,
   Share2,
   ShieldCheck,
+  Sparkles,
   Tag,
   TrendingUp,
   Users,
   Wrench,
+  X,
 } from 'lucide-react';
 import {
+  CORE_AGENT_DEFINITIONS,
   DEFAULT_MARKET_INTEL,
+  EGYPT_EXPANSION_BLUEPRINTS,
+  PUBG_OFFICIAL_NEWS_SOURCES,
+  SEASON_DESIGN_THEMES,
   SEO_KEYWORD_OPPORTUNITIES,
   STOREFRONT_SEO_TARGETS,
   WEEKLY_SOCIAL_CALENDAR,
   analyzeCompetitivePricing,
   auditOrdersWithAgent,
   buildAgentCollaborationHandoffs,
+  buildCeoExecutiveReport,
   buildLiveAgentActivityFeed,
   fetchLiveGitHubAgentRuns,
   fetchMarketIntelSnapshot,
   generateMarketingPlanWithAgent,
   generateSocialCampaignKit,
+  loadAgentWorkspaceExtras,
+  loadCustomAgents,
   loadPricingSettings,
   runStoreHealthAuditWithAgent,
+  saveAgentWorkspaceExtras,
+  saveCustomAgents,
   savePricingSettings,
   type AgentId,
+  type AgentSkillItem,
+  type AgentToolLink,
+  type CeoTaskItem,
+  type CoreAgentId,
+  type CustomHiredAgent,
+  type EgyptExpansionBlueprint,
   type GitHubWorkflowRunInfo,
   type MarketIntelSnapshot,
+  type PersistedAgentExtras,
   type PricingStrategySettings,
 } from '../services/aiAgentsService';
 import { AdminAiOfficeCanvas, type OfficeDeskStation } from './AdminAiOfficeCanvas';
+import { AdminAgentDetailPage } from './AdminAgentDetailPage';
 import {
   formatEgp,
   formatUc,
@@ -64,75 +88,6 @@ interface AdminAiAgentsHubProps {
   onSaveSiteContent?: (next: SiteContentConfig) => void;
 }
 
-const AGENT_ROLE_CHARTERS: Record<
-  AgentId,
-  { personaAr: string; titleAr: string; dutiesAr: readonly string[] }
-> = {
-  midasbuy: {
-    personaAr: 'سالم',
-    titleAr: 'مراقب أسعار Midasbuy مصر والموردين',
-    dutiesAr: [
-      'قراءة أسعار الشراء الحقيقية مباشرة من Midasbuy مصر (60 حتى 8,100 UC)',
-      'مقارنة أسعار الموردين والمنصات المصرية وتحديث المرجع كل 30 دقيقة',
-      'رصد عروض البونص الموسمية وإبلاغ محلل الربحية فور أي تغير في التكلفة',
-    ],
-  },
-  pricing: {
-    personaAr: 'طارق',
-    titleAr: 'المدير المالي ومحلل الربحية والمنافسين',
-    dutiesAr: [
-      'حساب صافي الربح الدقيق لإنستا باي (0%) والمحافظ الإلكترونية بعد عمولة السحب',
-      'ضبط الأسعار لتتفوق على المنافسين مع حماية هامش الربح المستهدف',
-      'تحديد سقف الخصم الآمن لكل باقة حتى لا تسبب العروض أي خسارة',
-    ],
-  },
-  marketing: {
-    personaAr: 'مريم',
-    titleAr: 'مديرة العروض والنمو والكوبونات',
-    dutiesAr: [
-      'ابتكار عروض متنوعة لبداية السيزون وباقتي 60 UC و660 UC الأكثر مبيعاً',
-      'تحديد أفضل قناة نشر لكل عرض (فيسبوك، جروبات اللاعبين، أو واتساب)',
-      'إنشاء الكوبونات الآمنة في Firebase وتفعيل شريط الإعلانات بضغطة زر',
-    ],
-  },
-  social: {
-    personaAr: 'يوسف',
-    titleAr: 'مدير السوشيال ميديا وصناعة المحتوى',
-    dutiesAr: [
-      'كتابة سكريبتات TikTok/Reels وبوستات فيسبوك وواتساب بالأسعار الحقيقية',
-      'تجهيز Prompts منظمة (الهوية البصرية + الأسعار + المشاهد + CTA) جاهزة للنسخ بدون API',
-      'إدارة جدول النشر الأسبوعي بتوقيت القاهرة لرفع التفاعل والمبيعات',
-    ],
-  },
-  auditor: {
-    personaAr: 'كريم',
-    titleAr: 'مدير العمليات ومراجعة الإيصالات',
-    dutiesAr: [
-      'مراقبة طابور طلبات Firebase لحظياً وكشف أرقام المراجع والإيصالات المكررة',
-      'رصد أي طلب يقترب من حد الـ 10–15 دقيقة لضمان سرعة التسليم',
-      'تجهيز ردود واتساب احترافية فورية للعملاء والانتقال للطلب بنقرة واحدة',
-    ],
-  },
-  seo: {
-    personaAr: 'نور',
-    titleAr: 'خبيرة تصدر نتائج بحث جوجل (SEO)',
-    dutiesAr: [
-      'مراقبة Google Search Console (Product Schema + robots.txt + sitemap.xml + llms.txt)',
-      'استهداف أقوى كلمات البحث المصرية لشحن 60 و660 UC بإنستا باي وفودافون كاش',
-      'تحسين عناوين الصفحة الرئيسية ورفع موثوقية الموقع (E-E-A-T) لمحركات البحث والـ AI',
-    ],
-  },
-  qa: {
-    personaAr: 'عمر',
-    titleAr: 'مهندس الجودة والأمان السيبراني (QA & Security)',
-    dutiesAr: [
-      'تدقيق قواعد أمان Firestore وعناوين الحماية (HSTS / X-Frame-Options / عدم تسريب الأسرار)',
-      'متابعة اختبارات الكود الآلية (31 اختبار) وأداء صور WebP عبر GitHub Actions يومياً',
-      'مراقبة جاهزية وسائل الدفع وواتساب الدعم ومنع أي خلل فني قبل وصوله للعملاء',
-    ],
-  },
-};
-
 export function AdminAiAgentsHub({
   orders,
   coupons,
@@ -143,18 +98,32 @@ export function AdminAiAgentsHub({
   onSaveCoupon,
   onSaveSiteContent,
 }: AdminAiAgentsHubProps) {
-  const [selectedAgent, setSelectedAgent] = useState<AgentId>('pricing');
+  // null = HQ Visual Floor Overview | AgentId = Dedicated Single-Agent Workspace Page
+  const [activeAgentId, setActiveAgentId] = useState<AgentId | null>(null);
   const [githubRuns, setGithubRuns] = useState<GitHubWorkflowRunInfo[]>([]);
   const [marketIntel, setMarketIntel] = useState<MarketIntelSnapshot>(DEFAULT_MARKET_INTEL);
   const [pricingSettings, setPricingSettings] = useState<PricingStrategySettings>(() =>
     loadPricingSettings(),
   );
+  const [customAgents, setCustomAgents] = useState<CustomHiredAgent[]>(() => loadCustomAgents());
+  const [extras, setExtras] = useState<PersistedAgentExtras>(() => loadAgentWorkspaceExtras());
+
   const [loadingCloud, setLoadingCloud] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [logFilter, setLogFilter] = useState<'all' | 'selected'>('all');
   const [openPrompts, setOpenPrompts] = useState<Record<string, boolean>>({});
+
+  // Hire New Game / Subscription Agent Modal
+  const [showHireModal, setShowHireModal] = useState(false);
+  const [customRoleDraft, setCustomRoleDraft] = useState('');
+  const [customProductDraft, setCustomProductDraft] = useState('');
+  const [customCostDraft, setCustomCostDraft] = useState('200');
+  const [customPriceDraft, setCustomPriceDraft] = useState('240');
+
+  // CEO Quick Task Dispatcher state
+  const [ceoTaskAgent, setCeoTaskAgent] = useState<AgentId>('pricing');
+  const [ceoTaskText, setCeoTaskText] = useState('');
 
   const refreshCloudTelemetry = useCallback(async () => {
     setLoadingCloud(true);
@@ -173,6 +142,14 @@ export function AdminAiAgentsHub({
   useEffect(() => {
     void refreshCloudTelemetry();
   }, [refreshCloudTelemetry]);
+
+  const updateExtras = (updater: (prev: PersistedAgentExtras) => PersistedAgentExtras) => {
+    setExtras((prev) => {
+      const next = updater(prev);
+      saveAgentWorkspaceExtras(next);
+      return next;
+    });
+  };
 
   const pricingRows = useMemo(
     () => analyzeCompetitivePricing(marketIntel, siteContent, pricingSettings),
@@ -198,6 +175,17 @@ export function AdminAiAgentsHub({
       }),
     [orders, coupons, reviews, storeSettings, siteContent],
   );
+  const ceoReport = useMemo(
+    () =>
+      buildCeoExecutiveReport({
+        orders,
+        pricingRows,
+        storeSettings,
+        coupons,
+        customAgentsCount: customAgents.length,
+      }),
+    [orders, pricingRows, storeSettings, coupons, customAgents.length],
+  );
   const handoffs = useMemo(
     () =>
       buildAgentCollaborationHandoffs({
@@ -220,11 +208,6 @@ export function AdminAiAgentsHub({
       }),
     [orderAudits, pricingRows, marketing, health.score, githubRuns, marketIntel.updatedAt],
   );
-
-  const visibleFeed =
-    logFilter === 'selected'
-      ? activityFeed.filter((ev) => ev.agentId === selectedAgent)
-      : activityFeed;
 
   const highRiskCount = orderAudits.filter((a) => a.riskLevel === 'high').length;
   const packagesNeedingPriceUpdate = pricingRows.filter((r) => r.positionStatus !== 'optimal').length;
@@ -254,15 +237,12 @@ export function AdminAiAgentsHub({
       ...siteContent,
       packageOverrides: {
         ...siteContent.packageOverrides,
-        [packageId]: {
-          ...prevOverride,
-          priceEgp: newPriceEgp,
-        },
+        [packageId]: { ...prevOverride, priceEgp: newPriceEgp },
       },
     });
     setNotice({
       type: 'success',
-      text: `تم اعتماد سعر ${labelAr} (${formatEgp(newPriceEgp)}) في المتجر وتحديث العروض والربحية تلقائياً.`,
+      text: `تم اعتماد سعر ${labelAr} (${formatEgp(newPriceEgp)}) في المتجر مباشرة.`,
     });
   };
 
@@ -275,13 +255,25 @@ export function AdminAiAgentsHub({
         priceEgp: row.recommendedPriceEgp,
       };
     }
+    onSaveSiteContent({ ...siteContent, packageOverrides: nextOverrides });
+    setNotice({
+      type: 'success',
+      text: `تم تحديث أسعار ${pricingRows.length} باقات بالأسعار التنافسية المربحة فوراً.`,
+    });
+  };
+
+  const handleApplySeasonTheme = (headlineAr: string, sublineAr: string, themeNameAr: string) => {
+    if (!onSaveSiteContent) return;
     onSaveSiteContent({
       ...siteContent,
-      packageOverrides: nextOverrides,
+      heroTitleLine1: headlineAr.slice(0, 80),
+      heroSubtitle: sublineAr.slice(0, 240),
+      announcementEnabled: true,
+      announcementText: `🔥 ${headlineAr} | ${sublineAr}`.slice(0, 160),
     });
     setNotice({
       type: 'success',
-      text: `تم تحديث أسعار ${pricingRows.length} باقات بناءً على أسعار Midasbuy مصر والمنافسين.`,
+      text: `تم تطبيق ثيم «${themeNameAr}» على عناوين المتجر والشريط الإعلاني فوراً.`,
     });
   };
 
@@ -333,124 +325,1213 @@ export function AdminAiAgentsHub({
     }
   };
 
+  const handleHireFromBlueprint = (bp: EgyptExpansionBlueprint) => {
+    const newAgent: CustomHiredAgent = {
+      id: `custom-${bp.id}-${Date.now().toString(36)}`,
+      roleTitleAr: bp.roleTitleAr,
+      departmentAr: bp.departmentAr,
+      categoryAr: bp.categoryAr,
+      targetProductAr: bp.targetProductAr,
+      avgCostEgp: bp.avgCostEgp,
+      targetPriceEgp: bp.targetPriceEgp,
+      notesAr: bp.notesAr,
+      createdAt: new Date().toISOString(),
+    };
+    const next = [...customAgents, newAgent];
+    setCustomAgents(next);
+    saveCustomAgents(next);
+    setShowHireModal(false);
+    setActiveAgentId(newAgent.id);
+    setNotice({ type: 'success', text: `تم تعيين «${newAgent.roleTitleAr}» وإضافة مكتبه في مقر الشركة!` });
+  };
+
+  const handleHireCustomAgent = () => {
+    const title = customRoleDraft.trim();
+    const product = customProductDraft.trim();
+    if (!title || !product) return;
+    const cost = Math.max(10, Number(customCostDraft) || 200);
+    const price = Math.max(cost + 10, Number(customPriceDraft) || cost + 40);
+    const newAgent: CustomHiredAgent = {
+      id: `custom-agent-${Date.now().toString(36)}`,
+      roleTitleAr: title,
+      departmentAr: 'قسم ألعاب واشتراكات مصر',
+      categoryAr: 'توسع مخصص',
+      targetProductAr: product,
+      avgCostEgp: cost,
+      targetPriceEgp: price,
+      notesAr: `إدارة التسعير والعروض والمحتوى لقسم ${product} بوسائل الدفع المصرية (إنستا باي والمحافظ).`,
+      createdAt: new Date().toISOString(),
+    };
+    const next = [...customAgents, newAgent];
+    setCustomAgents(next);
+    saveCustomAgents(next);
+    setCustomRoleDraft('');
+    setCustomProductDraft('');
+    setShowHireModal(false);
+    setActiveAgentId(newAgent.id);
+    setNotice({ type: 'success', text: `تم تعيين «${newAgent.roleTitleAr}» بنجاح!` });
+  };
+
+  const handleDeleteCustomAgent = (id: `custom-${string}`) => {
+    const next = customAgents.filter((a) => a.id !== id);
+    setCustomAgents(next);
+    saveCustomAgents(next);
+    setActiveAgentId(null);
+    setNotice({ type: 'success', text: 'تم إزالة الموظف المخصص من الهيكل التنظيمي.' });
+  };
+
+  const handleAddTaskForAgent = (
+    agentId: AgentId,
+    titleAr: string,
+    priority: CeoTaskItem['priority'],
+  ) => {
+    updateExtras((prev) => ({
+      ...prev,
+      tasks: [
+        {
+          id: `task-${Date.now().toString(36)}`,
+          agentId,
+          titleAr,
+          priority,
+          done: false,
+          assignedByAr: 'المدير التنفيذي (CEO)',
+        },
+        ...prev.tasks,
+      ],
+    }));
+  };
+
+  const handleToggleTask = (taskId: string) => {
+    updateExtras((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t)),
+    }));
+  };
+
+  const countOpenTasks = (id: AgentId) =>
+    extras.tasks.filter((t) => t.agentId === id && !t.done).length;
+
+  const ceoStation: OfficeDeskStation = {
+    id: 'ceo',
+    roleTitleAr: CORE_AGENT_DEFINITIONS.ceo.roleTitleAr,
+    departmentAr: CORE_AGENT_DEFINITIONS.ceo.departmentAr,
+    liveBubbleAr: `ربح الشهر التقديري: ${formatEgp(ceoReport.monthEstimatedProfitEgp)} (إيرادات ${formatEgp(ceoReport.monthRevenueEgp)}) · ${ceoReport.bottlenecks.length} نقاط تحتاج معالجة لزيادة الأرباح`,
+    kpiAr: `${extras.tasks.filter((t) => !t.done).length} مهام يومية موزعة`,
+    openTasksCount: extras.tasks.filter((t) => !t.done).length,
+    status: 'active',
+    wing: 'executive',
+  };
+
   const officeStations: OfficeDeskStation[] = [
     {
       id: 'midasbuy',
-      personaNameAr: 'سالم',
-      nameAr: 'Midasbuy',
-      departmentAr: 'الموردون وتكلفة مصر',
-      liveBubbleAr: `60 UC (~51 ج.م) · 660 UC (~${pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyCostEgp ?? 510} ج.م)`,
-      kpiAr: 'مرجع Midasbuy مصر',
+      roleTitleAr: CORE_AGENT_DEFINITIONS.midasbuy.shortTitleAr,
+      departmentAr: CORE_AGENT_DEFINITIONS.midasbuy.departmentAr,
+      liveBubbleAr:
+        pricingSettings.midasbuyDiscountPct > 0
+          ? `خصم Midasbuy -${pricingSettings.midasbuyDiscountPct}% مفعّل · 660 UC = ${pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyCostEgp ?? 459} ج.م`
+          : `60 UC (~51 ج.م) · 660 UC (~${pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyCostEgp ?? 510} ج.م)`,
+      kpiAr: marketIntel.liveSourceMode === 'live_midasbuy' ? 'متصل حي بـ Midasbuy' : 'مرجع Midasbuy مصر',
+      openTasksCount: countOpenTasks('midasbuy'),
       status: loadingCloud ? 'working' : 'active',
       wing: 'commercial',
     },
     {
       id: 'pricing',
-      personaNameAr: 'طارق',
-      nameAr: 'الربحية',
-      departmentAr: 'المنافسون والأسعار',
+      roleTitleAr: CORE_AGENT_DEFINITIONS.pricing.shortTitleAr,
+      departmentAr: CORE_AGENT_DEFINITIONS.pricing.departmentAr,
       liveBubbleAr:
         packagesNeedingPriceUpdate > 0
           ? `${packagesNeedingPriceUpdate} باقة تحتاج ضبط سعر للربح`
-          : 'كل الأسعار مربحة وتنافسية',
+          : `متوسط الربح ${ceoReport.avgProfitMarginPct}% · أسعار تنافسية`,
       kpiAr: `هدف الربح ${pricingSettings.targetMarginPct}%`,
+      openTasksCount: countOpenTasks('pricing'),
       status: packagesNeedingPriceUpdate > 0 ? 'alert' : 'active',
       wing: 'commercial',
     },
     {
       id: 'marketing',
-      personaNameAr: 'مريم',
-      nameAr: 'العروض',
-      departmentAr: '60 & 660 UC والسيزون',
-      liveBubbleAr: `${marketing.variedOffers.length} عروض متنوعة محمية ضد الخسارة`,
-      kpiAr: `كود ${marketing.suggestedCoupon.code}`,
+      roleTitleAr: CORE_AGENT_DEFINITIONS.marketing.shortTitleAr,
+      departmentAr: CORE_AGENT_DEFINITIONS.marketing.departmentAr,
+      liveBubbleAr: `${marketing.variedOffers.length} عروض متنوعة (60/660 UC والسيزون)`,
+      kpiAr: `كود آمن ${marketing.suggestedCoupon.code}`,
+      openTasksCount: countOpenTasks('marketing'),
       status: 'active',
       wing: 'commercial',
     },
     {
       id: 'social',
-      personaNameAr: 'يوسف',
-      nameAr: 'السوشيال',
-      departmentAr: 'برومبتات وخطة نشر',
-      liveBubbleAr: `${socialKit.length} حملات + Prompts منظمة جاهزة`,
+      roleTitleAr: CORE_AGENT_DEFINITIONS.social.shortTitleAr,
+      departmentAr: CORE_AGENT_DEFINITIONS.social.departmentAr,
+      liveBubbleAr: `${socialKit.length} حملات + Prompts منظمة + جدول أسبوعي`,
       kpiAr: 'TikTok · FB · WA',
+      openTasksCount: countOpenTasks('social'),
       status: 'active',
       wing: 'commercial',
     },
     {
+      id: 'news_design',
+      roleTitleAr: CORE_AGENT_DEFINITIONS.news_design.shortTitleAr,
+      departmentAr: CORE_AGENT_DEFINITIONS.news_design.departmentAr,
+      liveBubbleAr: 'متابعة أخبار سيزون ببجي + 3 ثيمات جرافيك للموقع',
+      kpiAr: 'ثيمات وبوسترات جاهزة',
+      openTasksCount: countOpenTasks('news_design'),
+      status: 'active',
+      wing: 'commercial',
+    },
+    {
+      id: 'expansion',
+      roleTitleAr: CORE_AGENT_DEFINITIONS.expansion.shortTitleAr,
+      departmentAr: CORE_AGENT_DEFINITIONS.expansion.departmentAr,
+      liveBubbleAr: `ببجي العالمية والكورية + ${EGYPT_EXPANSION_BLUEPRINTS.length} خطط توسع في مصر`,
+      kpiAr: `${customAgents.length} أقسام مضافة`,
+      openTasksCount: countOpenTasks('expansion'),
+      status: 'active',
+      wing: 'operations',
+    },
+    {
       id: 'auditor',
-      personaNameAr: 'كريم',
-      nameAr: 'الإيصالات',
-      departmentAr: 'العمليات والتحقق',
+      roleTitleAr: CORE_AGENT_DEFINITIONS.auditor.shortTitleAr,
+      departmentAr: CORE_AGENT_DEFINITIONS.auditor.departmentAr,
       liveBubbleAr:
         highRiskCount > 0
-          ? `${highRiskCount} طلب يحتاج تدقيق عاجل`
+          ? `${highRiskCount} طلب يحتاج مراجعة عاجلة`
           : orderAudits.length > 0
             ? `يراجع ${orderAudits.length} طلب مفتوح`
-            : 'طابور Firebase نظيف',
+            : 'طابور Firebase نظيف تماماً',
       kpiAr: `${orderAudits.length} قيد المراجعة`,
+      openTasksCount: countOpenTasks('auditor'),
       status: highRiskCount > 0 ? 'alert' : 'active',
       wing: 'operations',
     },
     {
       id: 'seo',
-      personaNameAr: 'نور',
-      nameAr: 'الـ SEO',
-      departmentAr: 'تصدر بحث جوجل',
-      liveBubbleAr: 'Product Schema وrobots.txt سليم 100%',
-      kpiAr: '0 أخطاء أرشفة',
+      roleTitleAr: CORE_AGENT_DEFINITIONS.seo.shortTitleAr,
+      departmentAr: CORE_AGENT_DEFINITIONS.seo.departmentAr,
+      liveBubbleAr: 'Product Schema وrobots.txt سليم + كلمات مصرية',
+      kpiAr: '0 أخطاء Search Console',
+      openTasksCount: countOpenTasks('seo'),
       status: 'active',
       wing: 'operations',
     },
     {
       id: 'qa',
-      personaNameAr: 'عمر',
-      nameAr: 'الأمان QA',
-      departmentAr: 'الجودة والحماية',
+      roleTitleAr: CORE_AGENT_DEFINITIONS.qa.shortTitleAr,
+      departmentAr: CORE_AGENT_DEFINITIONS.qa.departmentAr,
       liveBubbleAr:
         latestQaRun?.conclusion === 'success'
           ? 'الأمان والاختبارات ناجحة 100%'
           : `مؤشر الأمان والجودة ${health.score}%`,
       kpiAr: `الأمان ${health.score}%`,
+      openTasksCount: countOpenTasks('qa'),
       status: health.score < 80 ? 'alert' : 'active',
       wing: 'operations',
     },
+    ...customAgents.map<OfficeDeskStation>((ca) => ({
+      id: ca.id,
+      roleTitleAr: ca.roleTitleAr,
+      departmentAr: ca.departmentAr,
+      liveBubbleAr: `${ca.targetProductAr} · هامش +${formatEgp(ca.targetPriceEgp - ca.avgCostEgp)}`,
+      kpiAr: `بيع ${formatEgp(ca.targetPriceEgp)}`,
+      openTasksCount: countOpenTasks(ca.id),
+      status: 'active',
+      wing: 'operations',
+    })),
   ];
 
-  const securityChecks = health.checks.filter((c) => c.category === 'security');
-  const technicalChecks = health.checks.filter((c) => c.category === 'technical' || c.category === 'seo');
-  const opsChecks = health.checks.filter((c) => c.category === 'payments' || c.category === 'ops' || c.category === 'marketing');
+  // Helper to resolve skills & tools for the currently opened single agent page
+  const getSkillsForAgent = (id: AgentId): AgentSkillItem[] => {
+    const base: AgentSkillItem[] = !id.startsWith('custom-')
+      ? CORE_AGENT_DEFINITIONS[id as CoreAgentId].defaultSkills.map((s) => ({
+          ...s,
+          enabled: !extras.disabledSkillIds.includes(s.id),
+        }))
+      : [
+          {
+            id: `${id}-pricing`,
+            nameAr: 'حساب التكلفة وصافي الربح',
+            descriptionAr: 'ضبط هامش الربح للمنتج بعد عمولات إنستا باي والمحافظ.',
+            enabled: !extras.disabledSkillIds.includes(`${id}-pricing`),
+          },
+          {
+            id: `${id}-promos`,
+            nameAr: 'كتابة إعلانات وبرومبتات التسويق',
+            descriptionAr: 'تجهيز بوستات فيسبوك وواتساب لجذب مشتري هذا القسم.',
+            enabled: !extras.disabledSkillIds.includes(`${id}-promos`),
+          },
+        ];
+    const added = (extras.customSkillsByAgent[id] ?? []).map((s) => ({
+      ...s,
+      enabled: !extras.disabledSkillIds.includes(s.id),
+    }));
+    return [...base, ...added];
+  };
 
-  return (
-    <div data-testid="admin-ai-agents-hub" className="space-y-4">
-      {/* Compact Minimal Employees Strip (No cluttered API/Sync/Order buttons) */}
-      <div className="rp-admin-surface flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#B5141C] text-white">
-            <Users className="h-4 w-4" />
-          </span>
-          <div>
+  const getToolsForAgent = (id: AgentId): AgentToolLink[] => {
+    const base = !id.startsWith('custom-')
+      ? [...CORE_AGENT_DEFINITIONS[id as CoreAgentId].defaultTools]
+      : [
+          {
+            id: `${id}-store`,
+            nameAr: 'صفحة متجر Red Power',
+            purposeAr: 'معاينة القسم والأسعار المنشورة',
+            url: 'https://redpowe.app/',
+          },
+        ];
+    const added = extras.customToolsByAgent[id] ?? [];
+    return [...base, ...added];
+  };
+
+  const renderDedicatedWorkspaceContent = (agentId: AgentId) => {
+    // 1) CEO BOARDROOM
+    if (agentId === 'ceo') {
+      return (
+        <div className="space-y-5">
+          {/* Monthly P&L KPIs */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rp-admin-subcard rounded-2xl p-4">
+              <p className="text-[11px] font-bold text-[#6C7689]">إيرادات هذا الشهر</p>
+              <p className="font-display tabular-nums mt-1.5 text-2xl font-black text-[#14171F] dark:text-[#F2F4F8]">
+                {formatEgp(ceoReport.monthRevenueEgp)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#6C7689]">
+                عبر {ceoReport.monthOrdersCount} طلب مكتمل (الإجمالي التاريخي: {formatEgp(ceoReport.allTimeRevenueEgp)})
+              </p>
+            </div>
+            <div className="rp-admin-subcard rounded-2xl p-4">
+              <p className="text-[11px] font-bold text-[#15803D] dark:text-[#86EFAC]">صافي الربح التقديري للشهر</p>
+              <p className="font-display tabular-nums mt-1.5 text-2xl font-black text-[#15803D] dark:text-[#86EFAC]">
+                +{formatEgp(ceoReport.monthEstimatedProfitEgp)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#6C7689]">
+                متوسط هامش الربح الحالي: {ceoReport.avgProfitMarginPct}%
+              </p>
+            </div>
+            <div className="rp-admin-subcard rounded-2xl p-4">
+              <p className="text-[11px] font-bold text-[#B5141C]">الأقسام النشطة والمهام المفتوحة</p>
+              <p className="font-display tabular-nums mt-1.5 text-2xl font-black text-[#14171F] dark:text-[#F2F4F8]">
+                {officeStations.length} موظف · {extras.tasks.filter((t) => !t.done).length} مهام
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#6C7689]">كل موظف له صفحة ومهام وأدوات مستقلة</p>
+            </div>
+          </div>
+
+          {/* Why aren't we ranking / earning enough? Diagnosis */}
+          <div className="space-y-2.5">
+            <h3 className="font-display text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
+              تشخيص المدير التنفيذي: لماذا يتأخر الظهور في السوق والربح وكيف نعالجه فوراً؟
+            </h3>
+            {ceoReport.bottlenecks.map((bn) => (
+              <div
+                key={bn.id}
+                className="rp-admin-subcard flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-[#B5141C] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                      {bn.severity}
+                    </span>
+                    <span className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                      {bn.areaAr}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs font-bold text-[#14171F] dark:text-[#F2F4F8]">{bn.problemAr}</p>
+                  <p className="mt-0.5 text-[11px] text-[#6C7689] dark:text-[#848FA3]">الحل: {bn.solutionAr}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveAgentId(bn.targetAgentId)}
+                  className="tap-press inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#14171F] px-3 py-2 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
+                >
+                  <span>افتح مكتب الموظف</span>
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* New Ways to Increase Profit */}
+          <div className="space-y-2.5">
+            <h3 className="font-display text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
+              خطط خلق طرق جديدة لزيادة الأرباح هذا الشهر
+            </h3>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {ceoReport.growthPlaybooks.map((gp) => (
+                <div key={gp.id} className="rp-admin-subcard flex flex-col justify-between rounded-2xl p-4">
+                  <div>
+                    <span className="rounded-md bg-[#15803D]/15 px-2 py-0.5 text-[10px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
+                      {gp.impactAr}
+                    </span>
+                    <p className="font-display mt-2 text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                      {gp.titleAr}
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
+                      {gp.actionAr}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveAgentId(gp.targetAgentId)}
+                    className="tap-press btn-crimson-gradient mt-3 w-full rounded-xl py-2 text-[11px] font-bold text-white"
+                  >
+                    تنفيذ الآن مع القسم المختص
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* CEO Task Dispatcher */}
+          <div className="rp-admin-subcard space-y-3 rounded-2xl p-4">
             <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-              موظفو Red Power الذكيون (7 أقسام نشطة)
+              إصدار أمر / مهمة جديدة من الـ CEO لأي موظف
             </p>
-            <p className="text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
-              اختر أي مكتب بالأسفل لفتح أدواته والتقارير الحية
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <select
+                value={ceoTaskAgent}
+                onChange={(e) => setCeoTaskAgent(e.target.value as AgentId)}
+                className="min-h-[38px] rounded-xl border border-[#14171F]/12 bg-white px-3 text-xs font-bold dark:border-white/12 dark:bg-[#11151D]"
+              >
+                {officeStations.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.roleTitleAr}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={ceoTaskText}
+                onChange={(e) => setCeoTaskText(e.target.value)}
+                placeholder="مثال: جهّز عرض الويك إند لباقة 660 UC..."
+                className="min-h-[38px] flex-1 rounded-xl border border-[#14171F]/12 bg-white px-3 text-xs dark:border-white/12 dark:bg-[#11151D]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!ceoTaskText.trim()) return;
+                  handleAddTaskForAgent(ceoTaskAgent, ceoTaskText.trim(), 'عاجل');
+                  setCeoTaskText('');
+                  setNotice({ type: 'success', text: 'تم إرسال المهمة من المدير التنفيذي إلى الموظف بنجاح.' });
+                }}
+                className="tap-press btn-crimson-gradient min-h-[38px] rounded-xl px-4 text-xs font-bold text-white"
+              >
+                إرسال المهمة
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // 2) MIDASBUY & SUPPLIERS
+    if (agentId === 'midasbuy') {
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                الأسعار الحقيقية من Midasbuy مصر والموردين
+              </h3>
+              <span
+                className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                  marketIntel.liveSourceMode === 'live_midasbuy'
+                    ? 'bg-[#15803D] text-white'
+                    : 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
+                }`}
+              >
+                {marketIntel.liveSourceMode === 'live_midasbuy' ? 'مباشر من Midasbuy الآن ●' : 'مرجع Midasbuy مصر'}
+              </span>
+            </div>
+            <a
+              href="https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#B5141C] hover:underline"
+            >
+              <span>فتح Midasbuy مصر</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          {/* Midasbuy Global Promo Discount % */}
+          <div className="rp-admin-subcard flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5">
+            <div>
+              <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                خصم عروض Midasbuy الحالي على جميع الباقات (%)
+              </p>
+              <p className="mt-0.5 text-[10.5px] text-[#6C7689]">
+                عند وجود خصم (مثل 10% على كل الباقات)، اختره ليُخصم من تكلفة الشراء وتتحسب أرباحك عليه فوراً
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[0, 5, 10, 15].map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  onClick={() => updatePricingConfig({ midasbuyDiscountPct: pct })}
+                  className={`tap-press rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+                    pricingSettings.midasbuyDiscountPct === pct
+                      ? 'bg-[#B5141C] text-white'
+                      : 'border border-[#14171F]/12 bg-white text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]'
+                  }`}
+                >
+                  {pct === 0 ? 'بدون خصم' : `-${pct}%`}
+                </button>
+              ))}
+              <input
+                type="number"
+                dir="ltr"
+                min={0}
+                max={40}
+                value={pricingSettings.midasbuyDiscountPct}
+                onChange={(e) =>
+                  updatePricingConfig({
+                    midasbuyDiscountPct: Math.max(0, Math.min(40, Number(e.target.value) || 0)),
+                  })
+                }
+                aria-label="نسبة خصم Midasbuy"
+                className="font-mono-num w-16 rounded-lg border border-[#14171F]/12 bg-white px-2 py-1 text-center text-xs font-black dark:border-white/12 dark:bg-[#11151D]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {pricingRows.map((row) => (
+              <div
+                key={row.packageId}
+                className={`rp-admin-subcard rounded-2xl p-3.5 ${row.isHeroSeller ? 'ring-1 ring-[#B5141C]/35' : ''}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-display text-xs font-black">{row.labelAr}</p>
+                  {row.isHeroSeller && (
+                    <span className="rounded-md bg-[#B5141C] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                      الأكثر مبيعاً
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-[10.5px] text-[#6C7689]">{row.midasbuyPromoAr}</p>
+                <div className="mt-2 space-y-1">
+                  {row.suppliers.map((sup) => (
+                    <a
+                      key={sup.name}
+                      href={sup.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1 text-[11px] hover:text-[#B5141C] dark:bg-[#11151D]"
+                    >
+                      <span className="truncate font-semibold">{sup.name}</span>
+                      <span className="font-mono-num shrink-0 font-black">{formatEgp(sup.priceEgp)}</span>
+                    </a>
+                  ))}
+                </div>
+                <div className="mt-2.5 flex items-center justify-between border-t border-[#14171F]/8 pt-2 dark:border-white/10">
+                  <label className="text-[10.5px] font-bold text-[#6C7689]">
+                    {row.midasbuyDiscountPct > 0
+                      ? `الأساسي (الصافي -${row.midasbuyDiscountPct}% = ${row.midasbuyCostEgp} ج.م):`
+                      : 'التكلفة الأساسية:'}
+                  </label>
+                  <input
+                    type="number"
+                    dir="ltr"
+                    min={1}
+                    value={row.baseMidasbuyCostEgp}
+                    onChange={(e) => updateCustomMidasbuyCost(row.packageId, e.target.value)}
+                    className="font-mono-num w-20 rounded-lg border border-[#14171F]/12 bg-white px-2 py-1 text-center text-xs font-black dark:border-white/12 dark:bg-[#11151D]"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // 3) PRICING & PROFIT
+    if (agentId === 'pricing') {
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
+            <div>
+              <h3 className="font-display text-sm font-extrabold">محلل الربحية والمنافسين</h3>
+              <p className="text-[11px] text-[#6C7689]">
+                صافي ربح إنستا باي والمحافظ مقارنة بـ Midasbuy والسوق المصري
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleApplyAllRecommendedPrices}
+              className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[11px] font-bold text-white"
+            >
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>اعتماد كل الأسعار المقترحة</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div className="rp-admin-subcard rounded-2xl p-3">
+              <label className="block text-[10.5px] font-bold text-[#6C7689]">هامش الربح المستهدف (%)</label>
+              <input
+                type="number"
+                dir="ltr"
+                min={3}
+                max={40}
+                value={pricingSettings.targetMarginPct}
+                onChange={(e) =>
+                  updatePricingConfig({ targetMarginPct: Math.max(3, Math.min(40, Number(e.target.value) || 10)) })
+                }
+                className="font-mono-num mt-1.5 w-full rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-center text-xs font-black dark:border-white/12 dark:bg-[#11151D]"
+              />
+            </div>
+            <div className="rp-admin-subcard rounded-2xl p-3">
+              <label className="block text-[10.5px] font-bold text-[#6C7689]">عمولة سحب المحافظ (%)</label>
+              <input
+                type="number"
+                dir="ltr"
+                min={0}
+                max={5}
+                step={0.5}
+                value={pricingSettings.walletCashoutFeePct}
+                onChange={(e) =>
+                  updatePricingConfig({ walletCashoutFeePct: Math.max(0, Math.min(5, Number(e.target.value) || 0)) })
+                }
+                className="font-mono-num mt-1.5 w-full rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-center text-xs font-black dark:border-white/12 dark:bg-[#11151D]"
+              />
+            </div>
+            <div className="rp-admin-subcard rounded-2xl p-3">
+              <label className="block text-[10.5px] font-bold text-[#6C7689]">احتياطي الكوبونات (ج.م)</label>
+              <input
+                type="number"
+                dir="ltr"
+                min={0}
+                max={100}
+                value={pricingSettings.couponBufferEgp}
+                onChange={(e) =>
+                  updatePricingConfig({ couponBufferEgp: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })
+                }
+                className="font-mono-num mt-1.5 w-full rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-center text-xs font-black dark:border-white/12 dark:bg-[#11151D]"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {pricingRows.map((row) => (
+              <div key={row.packageId} className="rp-admin-subcard rounded-2xl p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-display text-xs font-black">{row.labelAr}</span>
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                        row.positionStatus === 'optimal'
+                          ? 'bg-[#15803D] text-white'
+                          : row.positionStatus === 'raise_margin'
+                            ? 'bg-[#B5141C] text-white'
+                            : 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
+                      }`}
+                    >
+                      {row.positionLabelAr}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyRecommendedPrice(row.packageId, row.recommendedPriceEgp, row.labelAr)}
+                    className="tap-press inline-flex items-center gap-1 rounded-xl bg-[#14171F] px-3 py-1 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
+                  >
+                    <Coins className="h-3 w-3" />
+                    <span>اعتماد {formatEgp(row.recommendedPriceEgp)} (+{row.recommendedProfitEgp} ج.م)</span>
+                  </button>
+                </div>
+
+                <div className="mt-2.5 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+                  <div>
+                    <span className="text-[#6C7689]">
+                      تكلفة Midasbuy{row.midasbuyDiscountPct > 0 ? ` (-${row.midasbuyDiscountPct}%)` : ''}:
+                    </span>
+                    <p className="font-mono-num font-extrabold">
+                      {formatEgp(row.midasbuyCostEgp)}
+                      {row.midasbuyDiscountPct > 0 && (
+                        <span className="mr-1 text-[10px] font-normal text-[#6C7689] line-through">
+                          {row.baseMidasbuyCostEgp}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[#6C7689]">السوق المصري:</span>
+                    <p className="font-mono-num font-extrabold">
+                      {formatEgp(row.competitorMinEgp)}–{formatEgp(row.competitorAvgEgp)}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[#6C7689]">سعرنا الحالي:</span>
+                    <p className="font-mono-num font-extrabold text-[#B5141C]">{formatEgp(row.currentStorePriceEgp)}</p>
+                  </div>
+                  <div>
+                    <span className="text-[#6C7689]">صافي إنستا / محفظة:</span>
+                    <p
+                      className={`font-mono-num font-extrabold ${
+                        row.netProfitInstapayEgp > 0 ? 'text-[#15803D] dark:text-[#86EFAC]' : 'text-[#B5141C]'
+                      }`}
+                    >
+                      {row.netProfitInstapayEgp >= 0 ? '+' : ''}
+                      {row.netProfitInstapayEgp} / {row.netProfitWalletEgp >= 0 ? '+' : ''}
+                      {row.netProfitWalletEgp} ج.م
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // 4) MARKETING & VARIED OFFERS
+    if (agentId === 'marketing') {
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
+            <div>
+              <h3 className="font-display text-sm font-extrabold">عروض متنوعة محمية ضد الخسارة</h3>
+              <p className="text-[11px] text-[#6C7689]">بداية السيزون · 60 UC · 660 UC · VIP · السكواد مع أفضل قناة نشر</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleApplyBanner}
+              className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[11px] font-bold text-white"
+            >
+              <Megaphone className="h-3.5 w-3.5" />
+              <span>تفعيل شريط بداية السيزون</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {marketing.variedOffers.map((offer) => (
+              <div key={offer.id} className="rp-admin-subcard flex flex-col justify-between rounded-2xl p-4">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-md bg-[#B5141C]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
+                      {offer.occasionAr}
+                    </span>
+                    <span className="text-[10.5px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
+                      {offer.guaranteedProfitAr}
+                    </span>
+                  </div>
+                  <p className="font-display mt-2 text-xs font-black">{offer.titleAr}</p>
+                  <p className="mt-1 text-[11px] text-[#475061] dark:text-[#B4BCCB]">{offer.offerMechanicAr}</p>
+                  <div className="mt-2.5 rounded-xl bg-white px-2.5 py-1.5 text-[10.5px] font-bold dark:bg-[#11151D]">
+                    أفضل قناة للنشر: <span className="text-[#B5141C]">{offer.bestChannelAr}</span>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(offer.id, offer.readyCopyAr)}
+                    className="tap-press inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-2.5 py-1.5 text-[11px] font-bold dark:border-white/12 dark:bg-[#1B202D]"
+                  >
+                    {copiedId === offer.id ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
+                    <span>{copiedId === offer.id ? 'تم النسخ' : 'نسخ نص العرض'}</span>
+                  </button>
+                  {offer.coupon && (
+                    <button
+                      type="button"
+                      disabled={busyAction === `coupon-${offer.coupon.code}`}
+                      onClick={() => void handleCreateCoupon(offer.coupon!)}
+                      className="tap-press inline-flex items-center gap-1 rounded-xl bg-[#14171F] px-3 py-1.5 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
+                    >
+                      <Tag className="h-3 w-3" />
+                      <span>تفعيل {offer.coupon.code}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // 5) SOCIAL MEDIA STUDIO
+    if (agentId === 'social') {
+      return (
+        <div className="space-y-4">
+          <div className="space-y-3">
+            {socialKit.map((item) => {
+              const isOpen = Boolean(openPrompts[item.id]);
+              return (
+                <div key={item.id} className="rp-admin-subcard rounded-2xl p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-md bg-[#14171F] px-2.5 py-0.5 text-[10.5px] font-extrabold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]">
+                        {item.platformAr}
+                      </span>
+                      <span className="text-[11px] font-bold text-[#6C7689]">
+                        {item.formatAr} · {item.bestTimeAr}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setOpenPrompts((p) => ({ ...p, [item.id]: !p[item.id] }))}
+                        className="tap-press inline-flex items-center gap-1 rounded-xl bg-[#B5141C]/12 px-2.5 py-1 text-[11px] font-bold text-[#B5141C]"
+                      >
+                        <FileCode2 className="h-3.5 w-3.5" />
+                        <span>{isOpen ? 'إخفاء الـ Prompt' : 'عرض الـ Prompt المنظم'}</span>
+                        {isOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(item.id, `${item.bodyAr}\n\n${item.hashtagsAr}`)}
+                        className="tap-press inline-flex items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-2.5 py-1 text-[11px] font-bold dark:border-white/12 dark:bg-[#1B202D]"
+                      >
+                        {copiedId === item.id ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
+                        <span>{copiedId === item.id ? 'نُسخ' : 'نسخ'}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-[#2D3545] dark:text-[#D5DCE8]">
+                    {item.bodyAr}
+                  </p>
+                  {isOpen && (
+                    <div className="mt-3 rounded-xl border border-[#B5141C]/20 bg-white p-3 dark:bg-[#11151D]">
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-[11px] font-extrabold text-[#B5141C]">Prompt جاهز للتصميم أو الفيديو</span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(`prompt-${item.id}`, item.structuredPromptAr)}
+                          className="tap-press btn-crimson-gradient rounded-lg px-2.5 py-1 text-[10.5px] font-bold text-white"
+                        >
+                          {copiedId === `prompt-${item.id}` ? 'تم النسخ ✓' : 'نسخ الـ Prompt كاملاً'}
+                        </button>
+                      </div>
+                      <pre className="whitespace-pre-wrap font-sans text-[11.5px] leading-relaxed">
+                        {item.structuredPromptAr}
+                      </pre>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="rp-admin-subcard overflow-hidden rounded-2xl">
+            <div className="flex items-center justify-between border-b border-[#14171F]/8 px-4 py-3 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-[#B5141C]" />
+                <p className="font-display text-xs font-extrabold">جدول النشر الأسبوعي المنظم</p>
+              </div>
+              <span className="text-[10.5px] font-bold text-[#6C7689]">توقيت القاهرة</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-xs">
+                <thead>
+                  <tr className="border-b border-[#14171F]/8 text-[10.5px] text-[#6C7689] dark:border-white/10">
+                    <th className="px-3.5 py-2 font-bold">اليوم</th>
+                    <th className="px-3.5 py-2 font-bold">المنصة</th>
+                    <th className="px-3.5 py-2 font-bold">المحتوى</th>
+                    <th className="px-3.5 py-2 font-bold">الوقت</th>
+                    <th className="px-3.5 py-2 font-bold">نسخ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {WEEKLY_SOCIAL_CALENDAR.map((slot) => (
+                    <tr key={slot.dayAr} className="border-b border-[#14171F]/6 last:border-0 dark:border-white/8">
+                      <td className="px-3.5 py-2.5 font-display font-black text-[#B5141C]">{slot.dayAr}</td>
+                      <td className="px-3.5 py-2.5 font-bold whitespace-nowrap">{slot.platformAr}</td>
+                      <td className="px-3.5 py-2.5">{slot.topicAr}</td>
+                      <td className="px-3.5 py-2.5 font-mono-num whitespace-nowrap text-[#6C7689]">{slot.bestTimeAr}</td>
+                      <td className="px-3.5 py-2.5">
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(`cal-${slot.dayAr}`, slot.quickCopyAr)}
+                          className="tap-press rounded-lg border border-[#14171F]/12 bg-white px-2.5 py-1 text-[10.5px] font-bold dark:border-white/12 dark:bg-[#11151D]"
+                        >
+                          {copiedId === `cal-${slot.dayAr}` ? '✓' : 'نسخ'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // 6) NEW: PUBG NEWS & GRAPHIC DESIGN STUDIO
+    if (agentId === 'news_design') {
+      return (
+        <div className="space-y-5">
+          <div>
+            <h3 className="font-display mb-2.5 text-sm font-black">
+              حسابات ببجي الرسمية لمتابعة موعد السيزون والمودات الجديدة
+            </h3>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {PUBG_OFFICIAL_NEWS_SOURCES.map((src) => (
+                <a
+                  key={src.id}
+                  href={src.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rp-admin-subcard flex items-start justify-between gap-3 rounded-2xl p-3.5 transition-colors hover:border-[#B5141C]/40"
+                >
+                  <div>
+                    <span className="rounded bg-[#B5141C]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
+                      {src.channelAr}
+                    </span>
+                    <p className="mt-1 text-xs font-extrabold">{src.titleAr}</p>
+                    <p className="mt-0.5 text-[11px] text-[#6C7689]">{src.whatToWatchAr}</p>
+                  </div>
+                  <ExternalLink className="h-4 w-4 shrink-0 text-[#6C7689]" />
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-display mb-2.5 text-sm font-black">
+              ثيمات المواسم وبريفات المصممين الجرافيك للموقع (تطبيق بضغطة زر)
+            </h3>
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+              {SEASON_DESIGN_THEMES.map((theme) => (
+                <div key={theme.id} className="rp-admin-subcard flex flex-col justify-between rounded-2xl p-4">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10.5px] font-extrabold text-[#B5141C]">{theme.modeAr}</span>
+                      <div className="flex items-center gap-1">
+                        {theme.paletteHex.map((hex) => (
+                          <span
+                            key={hex}
+                            title={hex}
+                            className="h-4 w-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <p className="font-display mt-2 text-xs font-black">{theme.nameAr}</p>
+                    <p className="mt-1 text-[11px] font-bold text-[#14171F] dark:text-[#F2F4F8]">
+                      «{theme.heroHeadlineAr}»
+                    </p>
+                    <p className="mt-1 text-[11px] text-[#6C7689]">{theme.heroSublineAr}</p>
+                  </div>
+                  <div className="mt-3 space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleApplySeasonTheme(theme.heroHeadlineAr, theme.heroSublineAr, theme.nameAr)
+                      }
+                      className="tap-press btn-crimson-gradient inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[11px] font-bold text-white"
+                    >
+                      <Palette className="h-3.5 w-3.5" />
+                      <span>تطبيق عناوين الثيم على المتجر</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(theme.id, theme.designPromptAr)}
+                      className="tap-press inline-flex w-full items-center justify-center gap-1 rounded-xl border border-[#14171F]/12 bg-white py-1.5 text-[11px] font-bold dark:border-white/12 dark:bg-[#1B202D]"
+                    >
+                      {copiedId === theme.id ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
+                      <span>{copiedId === theme.id ? 'تم نسخ بريف الجرافيك ✓' : 'نسخ Prompt التصميم للمصمم'}</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // 7) NEW: PUBG GLOBAL / KR & EGYPT EXPANSION
+    if (agentId === 'expansion') {
+      return (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rp-admin-subcard rounded-2xl p-4">
+              <span className="rounded bg-[#15803D] px-2 py-0.5 text-[10px] font-extrabold text-white">نشط حالياً</span>
+              <p className="font-display mt-2 text-sm font-black">ببجي العالمية (PUBG Mobile Global)</p>
+              <p className="mt-1 text-xs text-[#6C7689]">
+                التركيز الأول للمتجر: 60 UC و660 UC الأكثر مبيعاً + 325 و1,800 VIP + الرويال باس وPrime عبر إنستا باي والمحافظ.
+              </p>
+            </div>
+            <div className="rp-admin-subcard rounded-2xl p-4">
+              <span className="rounded bg-[#15803D] px-2 py-0.5 text-[10px] font-extrabold text-white">نشط حالياً</span>
+              <p className="font-display mt-2 text-sm font-black">ببجي الكورية (PUBG Mobile KR)</p>
+              <p className="mt-1 text-xs text-[#6C7689]">
+                ميزة تنافسية قوية في مصر بهوامش ربح أعلى ومنافسة أقل — متاح بالـ ID المباشر مع عروض الميداليات.
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-sm font-black">
+                  ألعاب واشتراكات جاهزة للتوسع في مصر (عيّن موظفاً لأي قسم بضغطة زر)
+                </h3>
+                <p className="text-[11px] text-[#6C7689]">
+                  كل قسم تضيفه سيظهر له مكتب مستقل في مقر الشركة وصفحة تسعير وحملات خاصة به
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHireModal(true)}
+                className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>تعيين موظف مخصص</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {EGYPT_EXPANSION_BLUEPRINTS.map((bp) => (
+                <div key={bp.id} className="rp-admin-subcard flex flex-col justify-between rounded-2xl p-4">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded bg-[#B5141C]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
+                        {bp.categoryAr}
+                      </span>
+                      <span className="text-[10.5px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
+                        {bp.demandLevelAr}
+                      </span>
+                    </div>
+                    <p className="font-display mt-2 text-xs font-black">{bp.roleTitleAr}</p>
+                    <p className="mt-1 text-[11px] font-bold">{bp.targetProductAr}</p>
+                    <p className="mt-1 text-[11px] text-[#6C7689]">{bp.notesAr}</p>
+                    <p className="mt-2 font-mono-num text-[11px] font-extrabold text-[#15803D]">
+                      متوسط تكلفة {formatEgp(bp.avgCostEgp)} → بيع {formatEgp(bp.targetPriceEgp)} (+{formatEgp(bp.targetPriceEgp - bp.avgCostEgp)} ربح)
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleHireFromBlueprint(bp)}
+                    className="tap-press mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#14171F] py-2 text-xs font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
+                  >
+                    <Gamepad2 className="h-3.5 w-3.5" />
+                    <span>تعيين موظف لهذا القسم الآن</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // 8) AUDITOR
+    if (agentId === 'auditor') {
+      return orderAudits.length === 0 ? (
+        <div className="rp-admin-subcard flex flex-col items-center rounded-2xl py-10 text-center">
+          <CheckCircle2 className="h-9 w-9 text-[#15803D]" />
+          <p className="font-display mt-2 text-sm font-extrabold">طابور الطلبات في Firebase نظيف بالكامل</p>
+          <p className="mt-1 text-xs text-[#6C7689]">أي طلب جديد يظهر هنا فوراً مع فحص التكرار ورد واتساب جاهز.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {orderAudits.map((audit) => {
+            const rawOrder = orders.find((o) => o.orderNumber === audit.orderNumber);
+            return (
+              <div key={audit.orderNumber} className="rp-admin-subcard rounded-2xl p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span dir="ltr" className="font-mono-num text-xs font-black">{audit.orderNumber}</span>
+                    <span className="text-xs text-[#6C7689]">
+                      {audit.playerName} · {formatUc(audit.totalUc)} UC · {formatEgp(audit.totalEgp)}
+                    </span>
+                  </div>
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[10.5px] font-extrabold ${
+                      audit.riskLevel === 'high' ? 'bg-[#B5141C] text-white' : 'bg-[#15803D] text-white'
+                    }`}
+                  >
+                    {audit.riskLevel === 'high' ? 'تنبيه عالٍ' : 'سليم'}
+                  </span>
+                </div>
+                {audit.flagsAr.length > 0 && (
+                  <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#8C0C10] dark:text-[#F28489]">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{audit.flagsAr.join(' · ')}</span>
+                  </p>
+                )}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {rawOrder && (
+                    <button
+                      type="button"
+                      onClick={() => onJumpToOrder(rawOrder)}
+                      className="tap-press rounded-xl bg-[#14171F] px-3 py-1.5 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
+                    >
+                      فتح الطلب
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(`wa-${audit.orderNumber}`, audit.suggestedWhatsAppReplyAr)}
+                    className="tap-press inline-flex items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-[11px] font-bold dark:border-white/12 dark:bg-[#1B202D]"
+                  >
+                    {copiedId === `wa-${audit.orderNumber}` ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
+                    <span>{copiedId === `wa-${audit.orderNumber}` ? 'تم النسخ' : 'نسخ رد واتساب'}</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    // 9) SEO
+    if (agentId === 'seo') {
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
+            <h3 className="font-display text-sm font-extrabold">حالة Google Search Console والكلمات المصرية</h3>
+            <button
+              type="button"
+              onClick={handleApplySeoHeroOptimization}
+              className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[11px] font-bold text-white"
+            >
+              <Globe className="h-3.5 w-3.5" />
+              <span>تحسين عناوين الصفحة الرئيسية</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {STOREFRONT_SEO_TARGETS.map((item) => (
+              <a
+                key={item.id}
+                href={item.url}
+                target="_blank"
+                rel="noreferrer"
+                className="rp-admin-subcard flex items-start justify-between gap-2 rounded-2xl p-3.5 hover:border-[#B5141C]/35"
+              >
+                <div>
+                  <span className="rounded-md bg-[#15803D] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                    {item.statusAr}
+                  </span>
+                  <p className="mt-1.5 text-xs font-extrabold">{item.labelAr}</p>
+                  <p className="mt-0.5 text-[10.5px] text-[#6C7689]">{item.targetKeywordAr}</p>
+                </div>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#6C7689]" />
+              </a>
+            ))}
+          </div>
+          <div className="rp-admin-subcard overflow-hidden rounded-2xl">
+            <table className="w-full text-right text-xs">
+              <thead>
+                <tr className="border-b border-[#14171F]/8 text-[10.5px] text-[#6C7689] dark:border-white/10">
+                  <th className="px-3.5 py-2 font-bold">الكلمة المفتاحية</th>
+                  <th className="px-3.5 py-2 font-bold">نية البحث</th>
+                  <th className="px-3.5 py-2 font-bold">المكان</th>
+                  <th className="px-3.5 py-2 font-bold">الأولوية</th>
+                </tr>
+              </thead>
+              <tbody>
+                {SEO_KEYWORD_OPPORTUNITIES.map((kw) => (
+                  <tr key={kw.keywordAr} className="border-b border-[#14171F]/6 last:border-0 dark:border-white/8">
+                    <td className="px-3.5 py-2.5 font-extrabold">{kw.keywordAr}</td>
+                    <td className="px-3.5 py-2.5 text-[#6C7689]">{kw.intentAr}</td>
+                    <td className="px-3.5 py-2.5">{kw.placementAr}</td>
+                    <td className="px-3.5 py-2.5">
+                      <span className="rounded-md bg-[#B5141C]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
+                        {kw.priority}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    // 10) QA & SECURITY
+    if (agentId === 'qa') {
+      const groups = [
+        { titleAr: 'الأمان السيبراني والحماية (Security)', icon: Lock, list: health.checks.filter((c) => c.category === 'security') },
+        { titleAr: 'الجودة الفنية والأداء (Technical)', icon: Wrench, list: health.checks.filter((c) => c.category === 'technical' || c.category === 'seo') },
+        { titleAr: 'صحة التشغيل والمدفوعات (Operations)', icon: ShieldCheck, list: health.checks.filter((c) => c.category === 'payments' || c.category === 'ops') },
+      ];
+      return (
+        <div className="space-y-4">
+          {groups.map((g) => {
+            const Icon = g.icon;
+            return (
+              <div key={g.titleAr} className="space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold">
+                  <Icon className="h-3.5 w-3.5 text-[#B5141C]" />
+                  <span>{g.titleAr}</span>
+                </div>
+                {g.list.map((c) => (
+                  <div key={c.id} className="rp-admin-subcard flex items-center justify-between gap-3 rounded-2xl p-3.5">
+                    <div>
+                      <p className="text-xs font-extrabold">{c.titleAr}</p>
+                      <p className="mt-0.5 text-[11px] text-[#6C7689]">{c.detailAr}</p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-md px-2.5 py-0.5 text-[10.5px] font-extrabold ${
+                        c.status === 'pass' ? 'bg-[#15803D] text-white' : 'bg-[#B5141C] text-white'
+                      }`}
+                    >
+                      {c.status === 'pass' ? 'آمن وسليم' : 'يحتاج مراجعة'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    // 11) CUSTOM HIRED GAME / SUBSCRIPTION AGENT WORKSPACE
+    const hired = customAgents.find((a) => a.id === agentId);
+    if (hired) {
+      const net = hired.targetPriceEgp - hired.avgCostEgp;
+      const promoCopy = `🔥 متوفر الآن في Red Power Egypt!\n${hired.targetProductAr} بسعر ${formatEgp(hired.targetPriceEgp)} فقط!\n💳 دفع بإنستا باي (0 عمولة) وفودافون/أورانج/اتصالات كاش\n🔗 اطلب الآن: https://redpowe.app/`;
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rp-admin-subcard rounded-2xl p-4">
+              <p className="text-[11px] font-bold text-[#6C7689]">المنتج / اللعبة</p>
+              <p className="font-display mt-1 text-sm font-black">{hired.targetProductAr}</p>
+            </div>
+            <div className="rp-admin-subcard rounded-2xl p-4">
+              <p className="text-[11px] font-bold text-[#6C7689]">التكلفة ← سعر البيع</p>
+              <p className="font-mono-num mt-1 text-sm font-black">
+                {formatEgp(hired.avgCostEgp)} ← {formatEgp(hired.targetPriceEgp)}
+              </p>
+            </div>
+            <div className="rp-admin-subcard rounded-2xl p-4">
+              <p className="text-[11px] font-bold text-[#15803D]">صافي الربح لكل عملية</p>
+              <p className="font-mono-num mt-1 text-lg font-black text-[#15803D]">+{formatEgp(net)}</p>
+            </div>
+          </div>
+
+          <div className="rp-admin-subcard rounded-2xl p-4">
+            <div className="flex items-center justify-between">
+              <p className="font-display text-xs font-black">بوست تسويقي جاهز لهذا القسم</p>
+              <button
+                type="button"
+                onClick={() => handleCopy(hired.id, promoCopy)}
+                className="tap-press btn-crimson-gradient inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-bold text-white"
+              >
+                <Share2 className="h-3 w-3" />
+                <span>{copiedId === hired.id ? 'تم النسخ ✓' : 'نسخ الإعلان'}</span>
+              </button>
+            </div>
+            <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
+              {promoCopy}
             </p>
           </div>
         </div>
+      );
+    }
 
-        <button
-          type="button"
-          onClick={() => void refreshCloudTelemetry()}
-          disabled={loadingCloud}
-          title="تحديث بيانات السوق والسحابة"
-          className="tap-press inline-flex items-center gap-1.5 rounded-xl bg-[#F7F8FA] px-3 py-1.5 text-[11px] font-bold text-[#475061] hover:text-[#14171F] dark:bg-[#1B202D] dark:text-[#B4BCCB]"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loadingCloud ? 'animate-spin' : ''}`} />
-          <span>تحديث مباشر</span>
-        </button>
-      </div>
+    return null;
+  };
 
+  return (
+    <div data-testid="admin-ai-agents-hub" className="space-y-4">
       {notice && (
         <div
           role="status"
@@ -464,837 +1545,215 @@ export function AdminAiAgentsHub({
         </div>
       )}
 
-      {/* Visual Office Floor + Central Bidirectional Collaboration Hub */}
-      <AdminAiOfficeCanvas
-        stations={officeStations}
-        handoffs={handoffs}
-        selectedAgent={selectedAgent}
-        scanningStage={loadingCloud ? 'midasbuy' : null}
-        onSelectAgent={setSelectedAgent}
-      />
-
-      {/* Active Employee Desk (8 cols) + Sticky Live Agent Log (4 cols) */}
-      <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        <div className="rp-admin-surface rounded-[22px] p-5 lg:col-span-8">
-          {/* Selected Employee Role Charter Strip */}
-          <div className="mb-4 rounded-2xl border border-[#B5141C]/15 bg-[#F7F8FA] p-3.5 dark:border-[#B5141C]/25 dark:bg-[#11151D]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                مهام الموظف: {AGENT_ROLE_CHARTERS[selectedAgent].personaAr} —{' '}
-                <span className="text-[#B5141C]">{AGENT_ROLE_CHARTERS[selectedAgent].titleAr}</span>
-              </p>
-              <span className="rounded-md bg-[#14171F] px-2 py-0.5 text-[10px] font-extrabold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]">
-                صلاحيات كاملة للقسم
+      {/* VIEW SWITCH: Either HQ Floor Overview OR Dedicated Single-Agent Page */}
+      {activeAgentId === null ? (
+        <>
+          {/* Compact Top Employees Strip */}
+          <div className="rp-admin-surface flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#B5141C] text-white">
+                <Users className="h-4 w-4" />
               </span>
+              <div>
+                <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                  شركة Red Power الذكية (CEO + {officeStations.length} موظفين متخصصين)
+                </p>
+                <p className="text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+                  اضغط على المدير التنفيذي أو أي موظف لفتح صفحته ومهامه ومهاراته المستقلة
+                </p>
+              </div>
             </div>
-            <ul className="mt-2 grid grid-cols-1 gap-1.5 text-[11px] font-semibold text-[#475061] sm:grid-cols-3 dark:text-[#B4BCCB]">
-              {AGENT_ROLE_CHARTERS[selectedAgent].dutiesAr.map((duty, i) => (
-                <li key={i} className="flex items-start gap-1.5 rounded-xl bg-white p-2 dark:bg-[#161B26]">
-                  <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B5141C]" />
-                  <span>{duty}</span>
-                </li>
-              ))}
-            </ul>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowHireModal(true)}
+                className="tap-press btn-crimson-gradient inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-bold text-white"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>تعيين موظف</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void refreshCloudTelemetry()}
+                disabled={loadingCloud}
+                className="tap-press inline-flex items-center gap-1.5 rounded-xl bg-[#F7F8FA] px-3 py-1.5 text-[11px] font-bold text-[#475061] dark:bg-[#1B202D] dark:text-[#B4BCCB]"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingCloud ? 'animate-spin' : ''}`} />
+                <span>تحديث</span>
+              </button>
+            </div>
           </div>
 
-          {/* DESK 1: REAL MIDASBUY EGYPT & SUPPLIERS */}
-          {selectedAgent === 'midasbuy' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                      الأسعار الحقيقية من Midasbuy مصر والموردين
-                    </h3>
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
-                        marketIntel.liveSourceMode === 'live_midasbuy'
-                          ? 'bg-[#15803D] text-white'
-                          : 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
-                      }`}
-                    >
-                      {marketIntel.liveSourceMode === 'live_midasbuy'
-                        ? 'مباشر من Midasbuy الآن ●'
-                        : 'مرجع Midasbuy مصر (اضغط تحديث للقراءة الحية)'}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                    متصل بخادم Chromium على Azure لقراءة أسعار Midasbuy مصر الرسمية لحظياً + إمكانية تعديل تكلفتك الخاصة
-                  </p>
-                </div>
-                <a
-                  href="https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#B5141C] hover:underline"
-                >
-                  <span>Midasbuy مصر المباشر</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
+          <AdminAiOfficeCanvas
+            ceoStation={ceoStation}
+            stations={officeStations}
+            handoffs={handoffs}
+            onOpenAgent={(id) => setActiveAgentId(id)}
+            onOpenHireModal={() => setShowHireModal(true)}
+          />
+        </>
+      ) : (
+        <AdminAgentDetailPage
+          agentId={activeAgentId}
+          customAgent={customAgents.find((a) => a.id === activeAgentId)}
+          skills={getSkillsForAgent(activeAgentId)}
+          tools={getToolsForAgent(activeAgentId)}
+          tasks={
+            activeAgentId === 'ceo'
+              ? extras.tasks
+              : extras.tasks.filter((t) => t.agentId === activeAgentId)
+          }
+          liveEvents={
+            activeAgentId === 'ceo'
+              ? activityFeed
+              : activityFeed.filter((e) => e.agentId === activeAgentId)
+          }
+          onBackToHq={() => setActiveAgentId(null)}
+          onToggleSkill={(skillId) =>
+            updateExtras((prev) => ({
+              ...prev,
+              disabledSkillIds: prev.disabledSkillIds.includes(skillId)
+                ? prev.disabledSkillIds.filter((s) => s !== skillId)
+                : [...prev.disabledSkillIds, skillId],
+            }))
+          }
+          onAddCustomSkill={(nameAr, descriptionAr) =>
+            updateExtras((prev) => ({
+              ...prev,
+              customSkillsByAgent: {
+                ...prev.customSkillsByAgent,
+                [activeAgentId]: [
+                  ...(prev.customSkillsByAgent[activeAgentId] ?? []),
+                  {
+                    id: `skill-${Date.now().toString(36)}`,
+                    nameAr,
+                    descriptionAr,
+                    enabled: true,
+                    isCustom: true,
+                  },
+                ],
+              },
+            }))
+          }
+          onAddCustomTool={(nameAr, purposeAr, url) =>
+            updateExtras((prev) => ({
+              ...prev,
+              customToolsByAgent: {
+                ...prev.customToolsByAgent,
+                [activeAgentId]: [
+                  ...(prev.customToolsByAgent[activeAgentId] ?? []),
+                  {
+                    id: `tool-${Date.now().toString(36)}`,
+                    nameAr,
+                    purposeAr,
+                    url,
+                    isCustom: true,
+                  },
+                ],
+              },
+            }))
+          }
+          onToggleTask={handleToggleTask}
+          onAddTask={(titleAr, priority) => handleAddTaskForAgent(activeAgentId, titleAr, priority)}
+          onDeleteCustomAgent={handleDeleteCustomAgent}
+          workspaceContent={renderDedicatedWorkspaceContent(activeAgentId)}
+        />
+      )}
 
-              {/* Midasbuy Global Promo Discount Control (e.g., 10% off all packs) */}
-              <div className="rp-admin-subcard flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5">
-                <div>
-                  <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                    خصم عروض Midasbuy الحالي على جميع الباقات (%)
-                  </p>
-                  <p className="mt-0.5 text-[10.5px] text-[#6C7689] dark:text-[#848FA3]">
-                    عند تفعيل عرض على Midasbuy (مثل 10%)، اختر النسبة ليتم خصمها من تكلفة الشراء وتحديث الربح والأسعار تلقائياً
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {[0, 5, 10, 15].map((pct) => (
+      {/* HIRE NEW GAME / SUBSCRIPTION AGENT MODAL */}
+      {showHireModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="تعيين موظف لعبة أو اشتراك جديد"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0D12]/65 p-4 backdrop-blur-sm"
+          onClick={() => setShowHireModal(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[24px] border border-[#14171F]/12 bg-white p-5 text-[#14171F] shadow-2xl dark:border-white/12 dark:bg-[#141822] dark:text-[#F2F4F8]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#14171F]/8 pb-3 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <Crown className="h-4.5 w-4.5 text-[#B5141C]" />
+                <h3 className="font-display text-sm font-black">تعيين موظف للعبة أو اشتراك جديد في مصر</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHireModal(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F7F8FA] dark:bg-[#1B202D]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              <div>
+                <p className="mb-2 text-xs font-extrabold text-[#B5141C]">تعيين سريع من الأقسام الأعلى ربحاً في مصر:</p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {EGYPT_EXPANSION_BLUEPRINTS.map((bp) => (
                     <button
-                      key={pct}
+                      key={bp.id}
                       type="button"
-                      onClick={() => updatePricingConfig({ midasbuyDiscountPct: pct })}
-                      className={`tap-press rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors ${
-                        pricingSettings.midasbuyDiscountPct === pct
-                          ? 'bg-[#B5141C] text-white'
-                          : 'border border-[#14171F]/12 bg-white text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]'
-                      }`}
+                      onClick={() => handleHireFromBlueprint(bp)}
+                      className="rp-admin-subcard tap-press rounded-2xl p-3 text-right hover:border-[#B5141C]/45"
                     >
-                      {pct === 0 ? 'بدون خصم' : `-${pct}%`}
+                      <p className="font-display text-xs font-black">{bp.roleTitleAr}</p>
+                      <p className="mt-0.5 text-[11px] text-[#6C7689]">{bp.targetProductAr}</p>
+                      <p className="mt-1 text-[10.5px] font-extrabold text-[#15803D]">{bp.demandLevelAr}</p>
                     </button>
                   ))}
-                  <input
-                    type="number"
-                    dir="ltr"
-                    min={0}
-                    max={40}
-                    value={pricingSettings.midasbuyDiscountPct}
-                    onChange={(e) =>
-                      updatePricingConfig({
-                        midasbuyDiscountPct: Math.max(0, Math.min(40, Number(e.target.value) || 0)),
-                      })
-                    }
-                    aria-label="نسبة خصم Midasbuy"
-                    className="font-mono-num w-16 rounded-lg border border-[#14171F]/12 bg-white px-2 py-1 text-center text-xs font-black text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
-                  />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {pricingRows.map((row) => (
-                  <div
-                    key={row.packageId}
-                    className={`rp-admin-subcard rounded-2xl p-3.5 ${
-                      row.isHeroSeller ? 'ring-1 ring-[#B5141C]/30' : ''
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                        {row.labelAr}
-                      </p>
-                      {row.isHeroSeller && (
-                        <span className="rounded-md bg-[#B5141C] px-2 py-0.5 text-[10px] font-extrabold text-white">
-                          الأكثر مبيعاً
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-[10.5px] text-[#6C7689] dark:text-[#848FA3]">
-                      {row.midasbuyPromoAr}
-                    </p>
-
-                    <div className="mt-2.5 space-y-1">
-                      {row.suppliers.map((sup) => (
-                        <a
-                          key={sup.name}
-                          href={sup.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1 text-[11px] hover:text-[#B5141C] dark:bg-[#11151D]"
-                        >
-                          <span className="truncate font-semibold">{sup.name}</span>
-                          <span className="font-mono-num shrink-0 font-black">{formatEgp(sup.priceEgp)}</span>
-                        </a>
-                      ))}
-                    </div>
-
-                    <div className="mt-2.5 flex items-center justify-between border-t border-[#14171F]/8 pt-2 dark:border-white/10">
-                      <label className="text-[10.5px] font-bold text-[#6C7689]">
-                        {row.midasbuyDiscountPct > 0
-                          ? `الأساسي (الصافي -${row.midasbuyDiscountPct}% = ${row.midasbuyCostEgp} ج.م):`
-                          : 'تكلفة الشراء الأساسية:'}
-                      </label>
-                      <div className="flex items-center gap-1">
-                        <input
-                          type="number"
-                          dir="ltr"
-                          min={1}
-                          value={row.baseMidasbuyCostEgp}
-                          onChange={(e) => updateCustomMidasbuyCost(row.packageId, e.target.value)}
-                          className="font-mono-num w-20 rounded-lg border border-[#14171F]/12 bg-white px-2 py-1 text-center text-xs font-black text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
-                        />
-                        <span className="text-[10.5px] font-bold text-[#6C7689]">ج.م</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* DESK 2: PROFIT & COMPETITOR PRICING */}
-          {selectedAgent === 'pricing' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                <div>
-                  <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    محلل الربحية والمنافسين (مرجع الشراء: Midasbuy مصر)
-                  </h3>
-                  <p className="text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                    يقارن تكلفة Midasbuy الحقيقية مع متاجر مصر ويقترح السعر المربح بضغطة واحدة
-                  </p>
+              <div className="space-y-2.5 border-t border-[#14171F]/8 pt-4 dark:border-white/10">
+                <p className="text-xs font-extrabold">أو أنشئ موظفاً مخصصاً لأي لعبة أو اشتراك آخر:</p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={customRoleDraft}
+                    onChange={(e) => setCustomRoleDraft(e.target.value)}
+                    placeholder="المسمى (مثلاً: موظف شحن Roblox)"
+                    className="min-h-[38px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs dark:border-white/12 dark:bg-[#1B202D]"
+                  />
+                  <input
+                    type="text"
+                    value={customProductDraft}
+                    onChange={(e) => setCustomProductDraft(e.target.value)}
+                    placeholder="الباقات / الاشتراكات (مثلاً: 800 Robux)"
+                    className="min-h-[38px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs dark:border-white/12 dark:bg-[#1B202D]"
+                  />
+                  <input
+                    type="number"
+                    dir="ltr"
+                    value={customCostDraft}
+                    onChange={(e) => setCustomCostDraft(e.target.value)}
+                    placeholder="متوسط التكلفة ج.م"
+                    className="font-mono-num min-h-[38px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs dark:border-white/12 dark:bg-[#1B202D]"
+                  />
+                  <input
+                    type="number"
+                    dir="ltr"
+                    value={customPriceDraft}
+                    onChange={(e) => setCustomPriceDraft(e.target.value)}
+                    placeholder="سعر البيع ج.م"
+                    className="font-mono-num min-h-[38px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs dark:border-white/12 dark:bg-[#1B202D]"
+                  />
                 </div>
                 <button
                   type="button"
-                  onClick={handleApplyAllRecommendedPrices}
-                  className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[11px] font-bold text-white"
+                  onClick={handleHireCustomAgent}
+                  className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white"
                 >
-                  <TrendingUp className="h-3.5 w-3.5" />
-                  <span>اعتماد كل الأسعار المقترحة</span>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>تعيين وإضافة للمقر</span>
                 </button>
               </div>
-
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <div className="rp-admin-subcard rounded-2xl p-3">
-                  <label className="block text-[10.5px] font-bold text-[#6C7689] dark:text-[#848FA3]">
-                    هامش الربح المستهدف (%)
-                  </label>
-                  <input
-                    type="number"
-                    dir="ltr"
-                    min={3}
-                    max={40}
-                    value={pricingSettings.targetMarginPct}
-                    onChange={(e) =>
-                      updatePricingConfig({ targetMarginPct: Math.max(3, Math.min(40, Number(e.target.value) || 10)) })
-                    }
-                    className="font-mono-num mt-1.5 w-full rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-center text-xs font-black text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
-                  />
-                </div>
-                <div className="rp-admin-subcard rounded-2xl p-3">
-                  <label className="block text-[10.5px] font-bold text-[#6C7689] dark:text-[#848FA3]">
-                    عمولة سحب المحافظ (%)
-                  </label>
-                  <input
-                    type="number"
-                    dir="ltr"
-                    min={0}
-                    max={5}
-                    step={0.5}
-                    value={pricingSettings.walletCashoutFeePct}
-                    onChange={(e) =>
-                      updatePricingConfig({ walletCashoutFeePct: Math.max(0, Math.min(5, Number(e.target.value) || 0)) })
-                    }
-                    className="font-mono-num mt-1.5 w-full rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-center text-xs font-black text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
-                  />
-                </div>
-                <div className="rp-admin-subcard rounded-2xl p-3">
-                  <label className="block text-[10.5px] font-bold text-[#6C7689] dark:text-[#848FA3]">
-                    احتياطي الكوبونات (ج.م)
-                  </label>
-                  <input
-                    type="number"
-                    dir="ltr"
-                    min={0}
-                    max={100}
-                    value={pricingSettings.couponBufferEgp}
-                    onChange={(e) =>
-                      updatePricingConfig({ couponBufferEgp: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })
-                    }
-                    className="font-mono-num mt-1.5 w-full rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-center text-xs font-black text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2.5">
-                {pricingRows.map((row) => (
-                  <div key={row.packageId} className="rp-admin-subcard rounded-2xl p-3.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                          {row.labelAr}
-                        </span>
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
-                            row.positionStatus === 'optimal'
-                              ? 'bg-[#15803D] text-white'
-                              : row.positionStatus === 'raise_margin'
-                                ? 'bg-[#B5141C] text-white'
-                                : 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
-                          }`}
-                        >
-                          {row.positionLabelAr}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleApplyRecommendedPrice(row.packageId, row.recommendedPriceEgp, row.labelAr)
-                        }
-                        className="tap-press inline-flex items-center gap-1 rounded-xl bg-[#14171F] px-3 py-1 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
-                      >
-                        <Coins className="h-3 w-3" />
-                        <span>اعتماد {formatEgp(row.recommendedPriceEgp)} (+{row.recommendedProfitEgp} ج.م)</span>
-                      </button>
-                    </div>
-
-                    <div className="mt-2.5 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
-                      <div>
-                        <span className="text-[#6C7689] dark:text-[#848FA3]">
-                          تكلفة Midasbuy{row.midasbuyDiscountPct > 0 ? ` (-${row.midasbuyDiscountPct}%)` : ''}:
-                        </span>
-                        <p className="font-mono-num font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                          {formatEgp(row.midasbuyCostEgp)}
-                          {row.midasbuyDiscountPct > 0 && (
-                            <span className="mr-1 text-[10px] font-normal text-[#6C7689] line-through">
-                              {row.baseMidasbuyCostEgp}
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                      <div>
-                        <span className="text-[#6C7689] dark:text-[#848FA3]">السوق المصري:</span>
-                        <p className="font-mono-num font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                          {formatEgp(row.competitorMinEgp)}–{formatEgp(row.competitorAvgEgp)}
-                        </p>
-                      </div>
-                      <div>
-                        <span className="text-[#6C7689] dark:text-[#848FA3]">سعرنا الحالي:</span>
-                        <p className="font-mono-num font-extrabold text-[#B5141C]">
-                          {formatEgp(row.currentStorePriceEgp)}
-                        </p>
-                      </div>
-                      <div>
-                        <span className="text-[#6C7689] dark:text-[#848FA3]">صافي إنستا / محفظة:</span>
-                        <p
-                          className={`font-mono-num font-extrabold ${
-                            row.netProfitInstapayEgp > 0
-                              ? 'text-[#15803D] dark:text-[#86EFAC]'
-                              : 'text-[#B5141C]'
-                          }`}
-                        >
-                          {row.netProfitInstapayEgp >= 0 ? '+' : ''}
-                          {row.netProfitInstapayEgp} / {row.netProfitWalletEgp >= 0 ? '+' : ''}
-                          {row.netProfitWalletEgp} ج.م
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
-          )}
-
-          {/* DESK 3: VARIED PROFIT-SAFE OFFERS (60 UC, 660 UC, SEASON LAUNCH, VIP, SQUAD) */}
-          {selectedAgent === 'marketing' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                <div>
-                  <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    عروض مقترحة متنوعة (بداية السيزون · 60 UC · 660 UC · VIP)
-                  </h3>
-                  <p className="text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                    كل عرض متوافق 100% مع صافي ربحك ومحدد له أفضل قناة نشر (فيسبوك أو واتساب)
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleApplyBanner}
-                  className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[11px] font-bold text-white"
-                >
-                  <Megaphone className="h-3.5 w-3.5" />
-                  <span>تفعيل شريط بداية السيزون</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {marketing.variedOffers.map((offer) => (
-                  <div key={offer.id} className="rp-admin-subcard flex flex-col justify-between rounded-2xl p-4">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-[#B5141C]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
-                          {offer.occasionAr}
-                        </span>
-                        <span className="text-[10.5px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
-                          {offer.guaranteedProfitAr}
-                        </span>
-                      </div>
-
-                      <p className="font-display mt-2 text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                        {offer.titleAr}
-                      </p>
-                      <p className="mt-1 text-[11px] font-semibold text-[#475061] dark:text-[#B4BCCB]">
-                        {offer.offerMechanicAr}
-                      </p>
-
-                      <div className="mt-2.5 rounded-xl bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-[#14171F] dark:bg-[#11151D] dark:text-[#F2F4F8]">
-                        أفضل قناة للنشر: <span className="text-[#B5141C]">{offer.bestChannelAr}</span>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(offer.id, offer.readyCopyAr)}
-                        className="tap-press inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#14171F] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-                      >
-                        {copiedId === offer.id ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
-                        <span>{copiedId === offer.id ? 'تم النسخ' : 'نسخ نص العرض'}</span>
-                      </button>
-
-                      {offer.coupon && (
-                        <button
-                          type="button"
-                          disabled={busyAction === `coupon-${offer.coupon.code}`}
-                          onClick={() => void handleCreateCoupon(offer.coupon!)}
-                          className="tap-press inline-flex items-center gap-1 rounded-xl bg-[#14171F] px-3 py-1.5 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
-                        >
-                          <Tag className="h-3 w-3" />
-                          <span>تفعيل {offer.coupon.code}</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* DESK 4: SOCIAL MEDIA STUDIO (STRUCTURED PROMPTS + ORGANIZED SCHEDULE — ZERO API KEY NEEDED) */}
-          {selectedAgent === 'social' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                <div>
-                  <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    استوديو السوشيال ميديا والـ Prompts المنظمة (جاهز بدون API)
-                  </h3>
-                  <p className="text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                    اضغط «عرض الـ Prompt المنظم» في أي حملة لنسخ برومبت متكامل (الهوية + الأسعار + المشاهد + CTA)
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#15803D] dark:text-[#86EFAC]">
-                  <Share2 className="h-3.5 w-3.5" />
-                  <span>يعمل فوراً بدون ربط API</span>
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                {socialKit.map((item) => {
-                  const isOpen = Boolean(openPrompts[item.id]);
-                  return (
-                    <div key={item.id} className="rp-admin-subcard rounded-2xl p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-md bg-[#14171F] px-2.5 py-0.5 text-[10.5px] font-extrabold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]">
-                            {item.platformAr}
-                          </span>
-                          <span className="text-[11px] font-bold text-[#6C7689] dark:text-[#848FA3]">
-                            {item.formatAr} · {item.bestTimeAr}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setOpenPrompts((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
-                            }
-                            className="tap-press inline-flex items-center gap-1 rounded-xl bg-[#B5141C]/12 px-2.5 py-1 text-[11px] font-bold text-[#B5141C]"
-                          >
-                            <FileCode2 className="h-3.5 w-3.5" />
-                            <span>{isOpen ? 'إخفاء الـ Prompt' : 'عرض الـ Prompt المنظم'}</span>
-                            {isOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(item.id, `${item.bodyAr}\n\n${item.hashtagsAr}`)}
-                            className="tap-press inline-flex items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-2.5 py-1 text-[11px] font-bold text-[#14171F] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-                          >
-                            {copiedId === item.id ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
-                            <span>{copiedId === item.id ? 'نُسخ' : 'نسخ النص'}</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-[#2D3545] dark:text-[#D5DCE8]">
-                        {item.bodyAr}
-                      </p>
-                      <p className="mt-1.5 text-[10.5px] font-bold text-[#B5141C]">{item.hashtagsAr}</p>
-
-                      {isOpen && (
-                        <div className="mt-3 rounded-xl border border-[#B5141C]/20 bg-white p-3 dark:bg-[#11151D]">
-                          <div className="mb-2 flex items-center justify-between">
-                            <span className="text-[11px] font-extrabold text-[#B5141C]">
-                              Prompt جاهز للتصميم أو الفيديو (الهوية + الأسعار + المشاهد)
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleCopy(`prompt-${item.id}`, item.structuredPromptAr)}
-                              className="tap-press btn-crimson-gradient inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10.5px] font-bold text-white"
-                            >
-                              {copiedId === `prompt-${item.id}` ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                              <span>{copiedId === `prompt-${item.id}` ? 'تم نسخ الـ Prompt' : 'نسخ الـ Prompt كاملاً'}</span>
-                            </button>
-                          </div>
-                          <pre className="whitespace-pre-wrap font-sans text-[11.5px] leading-relaxed text-[#14171F] dark:text-[#F2F4F8]">
-                            {item.structuredPromptAr}
-                          </pre>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Clean Organized Weekly Publishing Schedule Table */}
-              <div className="rp-admin-subcard overflow-hidden rounded-2xl">
-                <div className="flex items-center justify-between border-b border-[#14171F]/8 px-4 py-3 dark:border-white/10">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-[#B5141C]" />
-                    <p className="font-display text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                      جدول النشر الأسبوعي المنظم
-                    </p>
-                  </div>
-                  <span className="text-[10.5px] font-bold text-[#6C7689]">توقيت القاهرة</span>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-right text-xs">
-                    <thead>
-                      <tr className="border-b border-[#14171F]/8 text-[10.5px] text-[#6C7689] dark:border-white/10">
-                        <th className="px-3.5 py-2 font-bold">اليوم</th>
-                        <th className="px-3.5 py-2 font-bold">المنصة</th>
-                        <th className="px-3.5 py-2 font-bold">المحتوى والعرض</th>
-                        <th className="px-3.5 py-2 font-bold">الوقت</th>
-                        <th className="px-3.5 py-2 font-bold">نسخ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {WEEKLY_SOCIAL_CALENDAR.map((slot) => (
-                        <tr
-                          key={slot.dayAr}
-                          className="border-b border-[#14171F]/6 last:border-0 dark:border-white/8"
-                        >
-                          <td className="px-3.5 py-2.5 font-display font-black text-[#B5141C]">{slot.dayAr}</td>
-                          <td className="px-3.5 py-2.5 font-bold whitespace-nowrap">{slot.platformAr}</td>
-                          <td className="px-3.5 py-2.5 text-[#2D3545] dark:text-[#CBD3E1]">{slot.topicAr}</td>
-                          <td className="px-3.5 py-2.5 font-mono-num whitespace-nowrap text-[#6C7689]">{slot.bestTimeAr}</td>
-                          <td className="px-3.5 py-2.5">
-                            <button
-                              type="button"
-                              onClick={() => handleCopy(`cal-${slot.dayAr}`, slot.quickCopyAr)}
-                              className="tap-press rounded-lg border border-[#14171F]/12 bg-white px-2.5 py-1 text-[10.5px] font-bold dark:border-white/12 dark:bg-[#11151D]"
-                            >
-                              {copiedId === `cal-${slot.dayAr}` ? '✓' : 'نسخ'}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* DESK 5: RECEIPT AUDITOR */}
-          {selectedAgent === 'auditor' && (
-            <div>
-              <div className="flex items-center justify-between border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                  طلبات تحت المراجعة ({orderAudits.length})
-                </h3>
-                <span className="text-[11px] font-bold text-[#6C7689] dark:text-[#848FA3]">
-                  كشف التكرار والتأخير تلقائياً
-                </span>
-              </div>
-
-              {orderAudits.length === 0 ? (
-                <div className="rp-admin-subcard mt-4 flex flex-col items-center rounded-2xl py-8 text-center">
-                  <CheckCircle2 className="h-8 w-8 text-[#15803D]" />
-                  <p className="font-display mt-2 text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    لا توجد طلبات معلّقة الآن
-                  </p>
-                  <p className="mt-1 text-xs text-[#6C7689] dark:text-[#848FA3]">
-                    أي طلب جديد يظهر هنا فوراً مع نتيجة فحص الإيصال ورد واتساب جاهز.
-                  </p>
-                </div>
-              ) : (
-                <div className="mt-3.5 space-y-3">
-                  {orderAudits.map((audit) => {
-                    const rawOrder = orders.find((o) => o.orderNumber === audit.orderNumber);
-                    return (
-                      <div key={audit.orderNumber} className="rp-admin-subcard rounded-2xl p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span dir="ltr" className="font-mono-num text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                              {audit.orderNumber}
-                            </span>
-                            <span className="text-xs font-semibold text-[#6C7689] dark:text-[#848FA3]">
-                              {audit.playerName} · {formatUc(audit.totalUc)} UC · {formatEgp(audit.totalEgp)}
-                            </span>
-                          </div>
-                          <span
-                            className={`rounded-md px-2 py-0.5 text-[10.5px] font-extrabold ${
-                              audit.riskLevel === 'high'
-                                ? 'bg-[#B5141C] text-white'
-                                : audit.riskLevel === 'medium'
-                                  ? 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
-                                  : 'bg-[#15803D] text-white'
-                            }`}
-                          >
-                            {audit.riskLevel === 'high' ? 'تنبيه عالٍ' : audit.riskLevel === 'medium' ? 'متابعة' : 'سليم'}
-                          </span>
-                        </div>
-
-                        {audit.flagsAr.length > 0 && (
-                          <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#8C0C10] dark:text-[#F28489]">
-                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                            <span>{audit.flagsAr.join(' · ')}</span>
-                          </p>
-                        )}
-
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {rawOrder && (
-                            <button
-                              type="button"
-                              onClick={() => onJumpToOrder(rawOrder)}
-                              className="tap-press rounded-xl bg-[#14171F] px-3 py-1.5 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
-                            >
-                              فتح الطلب
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(`wa-${audit.orderNumber}`, audit.suggestedWhatsAppReplyAr)}
-                            className="tap-press inline-flex items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-[11px] font-bold text-[#14171F] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-                          >
-                            {copiedId === `wa-${audit.orderNumber}` ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
-                            <span>{copiedId === `wa-${audit.orderNumber}` ? 'تم النسخ' : 'نسخ رد واتساب'}</span>
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* DESK 6: PERFECT ORGANIZED SEO DOMINANCE SUITE */}
-          {selectedAgent === 'seo' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                <div>
-                  <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    مركز تصدر البحث والـ SEO (Google Search Console)
-                  </h3>
-                  <p className="text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                    حالة الأرشفة، الكلمات المفتاحية المصرية، وتحسين الصفحة الرئيسية بدون أي أخطاء
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleApplySeoHeroOptimization}
-                  className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[11px] font-bold text-white"
-                >
-                  <Globe className="h-3.5 w-3.5" />
-                  <span>تحسين عناوين الصفحة الرئيسية</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {STOREFRONT_SEO_TARGETS.map((item) => (
-                  <a
-                    key={item.id}
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="rp-admin-subcard flex items-start justify-between gap-2 rounded-2xl p-3.5 transition-colors hover:border-[#B5141C]/35"
-                  >
-                    <div className="min-w-0">
-                      <span className="inline-block rounded-md bg-[#15803D] px-2 py-0.5 text-[10px] font-extrabold text-white">
-                        {item.statusAr}
-                      </span>
-                      <p className="mt-1.5 text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">{item.labelAr}</p>
-                      <p className="mt-0.5 text-[10.5px] text-[#6C7689] dark:text-[#848FA3]">{item.targetKeywordAr}</p>
-                    </div>
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#6C7689]" />
-                  </a>
-                ))}
-              </div>
-
-              <div className="rp-admin-subcard overflow-hidden rounded-2xl">
-                <div className="border-b border-[#14171F]/8 px-4 py-2.5 dark:border-white/10">
-                  <p className="font-display text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    جدول الكلمات المفتاحية المصرية المستهدفة
-                  </p>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-right text-xs">
-                    <thead>
-                      <tr className="border-b border-[#14171F]/8 text-[10.5px] text-[#6C7689] dark:border-white/10">
-                        <th className="px-3.5 py-2 font-bold">الكلمة المفتاحية</th>
-                        <th className="px-3.5 py-2 font-bold">نية البحث</th>
-                        <th className="px-3.5 py-2 font-bold">المكان في الموقع</th>
-                        <th className="px-3.5 py-2 font-bold">الأولوية</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {SEO_KEYWORD_OPPORTUNITIES.map((kw) => (
-                        <tr key={kw.keywordAr} className="border-b border-[#14171F]/6 last:border-0 dark:border-white/8">
-                          <td className="px-3.5 py-2.5 font-extrabold text-[#14171F] dark:text-[#F2F4F8]">{kw.keywordAr}</td>
-                          <td className="px-3.5 py-2.5 text-[#6C7689]">{kw.intentAr}</td>
-                          <td className="px-3.5 py-2.5 text-[#475061] dark:text-[#B4BCCB]">{kw.placementAr}</td>
-                          <td className="px-3.5 py-2.5">
-                            <span className="rounded-md bg-[#B5141C]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
-                              {kw.priority}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* DESK 7: QA, TECHNICAL & SECURITY ENGINEER */}
-          {selectedAgent === 'qa' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                <div>
-                  <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    مهندس الجودة والأمان السيبراني ({health.score}%)
-                  </h3>
-                  <p className="text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                    فحص شامل للأمان (Security) + الجودة الفنية (Technical) + صحة التشغيل (Operations)
-                  </p>
-                </div>
-                <a
-                  href="https://github.com/ABDO-SA3D/redpower-pubg/actions"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#B5141C] hover:underline"
-                >
-                  <span>تقارير GitHub Actions</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-
-              {(
-                [
-                  { titleAr: 'الأمان السيبراني والحماية (Security)', icon: Lock, list: securityChecks },
-                  { titleAr: 'الجودة الفنية والأداء والـ SEO (Technical)', icon: Wrench, list: technicalChecks },
-                  { titleAr: 'صحة التشغيل والمدفوعات (Operations)', icon: ShieldCheck, list: opsChecks },
-                ] as const
-              ).map((group) => {
-                const Icon = group.icon;
-                return (
-                  <div key={group.titleAr} className="space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                      <Icon className="h-3.5 w-3.5 text-[#B5141C]" />
-                      <span>{group.titleAr}</span>
-                    </div>
-                    {group.list.map((c) => (
-                      <div
-                        key={c.id}
-                        className="rp-admin-subcard flex items-center justify-between gap-3 rounded-2xl p-3.5"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">{c.titleAr}</p>
-                          <p className="mt-0.5 text-[11px] text-[#6C7689] dark:text-[#848FA3]">{c.detailAr}</p>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-md px-2.5 py-0.5 text-[10.5px] font-extrabold ${
-                            c.status === 'pass'
-                              ? 'bg-[#15803D] text-white'
-                              : c.status === 'warn'
-                                ? 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
-                                : 'bg-[#B5141C] text-white'
-                          }`}
-                        >
-                          {c.status === 'pass' ? 'آمن وسليم' : c.status === 'warn' ? 'تحسين مقترح' : 'عاجل'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          </div>
         </div>
-
-        {/* STICKY SIDEBAR: Compact Live Agent Activity Log */}
-        <aside className="rp-admin-surface overflow-hidden rounded-[22px] lg:sticky lg:top-4 lg:col-span-4 lg:flex lg:max-h-[calc(100vh-2rem)] lg:flex-col">
-          <div className="flex shrink-0 items-center justify-between border-b border-[#14171F]/8 bg-[#F7F8FA]/90 px-4 py-3 dark:border-white/10 dark:bg-[#11151D]">
-            <p className="font-display text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-              النشاط الحي للموظفين
-            </p>
-            <div className="inline-flex rounded-lg bg-[#14171F]/8 p-0.5 text-[10.5px] font-bold dark:bg-white/10">
-              <button
-                type="button"
-                onClick={() => setLogFilter('all')}
-                className={`rounded-md px-2 py-0.5 ${
-                  logFilter === 'all'
-                    ? 'bg-[#14171F] text-white dark:bg-[#F2F4F8] dark:text-[#14171F]'
-                    : 'text-[#6C7689] dark:text-[#848FA3]'
-                }`}
-              >
-                الكل
-              </button>
-              <button
-                type="button"
-                onClick={() => setLogFilter('selected')}
-                className={`rounded-md px-2 py-0.5 ${
-                  logFilter === 'selected'
-                    ? 'bg-[#14171F] text-white dark:bg-[#F2F4F8] dark:text-[#14171F]'
-                    : 'text-[#6C7689] dark:text-[#848FA3]'
-                }`}
-              >
-                المكتب
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-2.5 overflow-y-auto p-3.5">
-            {visibleFeed.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#6C7689]">لا توجد سجلات لهذا المكتب بعد.</p>
-            ) : (
-              visibleFeed.map((ev) => (
-                <div key={ev.id} className="rp-admin-subcard rounded-2xl p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                      {ev.agentNameAr}
-                    </span>
-                    <span className="text-[10px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
-                      {ev.timeLabelAr}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[11.5px] leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
-                    {ev.messageAr}
-                  </p>
-                  {ev.url && (
-                    <a
-                      href={ev.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-1.5 inline-flex items-center gap-1 text-[10.5px] font-bold text-[#B5141C] hover:underline"
-                    >
-                      <span>عرض التنفيذ على GitHub</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </aside>
-      </section>
+      )}
     </div>
   );
 }

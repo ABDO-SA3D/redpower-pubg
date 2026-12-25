@@ -1,11 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CORE_AGENT_DEFINITIONS,
   DEFAULT_MARKET_INTEL,
   DEFAULT_PRICING_SETTINGS,
+  EGYPT_EXPANSION_BLUEPRINTS,
+  PUBG_OFFICIAL_NEWS_SOURCES,
+  SEASON_DESIGN_THEMES,
   analyzeCompetitivePricing,
   auditOrdersWithAgent,
   buildAgentCollaborationHandoffs,
+  buildCeoExecutiveReport,
   generateMarketingPlanWithAgent,
   generateSocialCampaignKit,
   runStoreHealthAuditWithAgent,
@@ -141,6 +146,49 @@ test('buildAgentCollaborationHandoffs links Midasbuy -> Pricing -> Marketing -> 
   assert.equal(handoffs[1].toAgentId, 'marketing');
   assert.equal(handoffs[2].fromAgentId, 'marketing');
   assert.equal(handoffs[2].toAgentId, 'social');
+  assert.equal(handoffs[3].fromAgentId, 'news_design');
+  assert.equal(handoffs[3].toAgentId, 'seo');
+});
+
+test('buildCeoExecutiveReport calculates monthly P&L, bottlenecks, and growth playbooks', () => {
+  const now = Date.now();
+  const pricingRows = analyzeCompetitivePricing(DEFAULT_MARKET_INTEL, DEFAULT_SITE_CONTENT, {
+    ...DEFAULT_PRICING_SETTINGS,
+    midasbuyDiscountPct: 10,
+  });
+  const report = buildCeoExecutiveReport({
+    orders: [
+      makeOrder({ status: 'completed', totalEgp: 560, createdAtIso: new Date(now - 3600_000).toISOString() }),
+      makeOrder({ status: 'completed', totalEgp: 60, createdAtIso: new Date(now - 7200_000).toISOString() }),
+      makeOrder({ status: 'pending_review', totalEgp: 560, createdAtIso: new Date(now - 1800_000).toISOString() }),
+    ],
+    pricingRows,
+    storeSettings: { ...DEFAULT_STORE_SETTINGS, whatsappNumber: '' },
+    coupons: [],
+    customAgentsCount: 0,
+    nowMs: now,
+  });
+
+  assert.equal(report.monthOrdersCount, 2);
+  assert.equal(report.monthRevenueEgp, 620);
+  assert.ok(report.monthEstimatedProfitEgp > 0, 'Estimated monthly profit should be positive');
+  assert.ok(report.bottlenecks.some((b) => b.id === 'bn-seo-trust'));
+  assert.ok(report.bottlenecks.some((b) => b.id === 'bn-wa'));
+  assert.ok(report.bottlenecks.some((b) => b.id === 'bn-coupons'));
+  assert.equal(report.growthPlaybooks.length, 3);
+});
+
+test('CORE_AGENT_DEFINITIONS, news sources, seasonal themes, and Egypt expansion blueprints are complete', () => {
+  const roles = Object.values(CORE_AGENT_DEFINITIONS);
+  assert.equal(roles.length, 10);
+  assert.equal(CORE_AGENT_DEFINITIONS.ceo.id, 'ceo');
+  for (const role of roles) {
+    assert.ok(role.defaultSkills.length >= 2, `${role.id} must have default skills`);
+    assert.ok(role.defaultTools.length >= 1, `${role.id} must have default tools`);
+  }
+  assert.ok(PUBG_OFFICIAL_NEWS_SOURCES.length >= 4);
+  assert.ok(SEASON_DESIGN_THEMES.length >= 3);
+  assert.ok(EGYPT_EXPANSION_BLUEPRINTS.length >= 4);
 });
 
 test('runStoreHealthAuditWithAgent computes a valid health score between 0 and 100', () => {

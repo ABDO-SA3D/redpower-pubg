@@ -10,14 +10,120 @@ import {
 } from '../utils/storeData';
 
 export type AgentRiskLevel = 'low' | 'medium' | 'high';
-export type AgentId =
+export type CoreAgentId =
+  | 'ceo'
   | 'midasbuy'
   | 'pricing'
   | 'marketing'
   | 'social'
+  | 'news_design'
+  | 'expansion'
   | 'auditor'
   | 'seo'
   | 'qa';
+
+export type AgentId = CoreAgentId | `custom-${string}`;
+
+export interface AgentSkillItem {
+  id: string;
+  nameAr: string;
+  descriptionAr: string;
+  enabled: boolean;
+  isCustom?: boolean;
+}
+
+export interface AgentToolLink {
+  id: string;
+  nameAr: string;
+  purposeAr: string;
+  url?: string;
+  isCustom?: boolean;
+}
+
+export interface CeoTaskItem {
+  id: string;
+  agentId: AgentId;
+  titleAr: string;
+  priority: 'عاجل' | 'عالي' | 'متوسط';
+  done: boolean;
+  assignedByAr: string;
+}
+
+export interface CustomHiredAgent {
+  id: `custom-${string}`;
+  roleTitleAr: string;
+  departmentAr: string;
+  categoryAr: string;
+  targetProductAr: string;
+  avgCostEgp: number;
+  targetPriceEgp: number;
+  notesAr: string;
+  createdAt: string;
+}
+
+export interface AgentRoleDefinition {
+  id: CoreAgentId;
+  roleTitleAr: string;
+  shortTitleAr: string;
+  departmentAr: string;
+  wing: 'executive' | 'commercial' | 'operations';
+  missionAr: string;
+  defaultSkills: readonly AgentSkillItem[];
+  defaultTools: readonly AgentToolLink[];
+}
+
+export interface CeoExecutiveReport {
+  monthOrdersCount: number;
+  monthRevenueEgp: number;
+  monthEstimatedProfitEgp: number;
+  allTimeRevenueEgp: number;
+  avgProfitMarginPct: number;
+  bottlenecks: ReadonlyArray<{
+    id: string;
+    areaAr: string;
+    severity: 'عاجل' | 'متوسط';
+    problemAr: string;
+    solutionAr: string;
+    targetAgentId: CoreAgentId;
+  }>;
+  growthPlaybooks: ReadonlyArray<{
+    id: string;
+    titleAr: string;
+    impactAr: string;
+    actionAr: string;
+    targetAgentId: CoreAgentId;
+  }>;
+}
+
+export interface PubgNewsSourceItem {
+  id: string;
+  titleAr: string;
+  channelAr: string;
+  url: string;
+  whatToWatchAr: string;
+}
+
+export interface SeasonDesignTheme {
+  id: string;
+  nameAr: string;
+  modeAr: string;
+  paletteHex: readonly string[];
+  heroHeadlineAr: string;
+  heroSublineAr: string;
+  designPromptAr: string;
+}
+
+export interface EgyptExpansionBlueprint {
+  id: string;
+  roleTitleAr: string;
+  departmentAr: string;
+  categoryAr: string;
+  targetProductAr: string;
+  avgCostEgp: number;
+  targetPriceEgp: number;
+  demandLevelAr: string;
+  notesAr: string;
+}
 
 export interface OrderAuditResult {
   orderNumber: string;
@@ -214,6 +320,300 @@ export interface AgentActivityEvent {
 
 export const GITHUB_REPO_SLUG = 'ABDO-SA3D/redpower-pubg';
 
+/**
+ * Corporate Role Definitions — Strictly Professional Titles (Zero personal names).
+ */
+export const CORE_AGENT_DEFINITIONS: Readonly<Record<CoreAgentId, AgentRoleDefinition>> = {
+  ceo: {
+    id: 'ceo',
+    roleTitleAr: 'المدير التنفيذي (CEO)',
+    shortTitleAr: 'المدير التنفيذي',
+    departmentAr: 'القيادة والأرباح وتوزيع المهام',
+    wing: 'executive',
+    missionAr:
+      'يشرف على جميع الموظفين، يوزع مهام اليوم، يشخّص أسباب ضعف الظهور أو الربحية، ويحسب مكسب الشهر ويبتكر مسارات جديدة لزيادة الدخل.',
+    defaultSkills: [
+      { id: 'ceo-pnl', nameAr: 'تحليل أرباح الشهر الصافية (P&L)', descriptionAr: 'حساب إيرادات الشهر وتقدير صافي المكسب الفعلي بعد تكلفة الشراء.', enabled: true },
+      { id: 'ceo-diagnosis', nameAr: 'تشخيص اختناقات السوق والبحث', descriptionAr: 'تحديد سبب تأخر التصدر أو ضعف التحويل وتحويله لمهام فورية.', enabled: true },
+      { id: 'ceo-dispatch', nameAr: 'توزيع المهام اليومية على الأقسام', descriptionAr: 'إسناد مهام دقيقة لكل موظف ومتابعة إنجازها.', enabled: true },
+    ],
+    defaultTools: [
+      { id: 't-ceo-gsc', nameAr: 'Google Search Console', purposeAr: 'مراجعة ظهور الموقع في جوجل يومياً', url: 'https://search.google.com/search-console' },
+      { id: 't-ceo-fb', nameAr: 'لوحة Firebase Console', purposeAr: 'متابعة قاعدة البيانات والطلبات الحية', url: 'https://console.firebase.google.com/' },
+    ],
+  },
+  midasbuy: {
+    id: 'midasbuy',
+    roleTitleAr: 'موظف Midasbuy والموردين',
+    shortTitleAr: 'موظف Midasbuy',
+    departmentAr: 'المشتريات وتكلفة مصر',
+    wing: 'commercial',
+    missionAr:
+      'يراقب أسعار الشراء الحقيقية في Midasbuy مصر والموردين، ويطبق نسب خصومات Midasbuy الموسمية (5%–15%) فوراً على كل الحسابات.',
+    defaultSkills: [
+      { id: 'mb-live', nameAr: 'قراءة أسعار Midasbuy مصر الحية', descriptionAr: 'الاتصال بخادم Chromium على Azure لقراءة أسعار الجنيه المصري.', enabled: true },
+      { id: 'mb-promo', nameAr: 'تطبيق خصومات عروض Midasbuy (%)', descriptionAr: 'خصم نسبة العرض الترويجي تلقائياً من تكلفة الشراء لجميع الباقات.', enabled: true },
+      { id: 'mb-suppliers', nameAr: 'مقارنة أسعار الموردين في مصر', descriptionAr: 'مقارنة المرجع الرسمي بأسعار السوق المحلي.', enabled: true },
+    ],
+    defaultTools: [
+      { id: 't-mb-eg', nameAr: 'Midasbuy Egypt الرسمي', purposeAr: 'مرجع أسعار الشدات بالجنيه المصري', url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
+      { id: 't-mb-kr', nameAr: 'Midasbuy KR الكورية', purposeAr: 'متابعة باقات ببجي الكورية', url: 'https://www.midasbuy.com/midasbuy/kr/buy/pubgm' },
+    ],
+  },
+  pricing: {
+    id: 'pricing',
+    roleTitleAr: 'موظف الربحية والمنافسين',
+    shortTitleAr: 'موظف الربحية',
+    departmentAr: 'التسعير والهوامش المالية',
+    wing: 'commercial',
+    missionAr:
+      'يقارن تكلفة الشراء بأسعار المنافسين في مصر، ويحسب صافي الربح لإنستا باي (0%) والمحافظ، ويقترح السعر التنافسي المربح ويمنع أي بيع بخسارة.',
+    defaultSkills: [
+      { id: 'pr-margin', nameAr: 'حاسبة صافي ربح إنستا باي والمحافظ', descriptionAr: 'احتساب عمولات سحب المحافظ واحتياطي الكوبونات بدقة.', enabled: true },
+      { id: 'pr-undercut', nameAr: 'التسعير التنافسي الذكي', descriptionAr: 'اقتراح سعر أقل من متوسط السوق مع حماية هامش الربح.', enabled: true },
+      { id: 'pr-guard', nameAr: 'تحديد سقف الخصم الآمن للكوبونات', descriptionAr: 'حماية العروض من استنزاف صافي الربح.', enabled: true },
+    ],
+    defaultTools: [
+      { id: 't-pr-eshenly', nameAr: 'مرجع السوق المصري (Eshenly)', purposeAr: 'مقارنة أسعار المنافسين في مصر', url: 'https://www.eshenly.com/' },
+    ],
+  },
+  marketing: {
+    id: 'marketing',
+    roleTitleAr: 'موظف العروض والنمو',
+    shortTitleAr: 'موظف العروض',
+    departmentAr: 'الكوبونات وعروض السيزون',
+    wing: 'commercial',
+    missionAr:
+      'يبتكر عروضاً متنوعة لبداية السيزون وباقتي 60 و660 UC الأكثر طلباً وVIP والسكواد، مع ضمان صافي الربح وتحديد أفضل قناة نشر.',
+    defaultSkills: [
+      { id: 'mk-offers', nameAr: 'هندسة عروض السيزون والسكواد', descriptionAr: 'بناء 4 عروض متنوعة ترفع متوسط السلة بدون خسارة.', enabled: true },
+      { id: 'mk-channel', nameAr: 'اختيار أفضل قناة نشر (فيسبوك/واتساب)', descriptionAr: 'توجيه كل عرض للقناة ذات أعلى معدل تحويل.', enabled: true },
+      { id: 'mk-firebase', nameAr: 'نشر الكوبونات والبانرات مباشرة', descriptionAr: 'حفظ الكوبونات في Firebase وتفعيل شريط المتجر بضغطة زر.', enabled: true },
+    ],
+    defaultTools: [
+      { id: 't-mk-store', nameAr: 'معاينة المتجر الحي', purposeAr: 'مشاهدة الشريط الإعلاني والعروض لايف', url: 'https://redpowe.app/' },
+    ],
+  },
+  social: {
+    id: 'social',
+    roleTitleAr: 'موظف السوشيال ميديا',
+    shortTitleAr: 'موظف السوشيال',
+    departmentAr: 'المحتوى وجدول النشر',
+    wing: 'commercial',
+    missionAr:
+      'يجهّز سكريبتات TikTok/Reels وبوستات فيسبوك وواتساب مع Prompts منظمة جاهزة للنسخ بدون الحاجة لأي API وجدول نشر أسبوعي منظم.',
+    defaultSkills: [
+      { id: 'soc-scripts', nameAr: 'كتابة سكريبتات Reels وTikTok', descriptionAr: 'سيناريوهات 20 ثانية عالية التحويل باللهجة المصرية.', enabled: true },
+      { id: 'soc-prompts', nameAr: 'توليد Prompts منظمة للتصميم والفيديو', descriptionAr: 'تجميع الهوية البصرية والأسعار والمشاهد في Prompt واحد.', enabled: true },
+      { id: 'soc-cal', nameAr: 'إدارة جدول النشر الأسبوعي', descriptionAr: 'مواعيد النشر المثالية بتوقيت القاهرة لكل منصة.', enabled: true },
+    ],
+    defaultTools: [
+      { id: 't-soc-meta', nameAr: 'Meta Business Suite', purposeAr: 'جدولة منشورات فيسبوك وإنستجرام', url: 'https://business.facebook.com/' },
+      { id: 't-soc-tiktok', nameAr: 'TikTok Studio', purposeAr: 'رفع ومتابعة فيديوهات تيك توك', url: 'https://www.tiktok.com/tiktokstudio' },
+    ],
+  },
+  news_design: {
+    id: 'news_design',
+    roleTitleAr: 'موظف أخبار ببجي والتصميم الجرافيكي',
+    shortTitleAr: 'الأخبار والجرافيك',
+    departmentAr: 'مواسم ببجي والهوية البصرية',
+    wing: 'commercial',
+    missionAr:
+      'يتابع حسابات ببجي الرسمية لمعرفة موعد السيزون والمودات الجديدة، ويقترح ثيمات وتصاميم جرافيك ومظاهر مناسبة للموقع والحملات.',
+    defaultSkills: [
+      { id: 'nd-seasons', nameAr: 'رصد مواعيد السيزون والمودات الجديدة', descriptionAr: 'متابعة تحديثات ببجي الرسمية للاستعداد قبل إطلاق السيزون.', enabled: true },
+      { id: 'nd-themes', nameAr: 'اقتراح ستايل وثيمات الموقع', descriptionAr: 'مطابقة ألوان وعناوين المتجر مع المود الحالي (ثلجي / فرعوني / سايبر).', enabled: true },
+      { id: 'nd-graphic', nameAr: 'توليد برومبتات التصميم الجرافيكي', descriptionAr: 'برومبتات جاهزة للمصممين وأدوات توليد الصور بروح Red Power.', enabled: true },
+    ],
+    defaultTools: [
+      { id: 't-nd-pubg-x', nameAr: 'حساب PUBG Mobile الرسمي (X)', purposeAr: 'أخبار التحديثات والسيزون الجديد فور صدورها', url: 'https://x.com/PUBGMOBILE' },
+      { id: 't-nd-pubg-ar', nameAr: 'PUBG Mobile MENA (الشرق الأوسط)', purposeAr: 'إعلانات الأحداث العربية والمواسم', url: 'https://www.facebook.com/PUBGMOBILE.MENA.OFFICIAL' },
+      { id: 't-nd-canva', nameAr: 'Canva Studio', purposeAr: 'تنفيذ البوسترات والبانرات الجرافيكية', url: 'https://www.canva.com/' },
+    ],
+  },
+  expansion: {
+    id: 'expansion',
+    roleTitleAr: 'موظف الألعاب والتوسع (العالمية والكورية)',
+    shortTitleAr: 'الألعاب والتوسع',
+    departmentAr: 'كتالوج الألعاب والاشتراكات',
+    wing: 'operations',
+    missionAr:
+      'يركز على نمو ببجي العالمية والكورية المتاحة في مصر، ويقترح ألعاباً واشتراكات رقمية جديدة ويسمح بتعيين موظف خاص لأي لعبة أو اشتراك جديد.',
+    defaultSkills: [
+      { id: 'ex-global-kr', nameAr: 'إدارة كتالوج ببجي العالمية والكورية', descriptionAr: 'متابعة توفر باقات Global وPUBG KR وعروض الميداليات.', enabled: true },
+      { id: 'ex-hire', nameAr: 'تعيين موظفين لألعاب واشتراكات جديدة', descriptionAr: 'إضافة وكيل متخصص لـ Free Fire أو Valorant أو البطاقات والاشتراكات.', enabled: true },
+      { id: 'ex-egypt', nameAr: 'دراسة المنتجات الرقمية المطلوبة في مصر', descriptionAr: 'تحليل أسهل المنتجات ربحاً عبر إنستا باي وفودافون كاش.', enabled: true },
+    ],
+    defaultTools: [
+      { id: 't-ex-midas', nameAr: 'قائمة ألعاب Midasbuy مصر', purposeAr: 'استكشاف الألعاب المدعومة للشراء من مصر', url: 'https://www.midasbuy.com/midasbuy/eg' },
+    ],
+  },
+  auditor: {
+    id: 'auditor',
+    roleTitleAr: 'موظف مراجعة الإيصالات والعمليات',
+    shortTitleAr: 'موظف الإيصالات',
+    departmentAr: 'العمليات والتحقق الفوري',
+    wing: 'operations',
+    missionAr:
+      'يفحص طلبات Firebase لحظياً، يكشف الإيصالات وأرقام المراجع المكررة، ينبه للتأخير فوق 10–15 دقيقة، ويجهز ردود واتساب الفورية.',
+    defaultSkills: [
+      { id: 'au-fraud', nameAr: 'كشف الإيصالات وأرقام المراجع المكررة', descriptionAr: 'منع استخدام نفس الإيصال أو رقم التحويل في أكثر من طلب.', enabled: true },
+      { id: 'au-sla', nameAr: 'مراقبة سرعة التسليم (SLA 10–15 د)', descriptionAr: 'تصعيد أي طلب متأخر قبل أن يشتكي العميل.', enabled: true },
+      { id: 'au-wa', nameAr: 'تجهيز ردود واتساب الاحترافية', descriptionAr: 'رسائل فورية جاهزة للتأكيد أو طلب توضيح الإيصال.', enabled: true },
+    ],
+    defaultTools: [
+      { id: 't-au-wa', nameAr: 'WhatsApp Web', purposeAr: 'التواصل السريع مع العملاء', url: 'https://web.whatsapp.com/' },
+    ],
+  },
+  seo: {
+    id: 'seo',
+    roleTitleAr: 'موظف تصدر البحث (SEO)',
+    shortTitleAr: 'موظف الـ SEO',
+    departmentAr: 'جوجل ومحركات الذكاء الاصطناعي',
+    wing: 'operations',
+    missionAr:
+      'يدير أرشفة Google Search Console، يراقب Product Schema وrobots.txt وllms.txt، ويستهدف الكلمات المصرية الأعلى بحثاً ويرفع ثقة الموقع.',
+    defaultSkills: [
+      { id: 'seo-schema', nameAr: 'إدارة Product & FAQ Schema', descriptionAr: 'ظهور الأسعار والصور والتقييمات في النتائج الغنية بجوجل.', enabled: true },
+      { id: 'seo-kw', nameAr: 'تحسين الكلمات المفتاحية المصرية', descriptionAr: 'استهداف شحن 60 و660 شدة بإنستا باي وفودافون كاش.', enabled: true },
+      { id: 'seo-eeat', nameAr: 'بناء موثوقية المتجر (E-E-A-T)', descriptionAr: 'رفع مصداقية الموقع أمام جوجل وChatGPT وGemini.', enabled: true },
+    ],
+    defaultTools: [
+      { id: 't-seo-gsc', nameAr: 'Google Search Console', purposeAr: 'التحقق من الإصلاحات وفهرسة الصفحات', url: 'https://search.google.com/search-console' },
+      { id: 't-seo-rich', nameAr: 'اختبار النتائج الغنية (Rich Results)', purposeAr: 'اختبار Product Schema مباشرة', url: 'https://search.google.com/test/rich-results?url=https%3A%2F%2Fredpowe.app%2F' },
+    ],
+  },
+  qa: {
+    id: 'qa',
+    roleTitleAr: 'موظف الجودة والأمان السيبراني',
+    shortTitleAr: 'الجودة والأمان',
+    departmentAr: 'الحماية والاستقرار الفني',
+    wing: 'operations',
+    missionAr:
+      'يفحص أمان Firestore Rules وعناوين الحماية، يمنع تسريب الأسرار، ويدير الـ 31 اختباراً آلياً على GitHub Actions لضمان موقع بلا أخطاء.',
+    defaultSkills: [
+      { id: 'qa-sec', nameAr: 'تدقيق الأمان السيبراني وFirestore Rules', descriptionAr: 'حماية بيانات العملاء ومنع التلاعب في الصلاحيات.', enabled: true },
+      { id: 'qa-ci', nameAr: 'مراقبة GitHub Actions والاختبارات الآلية', descriptionAr: 'تشغيل 31 اختباراً وبناء الإنتاج يومياً.', enabled: true },
+      { id: 'qa-perf', nameAr: 'فحص الأداء وصور WebP', descriptionAr: 'ضمان سرعة فتح المتجر على الموبايل في مصر.', enabled: true },
+    ],
+    defaultTools: [
+      { id: 't-qa-gh', nameAr: 'GitHub Actions CI/CD', purposeAr: 'سجلات الفحص والنشر الآلي', url: `https://github.com/${GITHUB_REPO_SLUG}/actions` },
+      { id: 't-qa-psi', nameAr: 'PageSpeed Insights', purposeAr: 'قياس سرعة الموقع على الموبايل', url: 'https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fredpowe.app%2F' },
+    ],
+  },
+};
+
+export const PUBG_OFFICIAL_NEWS_SOURCES: readonly PubgNewsSourceItem[] = [
+  {
+    id: 'pubg-mena-fb',
+    titleAr: 'الصفحة الرسمية لـ PUBG Mobile الشرق الأوسط (فيسبوك)',
+    channelAr: 'Facebook MENA',
+    url: 'https://www.facebook.com/PUBGMOBILE.MENA.OFFICIAL',
+    whatToWatchAr: 'إعلانات موعد السيزون الجديد، الرويال باس، وفعاليات اللاعبين العرب.',
+  },
+  {
+    id: 'pubg-global-x',
+    titleAr: 'حساب PUBG Mobile الرسمي (X / Twitter)',
+    channelAr: 'X Official',
+    url: 'https://x.com/PUBGMOBILE',
+    whatToWatchAr: 'تسريبات وإطلاقات المودات الجديدة (الثلجي، الفرعوني، X-Suit) فور نزولها.',
+  },
+  {
+    id: 'pubg-yt',
+    titleAr: 'قناة PUBG Mobile الرسمية (YouTube)',
+    channelAr: 'YouTube',
+    url: 'https://www.youtube.com/@PUBGMOBILE',
+    whatToWatchAr: 'تريلرات المودات الجديدة لاستلهام ألوان وهوية بانرات المتجر والريلز.',
+  },
+  {
+    id: 'midasbuy-events',
+    titleAr: 'عروض وفعاليات Midasbuy مصر الرسمية',
+    channelAr: 'Midasbuy EG',
+    url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm',
+    whatToWatchAr: 'رصد عروض البونص الإضافي أو خصم الـ 10% أول ما ينزل للشراء بأرخص تكلفة.',
+  },
+] as const;
+
+export const SEASON_DESIGN_THEMES: readonly SeasonDesignTheme[] = [
+  {
+    id: 'theme-season-crimson',
+    nameAr: 'ثيم بداية السيزون الملكي (Royal Season Launch)',
+    modeAr: 'إطلاق الرويال باس الجديد',
+    paletteHex: ['#B5141C', '#14171F', '#DFB962'],
+    heroHeadlineAr: 'السيزون الجديد بدأ — اشحن الرويال باس بالـ ID',
+    heroSublineAr: 'شحن 325 و660 UC في مصر بإنستا باي 0 عمولة وتسليم خلال 10–15 دقيقة.',
+    designPromptAr:
+      'صمّم بانر Hero عريض (1920×720) لمتجر Red Power Egypt بمناسبة إطلاق سيزون ببجي الجديد: خلفية داكنة فخمة #14171F مع توهج قرمزي #B5141C ولمسات ذهبية #DFB962، شخصية خوذة ليفل 3 مع بطاقة Royale Pass، ونص عربي واضح «السيزون الجديد بدأ — اشحن بالـ ID في 10 دقايق».',
+  },
+  {
+    id: 'theme-frost-subzero',
+    nameAr: 'ثيم المود الثلجي (Frost / Subzero Mode)',
+    modeAr: 'المود الشتوي وبدلات الثلج M4 Glacier',
+    paletteHex: ['#0F172A', '#B5141C', '#E2E8F0'],
+    heroHeadlineAr: 'جهّز حسابك للمود الثلجي بأقوى عروض الشدات',
+    heroSublineAr: 'باقات 60 UC و660 UC و1,800 UC VIP بالـ ID فقط عبر إنستا باي وفودافون كاش.',
+    designPromptAr:
+      'صمّم بوستر جرافيك احترافي (1080×1080) لمتجر Red Power Egypt بثيم المود الثلجي في ببجي: جليد أزرق داكن مع شعار Red Power الأحمر القرمزي المتوهج، صناديق UC ثلجية، وكتابة بارزة لأسعار 60 UC و660 UC بدون عمولة على إنستا باي.',
+  },
+  {
+    id: 'theme-pharaoh-vip',
+    nameAr: 'ثيم الفرعون الذهبي X-Suit (عروض VIP)',
+    modeAr: 'فعاليات بدلات X-Suit والميثيك',
+    paletteHex: ['#14171F', '#DFB962', '#8C0C10'],
+    heroHeadlineAr: 'عروض VIP الذهبية لبدلات X-Suit والصناديق',
+    heroSublineAr: 'اشحن 1,800 و3,850 UC بأفضل سعر في مصر وأولوية تنفيذ فورية.',
+    designPromptAr:
+      'صمّم بطاقة إعلانية فخمة لباقات VIP في Red Power Egypt مستوحاة من بدلة الفرعون الذهبي X-Suit: أسود مطفي مع إضاءة ذهبية ملكية #DFB962 وشريط قرمزي #8C0C10، وإبراز ميزة الأمان 100% بالـ ID فقط.',
+  },
+] as const;
+
+export const EGYPT_EXPANSION_BLUEPRINTS: readonly EgyptExpansionBlueprint[] = [
+  {
+    id: 'bp-freefire',
+    roleTitleAr: 'موظف شحن Free Fire (فري فاير مصر)',
+    departmentAr: 'ألعاب الموبايل — جواهر بالـ ID',
+    categoryAr: 'ألعاب موبايل',
+    targetProductAr: 'جواهر فري فاير (100 / 310 / 520 / 1,060 Diamond)',
+    avgCostEgp: 215,
+    targetPriceEgp: 250,
+    demandLevelAr: 'طلب ضخم جداً في مصر',
+    notesAr: 'نفس شريحة لاعبي ببجي وطرق الدفع (إنستا باي وفودافون كاش) وهامش ربح ممتاز.',
+  },
+  {
+    id: 'bp-valorant',
+    roleTitleAr: 'موظف شحن Valorant & Riot Points',
+    departmentAr: 'ألعاب الكمبيوتر (PC Gaming)',
+    categoryAr: 'ألعاب PC',
+    targetProductAr: 'نقاط فالورانت (475 / 1,000 / 2,050 VP)',
+    avgCostEgp: 460,
+    targetPriceEgp: 525,
+    demandLevelAr: 'متوسط طلب مرتفع (High AOV)',
+    notesAr: 'قيمة سلة شراء أعلى وعملاء يدفعون عبر إنستا باي بانتظام.',
+  },
+  {
+    id: 'bp-cards',
+    roleTitleAr: 'موظف بطاقات PlayStation & Steam',
+    departmentAr: 'البطاقات الرقمية (Gift Cards)',
+    categoryAr: 'بطاقات رقمية',
+    targetProductAr: 'بطاقات PSN وSteam وRoblox (10$ / 20$ / 50$)',
+    avgCostEgp: 495,
+    targetPriceEgp: 550,
+    demandLevelAr: 'طلب مستمر طوال السنة',
+    notesAr: 'تسليم فوري بالأكواد ويحل أزمة قيود الدفع الدولي بالبطاقات المصرية.',
+  },
+  {
+    id: 'bp-subs',
+    roleTitleAr: 'موظف الاشتراكات الرقمية (شاهد / سبوتيفاي / كانفا)',
+    departmentAr: 'الاشتراكات الشهرية المتكررة',
+    categoryAr: 'اشتراكات رقمية',
+    targetProductAr: 'اشتراكات Spotify / Shahid VIP / Canva Pro / ChatGPT',
+    avgCostEgp: 120,
+    targetPriceEgp: 165,
+    demandLevelAr: 'دخل شهري متكرر (Recurring)',
+    notesAr: 'يخلق دخلاً شهرياً ثابتاً لأن العميل يجدد كل شهر تلقائياً.',
+  },
+] as const;
+
 export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
   version: '2.0',
   region: 'EG',
@@ -324,6 +724,66 @@ export const DEFAULT_PRICING_SETTINGS: PricingStrategySettings = {
 };
 
 const PRICING_SETTINGS_KEY = 'red_power_pricing_strategy_v2';
+const CUSTOM_AGENTS_KEY = 'red_power_custom_agents_v1';
+const AGENT_WORKSPACE_EXTRAS_KEY = 'red_power_agent_extras_v1';
+
+export interface PersistedAgentExtras {
+  tasks: CeoTaskItem[];
+  customSkillsByAgent: Record<string, AgentSkillItem[]>;
+  customToolsByAgent: Record<string, AgentToolLink[]>;
+  disabledSkillIds: string[];
+}
+
+export const DEFAULT_CEO_DAILY_TASKS: readonly CeoTaskItem[] = [
+  {
+    id: 'task-mb-1',
+    agentId: 'midasbuy',
+    titleAr: 'مراجعة نسبة خصم عروض Midasbuy مصر اليوم وتحديث تكلفة 60 و660 UC',
+    priority: 'عاجل',
+    done: false,
+    assignedByAr: 'المدير التنفيذي (CEO)',
+  },
+  {
+    id: 'task-pr-1',
+    agentId: 'pricing',
+    titleAr: 'اعتماد الأسعار التنافسية المربحة بعد مقارنة السوق المصري',
+    priority: 'عاجل',
+    done: false,
+    assignedByAr: 'المدير التنفيذي (CEO)',
+  },
+  {
+    id: 'task-mk-1',
+    agentId: 'marketing',
+    titleAr: 'تفعيل عرض بداية السيزون لباقة 660 UC بضمان صفر خسارة',
+    priority: 'عالي',
+    done: false,
+    assignedByAr: 'المدير التنفيذي (CEO)',
+  },
+  {
+    id: 'task-seo-1',
+    agentId: 'seo',
+    titleAr: 'تأكيد «التحقق من الإصلاح» في Google Search Console وربط صفحات السوشيال',
+    priority: 'عاجل',
+    done: false,
+    assignedByAr: 'المدير التنفيذي (CEO)',
+  },
+  {
+    id: 'task-nd-1',
+    agentId: 'news_design',
+    titleAr: 'متابعة أخبار السيزون الجديد وتجهيز ثيم وبانر جرافيك للمتجر',
+    priority: 'متوسط',
+    done: false,
+    assignedByAr: 'المدير التنفيذي (CEO)',
+  },
+  {
+    id: 'task-ex-1',
+    agentId: 'expansion',
+    titleAr: 'تقييم إضافة لعبة Free Fire أو بطاقات PlayStation لزيادة أرباح الشهر',
+    priority: 'متوسط',
+    done: false,
+    assignedByAr: 'المدير التنفيذي (CEO)',
+  },
+];
 
 export function loadPricingSettings(): PricingStrategySettings {
   if (typeof window === 'undefined') return { ...DEFAULT_PRICING_SETTINGS, customMidasbuyCosts: {} };
@@ -363,7 +823,66 @@ export function savePricingSettings(settings: PricingStrategySettings): void {
   try {
     window.localStorage.setItem(PRICING_SETTINGS_KEY, JSON.stringify(settings));
   } catch {
-    // ignore storage errors
+    // ignore
+  }
+}
+
+export function loadCustomAgents(): CustomHiredAgent[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_AGENTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomAgents(agents: readonly CustomHiredAgent[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CUSTOM_AGENTS_KEY, JSON.stringify(agents));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadAgentWorkspaceExtras(): PersistedAgentExtras {
+  const fallback: PersistedAgentExtras = {
+    tasks: DEFAULT_CEO_DAILY_TASKS.map((t) => ({ ...t })),
+    customSkillsByAgent: {},
+    customToolsByAgent: {},
+    disabledSkillIds: [],
+  };
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(AGENT_WORKSPACE_EXTRAS_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<PersistedAgentExtras>;
+    return {
+      tasks: Array.isArray(parsed.tasks) && parsed.tasks.length > 0 ? parsed.tasks : fallback.tasks,
+      customSkillsByAgent:
+        parsed.customSkillsByAgent && typeof parsed.customSkillsByAgent === 'object'
+          ? parsed.customSkillsByAgent
+          : {},
+      customToolsByAgent:
+        parsed.customToolsByAgent && typeof parsed.customToolsByAgent === 'object'
+          ? parsed.customToolsByAgent
+          : {},
+      disabledSkillIds: Array.isArray(parsed.disabledSkillIds) ? parsed.disabledSkillIds : [],
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveAgentWorkspaceExtras(extras: PersistedAgentExtras): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(AGENT_WORKSPACE_EXTRAS_KEY, JSON.stringify(extras));
+  } catch {
+    // ignore
   }
 }
 
@@ -500,7 +1019,6 @@ export async function fetchMarketIntelSnapshot(): Promise<MarketIntelSnapshot> {
     // Keep DEFAULT_MARKET_INTEL fallback
   }
 
-  // Try real-time live Midasbuy Egypt prices from Red Power's Chromium worker on Azure
   try {
     const liveRes = await fetch(AZURE_MIDASBUY_PRICES_URL, {
       headers: { Accept: 'application/json' },
@@ -537,7 +1055,7 @@ export async function fetchMarketIntelSnapshot(): Promise<MarketIntelSnapshot> {
       }
     }
   } catch {
-    // Gracefully keep cached_snapshot when Azure worker is cold or unreachable
+    // Gracefully keep cached_snapshot
   }
 
   return snapshot;
@@ -676,6 +1194,125 @@ export function analyzeCompetitivePricing(
       positionLabelAr,
     };
   });
+}
+
+/**
+ * CEO Executive Brain: computes monthly revenue & estimated net profit from Firestore orders,
+ * diagnoses why the store is losing visibility/profit, and proposes concrete growth playbooks.
+ */
+export function buildCeoExecutiveReport(input: {
+  orders: readonly StoreOrder[];
+  pricingRows: readonly CompetitivePriceRow[];
+  storeSettings: StoreSettings;
+  coupons: readonly CouponOffer[];
+  customAgentsCount: number;
+  nowMs?: number;
+}): CeoExecutiveReport {
+  const now = new Date(input.nowMs ?? Date.now());
+  const monthStartMs = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+
+  const completed = input.orders.filter((o) => o.status === 'completed');
+  const monthCompleted = completed.filter((o) => {
+    const ts = Date.parse(o.createdAtIso);
+    return Number.isFinite(ts) && ts >= monthStartMs;
+  });
+
+  const allTimeRevenueEgp = completed.reduce((s, o) => s + (o.totalEgp || 0), 0);
+  const monthRevenueEgp = monthCompleted.reduce((s, o) => s + (o.totalEgp || 0), 0);
+
+  const validMargins = input.pricingRows.map((r) => Math.max(0, r.marginInstapayPct));
+  const avgProfitMarginPct =
+    validMargins.length > 0
+      ? Math.round(validMargins.reduce((a, b) => a + b, 0) / validMargins.length)
+      : 10;
+
+  const pkgProfitMap = new Map(input.pricingRows.map((r) => [r.packageId, Math.max(0, r.netProfitInstapayEgp)]));
+  const monthEstimatedProfitEgp = monthCompleted.reduce((sum, o) => {
+    const mapped = o.packageId ? pkgProfitMap.get(o.packageId) : undefined;
+    if (typeof mapped === 'number') return sum + mapped;
+    return sum + Math.round((o.totalEgp || 0) * (Math.max(8, avgProfitMarginPct) / 100));
+  }, 0);
+
+  const bottlenecks: Array<CeoExecutiveReport['bottlenecks'][number]> = [];
+  const lowMarginCount = input.pricingRows.filter((r) => r.positionStatus === 'raise_margin').length;
+  if (lowMarginCount > 0) {
+    bottlenecks.push({
+      id: 'bn-margin',
+      areaAr: 'الربحية والتسعير',
+      severity: 'عاجل',
+      problemAr: `يوجد ${lowMarginCount} باقة سعرها قريب من تكلفة Midasbuy أو تحتها مما يأكل مكسبك.`,
+      solutionAr: 'افتح مكتب موظف الربحية واضغط «اعتماد الأسعار المقترحة» أو فعّل نسبة خصم Midasbuy الفعلية.',
+      targetAgentId: 'pricing',
+    });
+  }
+
+  bottlenecks.push({
+    id: 'bn-seo-trust',
+    areaAr: 'الظهور في جوجل والسوق',
+    severity: 'عاجل',
+    problemAr: 'الدومين حديث بدون تقييمات خارجية كافية أو صفحات سوشيال مربوطة في جوجل، فيتأخر التصدر.',
+    solutionAr: 'نفّذ خطة موظف الـ SEO: اضغط Validate Fix في Search Console وأنشئ Google Business + Trustpilot + محتوى تيك توك أسبوعي.',
+    targetAgentId: 'seo',
+  });
+
+  if (input.storeSettings.whatsappNumber.replace(/\D/g, '').length < 10) {
+    bottlenecks.push({
+      id: 'bn-wa',
+      areaAr: 'ثقة العملاء والتحويل',
+      severity: 'عاجل',
+      problemAr: 'رقم واتساب الدعم غير مضاف في الإعدادات مما يقلل ثقة الزوار الجدد قبل التحويل.',
+      solutionAr: 'أضف رقم واتساب الدعم من إعدادات الدفع لرفع معدل إتمام الطلبات.',
+      targetAgentId: 'qa',
+    });
+  }
+
+  if (input.coupons.filter((c) => c.active).length === 0) {
+    bottlenecks.push({
+      id: 'bn-coupons',
+      areaAr: 'تحفيز الشراء',
+      severity: 'متوسط',
+      problemAr: 'لا يوجد كوبون خصم آمن نشط حالياً لتحفيز زوار بداية السيزون على الشراء الفوري.',
+      solutionAr: 'اعتمد كوبون بداية السيزون الآمن على 660 UC فأعلى من مكتب موظف العروض.',
+      targetAgentId: 'marketing',
+    });
+  }
+
+  const growthPlaybooks: CeoExecutiveReport['growthPlaybooks'] = [
+    {
+      id: 'gp-60-660',
+      titleAr: 'مضاعفة مبيعات 60 UC و660 UC بإنستا باي 0 عمولة',
+      impactAr: 'أسرع تدفق نقدي يومي',
+      actionAr: 'استهدف لاعبي بداية السيزون بفيديوهات TikTok 20 ثانية تبرز السعر الرسمي و0 عمولة إنستا باي.',
+      targetAgentId: 'social',
+    },
+    {
+      id: 'gp-season-theme',
+      titleAr: 'تحديث شكل وعروض المتجر مع كل سيزون ومود جديد في ببجي',
+      impactAr: 'رفع معدل التحويل +25%',
+      actionAr: 'تابع حسابات ببجي الرسمية عبر موظف الأخبار والجرافيك وغيّر بانر الـ Hero قبل إطلاق كل سيزون بيومين.',
+      targetAgentId: 'news_design',
+    },
+    {
+      id: 'gp-expand-egypt',
+      titleAr:
+        input.customAgentsCount > 0
+          ? `تفعيل مبيعات الـ ${input.customAgentsCount} أقسام الجديدة بجانب ببجي`
+          : 'التوسع في Free Fire وValorant وبطاقات PlayStation والاشتراكات',
+      impactAr: 'مصادر ربح إضافية طوال الشهر',
+      actionAr: 'افتح موظف الألعاب والتوسع وعيّن موظفاً متخصصاً لأكثر الألعاب والاشتراكات طلباً في مصر.',
+      targetAgentId: 'expansion',
+    },
+  ];
+
+  return {
+    monthOrdersCount: monthCompleted.length,
+    monthRevenueEgp,
+    monthEstimatedProfitEgp,
+    allTimeRevenueEgp,
+    avgProfitMarginPct,
+    bottlenecks,
+    growthPlaybooks,
+  };
 }
 
 function formatTimeAgoAr(iso: string): string {
@@ -870,7 +1507,6 @@ export function generateMarketingPlanWithAgent(
   const pack660 = effectivePricing.find((r) => r.packageId === 'uc-660');
   const pack1800 = effectivePricing.find((r) => r.packageId === 'uc-1800');
 
-  // Anchor coupon strictly on 660 UC recommended/profitable price so net profit is ALWAYS positive
   const anchorTier = pack660 ?? effectivePricing[0];
   const anchorPrice = Math.max(anchorTier?.currentStorePriceEgp ?? 555, anchorTier?.recommendedPriceEgp ?? 555);
   const anchorProfitBefore = Math.max(15, anchorPrice - (anchorTier?.midasbuyCostEgp ?? 510));
@@ -901,7 +1537,6 @@ export function generateMarketingPlanWithAgent(
     isProfitSafe: guaranteedAfterDiscount > 0 && discountSharePct <= 35,
   };
 
-  // 4 Diverse Profit-Verified Offers specifically tailored to 60 UC, 660 UC, Season Launch, and VIP 1,800 UC
   const vipPrice = Math.max(pack1800?.currentStorePriceEgp ?? 1400, pack1800?.recommendedPriceEgp ?? 1400);
   const vipProfit = Math.max(40, vipPrice - (pack1800?.midasbuyCostEgp ?? 1275));
   const vipSafeDiscount = Math.max(15, Math.min(35, floorToNearest5(vipProfit * 0.25) || 15));
@@ -932,7 +1567,7 @@ export function generateMarketingPlanWithAgent(
       id: 'offer-vip-1800',
       titleAr: 'عرض VIP للعملاء الكبار (1,800 UC فأعلى)',
       occasionAr: 'تفعيل الصناديق والميثيك',
-      bestChannelAr: 'برودكاست واتساب للعملاء السابقين (أعلى نسبة إغلاق)',
+      bestChannelAr: 'برودكاست واتساب للعملاء السابقين',
       targetPackAr: `1,800 UC VIP (${formatEgp(vipPrice)})`,
       offerMechanicAr: `خصم VIP آمن ${vipSafeDiscount} ج.م للطلبات من ${formatEgp(vipPrice)} فأعلى`,
       guaranteedProfitAr: `صافي ربح مضمون +${formatEgp(vipProfit - vipSafeDiscount)} بعد الخصم`,
@@ -953,7 +1588,7 @@ export function generateMarketingPlanWithAgent(
       occasionAr: 'سهرات الخميس والجمعة',
       bestChannelAr: 'جروبات واتساب والكلانات',
       targetPackAr: `2 × 660 UC (${formatEgp(anchorPrice * 2)})`,
-      offerMechanicAr: `اشحن لك ولصاحبك في طلب واحد واحصل على خصم ${safeDiscountEgp * 2} ج.م (مضاعفة حجم الطلب)`,
+      offerMechanicAr: `اشحن لك ولصاحبك في طلب واحد واحصل على خصم ${safeDiscountEgp * 2} ج.م`,
       guaranteedProfitAr: `صافي ربح مضمون +${formatEgp(guaranteedAfterDiscount * 2)} في العملية`,
       readyCopyAr: `🎮 عرض السكواد من Red Power Egypt!\nاجمع مع صاحبك واشحنوا باقتين 660 UC في طلب واحد بخصم ${safeDiscountEgp * 2} ج.م وعمولة 0 على إنستا باي!\n🔗 https://redpowe.app/`,
     },
@@ -994,10 +1629,6 @@ export function generateMarketingPlanWithAgent(
   };
 }
 
-/**
- * Social Media & Campaigns Studio Agent — 100% Zero-API-Key Ready!
- * Includes structured, click-to-view AI Prompts organized by Visual Identity, Real Prices, Safe Offer, Script, and CTA.
- */
 export function generateSocialCampaignKit(
   marketing: MarketingSuggestion,
   pricingRows: readonly CompetitivePriceRow[],
@@ -1034,7 +1665,7 @@ export function generateSocialCampaignKit(
         '- المشهد 1 (الخطاف 3 ثوانٍ): نص عريض «بداية السيزون = شحن بدون عمولة!» مع شعار Red Power وشخصية خوذة ليفل 3.',
         '- المشهد 2 (العرض 8 ثوانٍ): كارت أسعار واضح لـ 60 UC و660 UC + شعار InstaPay (0 ج.م عمولة) وفودافون كاش.',
         '- المشهد 3 (الثقة والتنفيذ 5 ثوانٍ): «بالـ ID فقط بدون كلمة مرور · تسليم 10–15 دقيقة».',
-        '- المشهد 4 (CTA 4 ثوانٍ): زر بارز «اشحن الآن من redpowe.app» + كود الخصم ' + code,
+        `- المشهد 4 (CTA 4 ثوانٍ): زر بارز «اشحن الآن من redpowe.app» + كود الخصم ${code}`,
       ].join('\n'),
     },
     {
@@ -1050,7 +1681,7 @@ export function generateSocialCampaignKit(
         'صمّم بوستر سوشيال ميديا مربع (1080×1080) لمتجر Red Power Egypt لشحن شدات ببجي في مصر.',
         '=== [2] العناصر المطلوبة في الصورة ===',
         '- الخلفية: داكنة #0B0D12 مع توهج أحمر قرمزي #B5141C وصورة صناديق UC الذهبية.',
-        `- العنوان الرئيسي بالعربي: «عروض بداية السيزون — شحن بالـ ID فقط»`,
+        '- العنوان الرئيسي بالعربي: «عروض بداية السيزون — شحن بالـ ID فقط»',
         `- بطاقتان بارزتان: «60 UC بـ ${p60} ج.م» و «660 UC بـ ${p660} ج.م».`,
         `- شريط سفلي: شعارات InstaPay (0 عمولة) + Vodafone Cash + Orange + e& + رابط redpowe.app + كود ${code}.`,
       ].join('\n'),
@@ -1075,10 +1706,6 @@ export function generateSocialCampaignKit(
   ];
 }
 
-/**
- * QA, Technical & Security Engineer Agent.
- * Audits Security (Headers, Firestore Rules, ID-only, Fraud shield), Technical quality, and Operations.
- */
 export function runStoreHealthAuditWithAgent(input: {
   orders: readonly StoreOrder[];
   coupons: readonly CouponOffer[];
@@ -1088,7 +1715,6 @@ export function runStoreHealthAuditWithAgent(input: {
 }): { score: number; checks: StoreHealthCheck[] } {
   const checks: StoreHealthCheck[] = [];
 
-  // Security Pillar
   checks.push({
     id: 'sec-headers-rules',
     category: 'security',
@@ -1102,19 +1728,17 @@ export function runStoreHealthAuditWithAgent(input: {
     category: 'security',
     status: 'pass',
     titleAr: 'لا توجد مفاتيح API مكشوفة في مستودع GitHub العام',
-    detailAr: 'جميع مفاتيح Gemini والبيانات الحساسة معزولة عن الكود المصدري العام مع شحن بالـ ID فقط بدون كلمات مرور.',
+    detailAr: 'جميع البيانات الحساسة معزولة عن الكود المصدري العام مع شحن بالـ ID فقط بدون كلمات مرور.',
   });
 
-  // Technical Pillar
   checks.push({
     id: 'tech-perf-ci',
     category: 'technical',
     status: 'pass',
-    titleAr: 'جودة الكود والأداء (TypeScript + WebP + 30 اختبار آلي)',
+    titleAr: 'جودة الكود والأداء (TypeScript + WebP + اختبارات آلية)',
     detailAr: 'صور WebP مضغوطة، تحميل كسول لـ Firebase Auth، وفحص يومي آلي عبر GitHub Actions QA.',
   });
 
-  // SEO Pillar
   checks.push({
     id: 'seo-landing-pages',
     category: 'seo',
@@ -1123,7 +1747,6 @@ export function runStoreHealthAuditWithAgent(input: {
     detailAr: 'تمت إضافة صور المنتجات وسياسة الاسترجاع والشحن الرقمي وإصلاح robots.txt (0 أخطاء).',
   });
 
-  // Payments & Ops Pillar
   const cleanWa = input.storeSettings.whatsappNumber.replace(/\D/g, '');
   checks.push(
     cleanWa.length >= 10
@@ -1203,40 +1826,37 @@ export function buildAgentCollaborationHandoffs(input: {
     {
       id: 'handoff-midasbuy-pricing',
       fromAgentId: 'midasbuy',
-      fromNameAr: 'مراقب Midasbuy',
+      fromNameAr: 'موظف Midasbuy',
       toAgentId: 'pricing',
-      toNameAr: 'محلل الربحية',
-      messageAr: `مرجع 660 UC الحقيقي ${formatEgp(p660?.midasbuyCostEgp ?? 510)} مقابل سوق ${formatEgp(p660?.competitorAvgEgp ?? 590)}.`,
+      toNameAr: 'موظف الربحية',
+      messageAr: `مرجع 660 UC الفعلي ${formatEgp(p660?.midasbuyCostEgp ?? 510)} مقابل سوق ${formatEgp(p660?.competitorAvgEgp ?? 590)}.`,
       timeLabelAr: 'مباشر',
     },
     {
       id: 'handoff-pricing-marketing',
       fromAgentId: 'pricing',
-      fromNameAr: 'محلل الربحية',
+      fromNameAr: 'موظف الربحية',
       toAgentId: 'marketing',
-      toNameAr: 'مدير العروض',
+      toNameAr: 'موظف العروض',
       messageAr: `اعتمد خصم ${evalCoupon.coupon.discountEgp} ج.م على 660 UC فأعلى (صافي مضمون +${evalCoupon.guaranteedNetProfitAfterDiscountEgp} ج.م).`,
       timeLabelAr: 'مباشر',
     },
     {
       id: 'handoff-marketing-social',
       fromAgentId: 'marketing',
-      fromNameAr: 'مدير العروض',
+      fromNameAr: 'موظف العروض',
       toAgentId: 'social',
-      toNameAr: 'السوشيال ميديا',
-      messageAr: `سلّم عروض 60 UC و660 UC وبداية السيزون لتجهيز برومبتات TikTok وفيسبوك وواتساب.`,
+      toNameAr: 'موظف السوشيال',
+      messageAr: `سلّم عروض بداية السيزون و60/660 UC لتجهيز برومبتات TikTok وفيسبوك.`,
       timeLabelAr: 'مباشر',
     },
     {
-      id: 'handoff-auditor-qa',
-      fromAgentId: 'auditor',
-      fromNameAr: 'مدير الإيصالات',
-      toAgentId: 'qa',
-      toNameAr: 'الجودة والأمان',
-      messageAr:
-        input.orderAudits.length > 0
-          ? `${input.orderAudits.length} طلب قيد التدقيق · الأمان والاستقرار ${input.healthScore}%.`
-          : `الطابور نظيف والأمان السيبراني والجودة ${input.healthScore}%.`,
+      id: 'handoff-news-social',
+      fromAgentId: 'news_design',
+      fromNameAr: 'الأخبار والجرافيك',
+      toAgentId: 'seo',
+      toNameAr: 'موظف الـ SEO',
+      messageAr: 'تنسيق ثيم السيزون الجديد وعناوين الهيرو لتصدر البحث قبل انطلاق الموسم.',
       timeLabelAr: 'مباشر',
     },
   ];
@@ -1254,11 +1874,20 @@ export function buildLiveAgentActivityFeed(input: {
 
   const pack660 = input.pricingRows.find((r) => r.packageId === 'uc-660');
   events.push({
+    id: 'ceo-briefing',
+    agentId: 'ceo',
+    agentNameAr: 'المدير التنفيذي (CEO)',
+    level: 'info',
+    messageAr: `وزّع مهام اليوم على الأقسام ويراقب أرباح الشهر وخطط تصدر السوق.`,
+    timeLabelAr: 'مباشر',
+  });
+
+  events.push({
     id: 'midasbuy-sync',
     agentId: 'midasbuy',
-    agentNameAr: 'مراقب Midasbuy مصر',
+    agentNameAr: 'موظف Midasbuy والموردين',
     level: 'success',
-    messageAr: `تحديث مرجع Midasbuy مصر الحقيقي: 60 UC (~51 ج.م) · 660 UC (~${pack660?.midasbuyCostEgp ?? 510} ج.م).`,
+    messageAr: `مرجع Midasbuy مصر: 60 UC (${formatEgp(input.pricingRows.find((r) => r.packageId === 'uc-60')?.midasbuyCostEgp ?? 51)}) · 660 UC (${formatEgp(pack660?.midasbuyCostEgp ?? 510)}).`,
     timeLabelAr: formatTimeAgoAr(input.marketUpdatedAt),
   });
 
@@ -1266,28 +1895,28 @@ export function buildLiveAgentActivityFeed(input: {
     events.push({
       id: 'pricing-check',
       agentId: 'pricing',
-      agentNameAr: 'محلل الربحية',
+      agentNameAr: 'موظف الربحية والمنافسين',
       level: pack660.positionStatus === 'optimal' ? 'success' : 'warn',
-      messageAr: `660 UC: المرجع ${formatEgp(pack660.midasbuyCostEgp)} · المنافسون ${formatEgp(pack660.competitorMinEgp)}–${formatEgp(pack660.competitorAvgEgp)} · المقترح ${formatEgp(pack660.recommendedPriceEgp)} (+${pack660.recommendedProfitEgp} ج.م ربح).`,
+      messageAr: `660 UC: المقترح ${formatEgp(pack660.recommendedPriceEgp)} (+${pack660.recommendedProfitEgp} ج.م صافي) مقابل متوسط السوق ${formatEgp(pack660.competitorAvgEgp)}.`,
       timeLabelAr: 'مباشر',
     });
   }
 
   events.push({
-    id: 'marketing-safe-coupon',
-    agentId: 'marketing',
-    agentNameAr: 'مدير العروض',
-    level: 'success',
-    messageAr: `جهّز 4 عروض متنوعة لبداية السيزون و60/660 UC بكود آمن ${input.marketing.suggestedCoupon.code}.`,
+    id: 'news-design-sync',
+    agentId: 'news_design',
+    agentNameAr: 'موظف الأخبار والجرافيك',
+    level: 'info',
+    messageAr: '3 ثيمات موسمية وبرومبتات تصميم جرافيك جاهزة لمواكبة تحديثات ببجي.',
     timeLabelAr: 'مباشر',
   });
 
   events.push({
-    id: 'social-ready',
-    agentId: 'social',
-    agentNameAr: 'وكيل السوشيال ميديا',
-    level: 'info',
-    messageAr: `3 حملات منظمة مع Prompt جاهز للنسخ وخطة نشر 5 أيام بدون حاجة لأي API.`,
+    id: 'marketing-safe-coupon',
+    agentId: 'marketing',
+    agentNameAr: 'موظف العروض والنمو',
+    level: 'success',
+    messageAr: `4 عروض متنوعة لبداية السيزون و60/660 UC بكود آمن ${input.marketing.suggestedCoupon.code}.`,
     timeLabelAr: 'مباشر',
   });
 
@@ -1295,7 +1924,7 @@ export function buildLiveAgentActivityFeed(input: {
     events.push({
       id: 'auditor-clear',
       agentId: 'auditor',
-      agentNameAr: 'مدير الإيصالات',
+      agentNameAr: 'موظف الإيصالات والعمليات',
       level: 'success',
       messageAr: 'طابور Firebase نظيف — لا توجد إيصالات مكررة أو تأخير.',
       timeLabelAr: 'مباشر',
@@ -1305,7 +1934,7 @@ export function buildLiveAgentActivityFeed(input: {
       events.push({
         id: `audit-${audit.orderNumber}`,
         agentId: 'auditor',
-        agentNameAr: 'مدير الإيصالات',
+        agentNameAr: 'موظف الإيصالات والعمليات',
         level: audit.riskLevel === 'high' ? 'alert' : audit.riskLevel === 'medium' ? 'warn' : 'info',
         messageAr:
           audit.flagsAr.length > 0
@@ -1322,7 +1951,7 @@ export function buildLiveAgentActivityFeed(input: {
     events.push({
       id: `gh-${run.id}`,
       agentId: run.name.toLowerCase().includes('market') ? 'midasbuy' : 'qa',
-      agentNameAr: run.name.toLowerCase().includes('market') ? 'مراقب السوق السحابي' : 'مهندس الجودة والأمان',
+      agentNameAr: run.name.toLowerCase().includes('market') ? 'موظف Midasbuy السحابي' : 'موظف الجودة والأمان',
       level: running ? 'info' : ok ? 'success' : 'alert',
       messageAr: `${run.name} (${run.headShaShort || 'main'}) — ${running ? 'قيد التشغيل' : ok ? 'ناجح' : run.conclusion ?? run.status}`,
       timeLabelAr: formatTimeAgoAr(run.createdAt),
