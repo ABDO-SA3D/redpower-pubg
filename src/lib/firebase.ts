@@ -227,6 +227,16 @@ export function buildFirestoreErrorInfo(
   };
 }
 
+export async function getCurrentFirebaseIdToken(): Promise<string | null> {
+  try {
+    const user = cachedAuth?.currentUser ?? null;
+    if (!user) return null;
+    return await user.getIdToken();
+  } catch {
+    return null;
+  }
+}
+
 export function logFirestoreError(
   error: unknown,
   operationType: OperationType,

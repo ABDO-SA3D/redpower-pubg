@@ -12,7 +12,9 @@ WORKDIR /app
 # تثبيت المكتبات الأساسية فقط عشان الـ Build يبقى سريع وخفيف
 RUN npm init -y && npm pkg set type=module && npm install express@4 tsx
 
+COPY shared ./shared
 COPY server/midasbuyLookup.ts ./server/midasbuyLookup.ts
+COPY server/workforce ./server/workforce
 COPY server/lookupServer.ts ./server/lookupServer.ts
 
 ENV NODE_ENV=production

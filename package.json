@@ -13,7 +13,7 @@
     "clean": "node -e \"import('fs').then(fs=>{fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('server.js',{force:true});})\"",
     "lint": "tsc --noEmit",
     "rules:lint": "eslint firestore.rules",
-    "test": "tsx --test server/midasbuyLookup.test.ts src/utils/storeData.test.ts src/utils/responsiveImages.test.ts src/utils/agentDiscovery.test.ts src/services/localApi.test.ts src/services/aiAgentsService.test.ts"
+    "test": "tsx --test server/midasbuyLookup.test.ts src/utils/storeData.test.ts src/utils/responsiveImages.test.ts src/utils/agentDiscovery.test.ts src/services/localApi.test.ts src/services/aiAgentsService.test.ts shared/workforce/workforce.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

@@ -12,6 +12,18 @@ import {
   midasbuyWorker,
 } from './server/midasbuyLookup.ts';
 import {
+  DEFAULT_MIDASBUY_TIERS,
+  createDefaultLiveStoreContext,
+  type LiveStoreContextSnapshot,
+  type RuntimeOrderSnapshot,
+} from './shared/workforce/index.ts';
+import {
+  createWorkforceRouter,
+  mergeLiveMidasbuyIntoTiers,
+  startWorkforceHeartbeatScheduler,
+  verifyFirebaseAdminBearerToken,
+} from './server/workforce/workforceRoutes.ts';
+import {
   addStoredReview,
   adminCreateAccount,
   adminDeleteAccount,
@@ -115,6 +127,7 @@ async function startServer() {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use('/api/orders', express.json({ limit: '400kb' }));
+  app.use('/api/workforce', express.json({ limit: '256kb' }));
   app.use(express.json({ limit: '64kb' }));
 
   // Defensive HTTP Security Headers & Strict Secret/Dotfile Blocking on every response
@@ -746,6 +759,111 @@ async function startServer() {
     };
     res.status(503).json(body);
   });
+
+  // Autonomous Multi-Agent Workforce OS Backend Routes (Admin-Protected)
+  const buildServerLiveWorkforceContext = async (
+    clientOverlay?: Partial<LiveStoreContextSnapshot>,
+  ): Promise<LiveStoreContextSnapshot> => {
+    const defaults = createDefaultLiveStoreContext();
+    const settings = getStoreSettings();
+    const reviews = getStoredReviews();
+    const coupons = getStoredCoupons();
+    const localOrders = getOrdersForSession({
+      uid: 'system-admin',
+      displayName: 'Admin',
+      email: 'saadabdo380@gmail.com',
+      emailVerified: true,
+      role: 'admin',
+      provider: 'admin',
+    });
+
+    const mapOrder = (o: StoredOrder): RuntimeOrderSnapshot => ({
+      orderNumber: o.orderNumber,
+      customerName: o.customerName,
+      customerPhone: o.senderAccount,
+      createdAtIso: o.createdAtIso,
+      updatedAtIso: o.updatedAtIso,
+      gameTitleAr: o.gameTitleAr,
+      playerId: o.playerId,
+      playerName: o.playerName,
+      totalUc: o.totalUc,
+      totalEgp: o.totalEgp,
+      itemsSummaryAr: o.itemsSummaryAr,
+      paymentMethod: o.paymentMethod,
+      walletProvider: o.walletProvider,
+      senderAccount: o.senderAccount,
+      transferRef: o.transferRef,
+      status: o.status,
+    });
+
+    let liveMidasbuyItems: Array<{
+      packageId: string;
+      costEgp: number;
+      originalPriceEgp?: number;
+      discountPct?: number;
+    }> = [];
+    try {
+      const mRes = await midasbuyWorker.fetchLivePrices(false);
+      if (mRes.ok && mRes.items.length > 0) {
+        liveMidasbuyItems = mRes.items.map((item) => ({
+          packageId: item.packageId,
+          costEgp: item.priceEgp,
+          originalPriceEgp: item.originalPriceEgp,
+          discountPct: item.discountPct,
+        }));
+      }
+    } catch {
+      // Fallback to deterministic defaults if Midasbuy is temporarily unreachable
+    }
+
+    const storePrices = {
+      ...defaults.storePricesByPack,
+      ...(clientOverlay?.storePricesByPack ?? {}),
+    };
+    const tiers =
+      clientOverlay?.midasbuyTiers && clientOverlay.midasbuyTiers.length > 0
+        ? clientOverlay.midasbuyTiers
+        : mergeLiveMidasbuyIntoTiers(DEFAULT_MIDASBUY_TIERS, liveMidasbuyItems, storePrices);
+
+    const avgRating =
+      reviews.length > 0
+        ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10
+        : defaults.avgReviewRating;
+
+    return {
+      ...defaults,
+      orders:
+        clientOverlay?.orders && clientOverlay.orders.length > 0
+          ? clientOverlay.orders
+          : localOrders.map(mapOrder),
+      couponsCount: clientOverlay?.couponsCount ?? coupons.length,
+      reviewsCount: clientOverlay?.reviewsCount ?? Math.max(reviews.length, defaults.reviewsCount),
+      avgReviewRating: clientOverlay?.avgReviewRating ?? avgRating,
+      whatsappNumber: clientOverlay?.whatsappNumber || settings.whatsappNumber || defaults.whatsappNumber,
+      instapayAccount: clientOverlay?.instapayAccount || settings.instapayAccount || defaults.instapayAccount,
+      ewalletNumber: clientOverlay?.ewalletNumber || settings.ewalletNumber || defaults.ewalletNumber,
+      storePricesByPack: storePrices,
+      midasbuyTiers: tiers,
+      marketUpdatedAt: clientOverlay?.marketUpdatedAt || new Date().toISOString(),
+      competitorsCount: clientOverlay?.competitorsCount ?? defaults.competitorsCount,
+    };
+  };
+
+  app.use(
+    '/api/workforce',
+    createWorkforceRouter({
+      verifyAdminRequest: async (req) => {
+        const session = getSessionFromCookieHeader(req.headers.cookie);
+        if (session && (session.role === 'admin' || isEmailAuthorizedAdmin(session.email))) {
+          return { ok: true, email: session.email };
+        }
+        return verifyFirebaseAdminBearerToken(req.headers.authorization);
+      },
+      getLiveStoreContext: buildServerLiveWorkforceContext,
+    }),
+  );
+
+  startWorkforceHeartbeatScheduler(() => buildServerLiveWorkforceContext());
 
   if (!isProd) {
     const vite = await createViteServer({

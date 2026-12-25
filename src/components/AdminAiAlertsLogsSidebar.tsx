@@ -7,18 +7,32 @@ import {
   ExternalLink,
   X,
 } from 'lucide-react';
-import type {
-  AgentActivityEvent,
-  AgentId,
-  MarketPriceAlert,
-} from '../services/aiAgentsService';
+export interface SidebarAlertItem {
+  id: string;
+  severity: 'critical' | 'warning' | 'promo' | 'info';
+  badgeAr: string;
+  titleAr: string;
+  detailAr: string;
+  targetAgentId: string;
+  actionLabelAr: string;
+}
+
+export interface SidebarLogItem {
+  id: string;
+  agentId: string;
+  agentNameAr: string;
+  messageAr: string;
+  timeLabelAr: string;
+  level: 'info' | 'success' | 'warn' | 'alert';
+  url?: string;
+}
 
 interface AdminAiAlertsLogsSidebarProps {
-  alerts: readonly MarketPriceAlert[];
-  liveLogs: readonly AgentActivityEvent[];
+  alerts: readonly SidebarAlertItem[];
+  liveLogs: readonly SidebarLogItem[];
   competitorsCount: number;
   onDismissAlert: (alertId: string) => void;
-  onOpenAgent: (agentId: AgentId) => void;
+  onOpenAgent: (agentId: string) => void;
   onFixLosingPrices: () => void;
 }
 

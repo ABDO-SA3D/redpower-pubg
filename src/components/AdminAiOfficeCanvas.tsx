@@ -7,6 +7,7 @@ import {
   Gamepad2,
   Globe,
   Megaphone,
+  Newspaper,
   Palette,
   Plus,
   RefreshCw,
@@ -14,12 +15,13 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
+  Wallet,
+  Workflow,
   Wrench,
 } from 'lucide-react';
-import type { AgentCollaborationHandoff, AgentId } from '../services/aiAgentsService';
 
 export interface OfficeDeskStation {
-  id: AgentId;
+  id: string;
   roleTitleAr: string;
   departmentAr: string;
   liveBubbleAr: string;
@@ -29,37 +31,54 @@ export interface OfficeDeskStation {
   wing: 'executive' | 'commercial' | 'operations';
 }
 
+export interface OfficeHandoffCard {
+  id: string;
+  fromNameAr: string;
+  toNameAr: string;
+  toAgentId: string;
+  messageAr: string;
+}
+
 interface AdminAiOfficeCanvasProps {
   ceoStation: OfficeDeskStation;
   stations: readonly OfficeDeskStation[];
-  handoffs: readonly AgentCollaborationHandoff[];
+  handoffs: readonly OfficeHandoffCard[];
   loadingCloud?: boolean;
   onRefresh?: () => void;
-  onOpenAgent: (id: AgentId) => void;
+  onOpenAgent: (id: string) => void;
   onOpenHireModal: () => void;
 }
 
-export function getRoleIcon(id: AgentId) {
+export function getRoleIcon(id: string) {
   switch (id) {
     case 'ceo':
       return Crown;
+    case 'orchestrator':
+      return Workflow;
     case 'midasbuy':
       return Coins;
     case 'pricing':
       return TrendingUp;
+    case 'news_radar':
+      return Newspaper;
+    case 'graphic':
+    case 'news_design':
+      return Palette;
     case 'marketing':
       return Megaphone;
     case 'social':
       return Share2;
-    case 'news_design':
-      return Palette;
+    case 'accounts':
+      return Wallet;
     case 'expansion':
       return Gamepad2;
     case 'auditor':
       return ShieldCheck;
     case 'seo':
+    case 'seo_geo':
       return Globe;
     case 'qa':
+    case 'qa_security':
       return Wrench;
     default:
       return Sparkles;
@@ -75,7 +94,7 @@ export function UniqueAgentAvatarSvg({
   working = false,
   sizeClass = 'h-[82px] w-full',
 }: {
-  agentId: AgentId;
+  agentId: string;
   highlighted?: boolean;
   working?: boolean;
   sizeClass?: string;
@@ -100,6 +119,7 @@ export function UniqueAgentAvatarSvg({
             <path d="M86 35 Q90 37.5 94 35" fill="none" stroke="#8C5A3C" strokeWidth="1.3" strokeLinecap="round" />
           </>
         );
+      case 'orchestrator':
       case 'midasbuy':
         return (
           <>
@@ -126,6 +146,7 @@ export function UniqueAgentAvatarSvg({
             <circle cx="94.5" cy="30.5" r="1.4" fill="#14171F" />
           </>
         );
+      case 'news_radar':
       case 'marketing':
         return (
           <>
@@ -151,6 +172,7 @@ export function UniqueAgentAvatarSvg({
             <circle cx="94.5" cy="31" r="1.4" fill="#14171F" />
           </>
         );
+      case 'graphic':
       case 'news_design':
         return (
           <>
@@ -176,6 +198,7 @@ export function UniqueAgentAvatarSvg({
             <circle cx="94.5" cy="31" r="1.4" fill="#14171F" />
           </>
         );
+      case 'accounts':
       case 'auditor':
         return (
           <>
@@ -188,6 +211,7 @@ export function UniqueAgentAvatarSvg({
             <circle cx="94.5" cy="30" r="1.4" fill="#14171F" />
           </>
         );
+      case 'seo_geo':
       case 'seo':
         return (
           <>
@@ -201,6 +225,7 @@ export function UniqueAgentAvatarSvg({
             <line x1="88.6" y1="30.5" x2="91.4" y2="30.5" stroke={gold} strokeWidth="1.3" />
           </>
         );
+      case 'qa_security':
       case 'qa':
         return (
           <>
@@ -234,6 +259,7 @@ export function UniqueAgentAvatarSvg({
             <circle cx="152" cy="75" r="3.5" fill="#15803D" />
           </g>
         );
+      case 'orchestrator':
       case 'midasbuy':
         return (
           <g>
@@ -256,6 +282,7 @@ export function UniqueAgentAvatarSvg({
             <line x1="153.5" y1="74" x2="153.5" y2="79" stroke="#9CA6B8" strokeWidth="1.5" />
           </g>
         );
+      case 'graphic':
       case 'news_design':
         return (
           <g>
@@ -271,6 +298,7 @@ export function UniqueAgentAvatarSvg({
             <circle cx="156" cy="74.5" r="1.4" fill={gold} />
           </g>
         );
+      case 'qa_security':
       case 'qa':
         return (
           <path

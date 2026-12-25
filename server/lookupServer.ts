@@ -6,6 +6,17 @@ import {
   midasbuyWorker,
   scanCompetitorUrlLive,
 } from './midasbuyLookup.ts';
+import {
+  DEFAULT_MIDASBUY_TIERS,
+  createDefaultLiveStoreContext,
+  type LiveStoreContextSnapshot,
+} from '../shared/workforce/index.ts';
+import {
+  createWorkforceRouter,
+  mergeLiveMidasbuyIntoTiers,
+  startWorkforceHeartbeatScheduler,
+  verifyFirebaseAdminBearerToken,
+} from './workforce/workforceRoutes.ts';
 
 interface LiveLookupResult {
   ok: boolean;
@@ -64,6 +75,7 @@ const port = Number(process.env.PORT) || 8080;
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.use('/api/workforce', express.json({ limit: '256kb' }));
 app.use(express.json({ limit: '32kb' }));
 
 // إعدادات CORS للسماح لموقع Red Power فقط
@@ -73,8 +85,8 @@ app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
   if (req.method === 'OPTIONS') {
@@ -240,6 +252,58 @@ app.get('/api/pubg/lookup', async (req, res) => {
   };
   res.status(503).json(body);
 });
+
+// Autonomous Multi-Agent Workforce OS API (Admin Firebase Bearer Protected)
+const buildLookupServerWorkforceContext = async (
+  clientOverlay?: Partial<LiveStoreContextSnapshot>,
+): Promise<LiveStoreContextSnapshot> => {
+  const defaults = createDefaultLiveStoreContext();
+  let liveItems: Array<{
+    packageId: string;
+    costEgp: number;
+    originalPriceEgp?: number;
+    discountPct?: number;
+  }> = [];
+  try {
+    const mRes = await midasbuyWorker.fetchLivePrices(false);
+    if (mRes.ok && mRes.items.length > 0) {
+      liveItems = mRes.items.map((item) => ({
+        packageId: item.packageId,
+        costEgp: item.priceEgp,
+        originalPriceEgp: item.originalPriceEgp,
+        discountPct: item.discountPct,
+      }));
+    }
+  } catch {
+    // Keep deterministic baseline when Midasbuy times out
+  }
+  const storePrices = {
+    ...defaults.storePricesByPack,
+    ...(clientOverlay?.storePricesByPack ?? {}),
+  };
+  const tiers =
+    clientOverlay?.midasbuyTiers && clientOverlay.midasbuyTiers.length > 0
+      ? clientOverlay.midasbuyTiers
+      : mergeLiveMidasbuyIntoTiers(DEFAULT_MIDASBUY_TIERS, liveItems, storePrices);
+
+  return {
+    ...defaults,
+    ...(clientOverlay ?? {}),
+    storePricesByPack: storePrices,
+    midasbuyTiers: tiers,
+    marketUpdatedAt: clientOverlay?.marketUpdatedAt || new Date().toISOString(),
+  };
+};
+
+app.use(
+  '/api/workforce',
+  createWorkforceRouter({
+    verifyAdminRequest: async (req) => verifyFirebaseAdminBearerToken(req.headers.authorization),
+    getLiveStoreContext: buildLookupServerWorkforceContext,
+  }),
+);
+
+startWorkforceHeartbeatScheduler(() => buildLookupServerWorkforceContext());
 
 app.listen(port, '0.0.0.0', () => {
   console.log(`Red Power lookup service listening on http://0.0.0.0:${port}`);
