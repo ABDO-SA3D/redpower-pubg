@@ -199,136 +199,147 @@ export function AdminWorkforceAgentView({
 
   return (
     <div data-testid={`workforce-agent-view-${agentId}`} className="space-y-4">
-      {/* Clean Light/Dark Glassmorphism Contextual Header (Back on RIGHT, Refresh on LEFT) */}
-      <div className="rounded-[22px] border border-[#14171F]/10 bg-white/85 p-4 shadow-2xs backdrop-blur-md sm:p-5 dark:border-white/10 dark:bg-[#141822]/85">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#14171F]/8 pb-3.5 dark:border-white/10">
-          {/* RIGHT in RTL: Back Button + Agent Avatar & Title */}
-          <div className="flex flex-wrap items-center gap-2.5">
+      {/* 3-ZONE RTL HEADER: Back RIGHT | Identity & Centered HQ/Skills Tabs CENTER | Refresh/AI LEFT */}
+      <div className="rounded-[22px] border border-[#14171F]/10 bg-white/92 p-4 shadow-2xs backdrop-blur-md sm:p-5 dark:border-white/10 dark:bg-[#141822]/92">
+        <div className="grid grid-cols-1 items-center gap-3 border-b border-[#14171F]/8 pb-3.5 md:grid-cols-12 dark:border-white/10">
+          {/* RIGHT (RTL Start): Generous Back Button */}
+          <div className="flex items-center justify-start md:col-span-3">
             <button
               type="button"
               onClick={onBackToHq}
-              className="tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 text-xs font-extrabold text-[#14171F] transition hover:border-[#B5141C]/45 hover:text-[#B5141C] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+              className="tap-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-4 text-xs font-extrabold text-[#14171F] transition hover:border-[#B5141C]/45 hover:text-[#B5141C] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
             >
-              <ArrowRight className="h-3.5 w-3.5 text-[#B5141C]" />
-              <span>رجوع</span>
+              <ArrowRight className="h-4 w-4 text-[#B5141C]" />
+              <span>رجوع للمقر</span>
             </button>
+          </div>
 
-            <span className="hidden h-6 w-px bg-[#14171F]/10 sm:block dark:bg-white/10" />
-
-            <div className="flex h-10 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F4F6F9] dark:bg-[#1B202D]">
-              <UniqueAgentAvatarSvg agentId={agentId} sizeClass="h-10 w-12" />
-            </div>
-
-            <div>
+          {/* CENTER: Crisp Vector Emblem + Agent Title & Department */}
+          <div className="flex items-center justify-center gap-3 text-right md:col-span-6">
+            <UniqueAgentAvatarSvg agentId={agentId} working sizeClass="h-11 w-11 shrink-0" />
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-sm font-black text-[#14171F] sm:text-base dark:text-[#F2F4F8]">
+                <h2 className="font-display truncate text-sm font-black text-[#14171F] sm:text-base dark:text-[#F2F4F8]">
                   {profile.roleTitleAr}
                 </h2>
-                <span className="rounded-lg bg-[#14171F]/[0.06] px-2 py-0.5 text-[10px] font-extrabold text-[#5A6476] dark:bg-white/10 dark:text-[#A4AEBF]">
-                  {profile.skills.length} مهارة تنفيذية
-                </span>
+                <Chip
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  label={`${profile.skills.length} مهارة`}
+                  sx={{ height: 20, fontSize: '0.64rem' }}
+                />
               </div>
-              <p className="mt-0.5 text-[11.5px] text-[#5A6476] dark:text-[#94A0B4]">
+              <p className="mt-0.5 truncate text-[11.5px] text-[#5A6476] dark:text-[#94A0B4]">
                 {profile.departmentAr} · {profile.autonomyNoteAr}
               </p>
             </div>
           </div>
 
-          {/* LEFT in RTL: Refresh Button */}
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={loadingCloud}
-            className="tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 text-xs font-extrabold text-[#14171F] transition hover:border-[#B5141C]/45 hover:text-[#B5141C] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 text-[#B5141C] ${loadingCloud ? 'animate-spin' : ''}`} />
-            <span>تحديث</span>
-          </button>
+          {/* LEFT (RTL End): Utility Controls */}
+          <div className="flex items-center justify-end gap-2 md:col-span-3">
+            {serverAiReady && (
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#15803D]/25 bg-[#15803D]/8 px-2.5 py-1.5 text-[10.5px] font-bold text-[#15803D] dark:text-[#86EFAC]">
+                <input
+                  type="checkbox"
+                  checked={enhanceWithAi}
+                  onChange={(e) => setEnhanceWithAi(e.target.checked)}
+                  className="accent-[#15803D]"
+                />
+                <span>Gemini AI</span>
+              </label>
+            )}
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={loadingCloud}
+              className="tap-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 text-xs font-extrabold text-[#14171F] transition hover:border-[#B5141C]/45 hover:text-[#B5141C] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 text-[#B5141C] ${loadingCloud ? 'animate-spin' : ''}`} />
+              <span>تحديث</span>
+            </button>
+          </div>
+        </div>
+
+        {/* CENTERED SEGMENTED PRIMARY VIEW SWITCHER (المقر / المهارات / التسليمات / المهام / السجل) */}
+        <div className="mt-3 flex justify-center">
+          <div className="inline-flex max-w-full overflow-hidden rounded-2xl border border-[#14171F]/8 bg-[#F4F6F9] px-1.5 py-0.5 dark:border-white/10 dark:bg-[#0E1118]">
+            <Tabs
+              value={activeTab}
+              onChange={(_, val: AgentViewTab) => setActiveTab(val)}
+              variant="scrollable"
+              scrollButtons="auto"
+              allowScrollButtonsMobile
+              aria-label="تبويبات مساحة الوكيل"
+              sx={{ '& .MuiTabs-flexContainer': { justifyContent: 'center' }, minHeight: 38 }}
+            >
+              {specializedWorkspace && (
+                <Tab
+                  value="workspace"
+                  icon={<Sparkles className="h-3.5 w-3.5" />}
+                  iconPosition="start"
+                  label="المقر والاستوديو"
+                  sx={{ minHeight: 38, py: 0.75 }}
+                />
+              )}
+              <Tab
+                value="skills"
+                icon={<Wrench className="h-3.5 w-3.5" />}
+                iconPosition="start"
+                label={`المهارات (${profile.skills.length})`}
+                sx={{ minHeight: 38, py: 0.75 }}
+              />
+              <Tab
+                value="incoming"
+                icon={<Inbox className="h-3.5 w-3.5" />}
+                iconPosition="start"
+                sx={{ minHeight: 38, py: 0.75 }}
+                label={
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>الواردة ({incomingHandoffs.length})</span>
+                    {pendingIncomingCount > 0 && (
+                      <Chip
+                        size="small"
+                        color="error"
+                        label={pendingIncomingCount}
+                        sx={{ height: 18, fontSize: '0.62rem', '& .MuiChip-label': { px: 0.7 } }}
+                      />
+                    )}
+                  </span>
+                }
+              />
+              <Tab
+                value="sent"
+                icon={<Send className="h-3.5 w-3.5" />}
+                iconPosition="start"
+                label={`الصادرة (${sentHandoffs.length})`}
+                sx={{ minHeight: 38, py: 0.75 }}
+              />
+              <Tab
+                value="tasks"
+                icon={<ClipboardCheck className="h-3.5 w-3.5" />}
+                iconPosition="start"
+                label={`المهام (${openTasksCount}/${agentTasks.length})`}
+                sx={{ minHeight: 38, py: 0.75 }}
+              />
+              <Tab
+                value="history"
+                icon={<History className="h-3.5 w-3.5" />}
+                iconPosition="start"
+                label={`السجل (${agentExecutionHistory.length})`}
+                sx={{ minHeight: 38, py: 0.75 }}
+              />
+            </Tabs>
+          </div>
         </div>
 
         {/* Shared Brain Awareness Strip */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F4F6F9]/90 px-3.5 py-2 text-[11px] dark:bg-[#0E1118]/90">
-          <div className="flex items-center gap-2 text-[#374151] dark:text-[#C4CCDA]">
-            <RoleIcon className="h-3.5 w-3.5 shrink-0 text-[#B5141C]" />
-            <span>
-              <strong className="text-[#14171F] dark:text-white">الوعي المشترك:</strong>{' '}
-              {state.ownerContext.currentFocusAr}
-            </span>
-          </div>
-          {serverAiReady && (
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-[10.5px] font-bold text-[#15803D] dark:text-[#86EFAC]">
-              <input
-                type="checkbox"
-                checked={enhanceWithAi}
-                onChange={(e) => setEnhanceWithAi(e.target.checked)}
-                className="accent-[#15803D]"
-              />
-              <span>إثراء السيرفر بـ Gemini AI</span>
-            </label>
-          )}
-        </div>
-
-        {/* Material UI Contextual Navigation Tabs */}
-        <div className="mt-3 border-t border-[#14171F]/8 pt-2 dark:border-white/10">
-          <Tabs
-            value={activeTab}
-            onChange={(_, val: AgentViewTab) => setActiveTab(val)}
-            variant="scrollable"
-            scrollButtons="auto"
-            allowScrollButtonsMobile
-            aria-label="تبويبات مساحة الوكيل"
-          >
-            {specializedWorkspace && (
-              <Tab
-                value="workspace"
-                icon={<Sparkles className="h-3.5 w-3.5" />}
-                iconPosition="start"
-                label="استوديو القسم"
-              />
-            )}
-            <Tab
-              value="skills"
-              icon={<Wrench className="h-3.5 w-3.5" />}
-              iconPosition="start"
-              label={`المهارات (${profile.skills.length})`}
-            />
-            <Tab
-              value="incoming"
-              icon={<Inbox className="h-3.5 w-3.5" />}
-              iconPosition="start"
-              label={
-                <span className="inline-flex items-center gap-1.5">
-                  <span>الواردة ({incomingHandoffs.length})</span>
-                  {pendingIncomingCount > 0 && (
-                    <Chip
-                      size="small"
-                      color="error"
-                      label={pendingIncomingCount}
-                      sx={{ height: 18, fontSize: '0.62rem', '& .MuiChip-label': { px: 0.7 } }}
-                    />
-                  )}
-                </span>
-              }
-            />
-            <Tab
-              value="sent"
-              icon={<Send className="h-3.5 w-3.5" />}
-              iconPosition="start"
-              label={`الصادرة (${sentHandoffs.length})`}
-            />
-            <Tab
-              value="tasks"
-              icon={<ClipboardCheck className="h-3.5 w-3.5" />}
-              iconPosition="start"
-              label={`المهام (${openTasksCount}/${agentTasks.length})`}
-            />
-            <Tab
-              value="history"
-              icon={<History className="h-3.5 w-3.5" />}
-              iconPosition="start"
-              label={`السجل (${agentExecutionHistory.length})`}
-            />
-          </Tabs>
+        <div className="mt-2.5 flex items-center justify-center gap-2 rounded-xl bg-[#F4F6F9]/85 px-3.5 py-1.5 text-center text-[11px] dark:bg-[#0E1118]/85">
+          <RoleIcon className="h-3.5 w-3.5 shrink-0 text-[#B5141C]" />
+          <span className="text-[#374151] dark:text-[#C4CCDA]">
+            <strong className="text-[#14171F] dark:text-white">الوعي المشترك:</strong>{' '}
+            {state.ownerContext.currentFocusAr}
+          </span>
         </div>
       </div>
 
@@ -380,15 +391,26 @@ export function AdminWorkforceAgentView({
           </div>
 
           {groupedSkills.map(([categoryAr, skills]) => (
-            <div key={categoryAr} className="space-y-2.5">
-              <div className="flex items-center gap-2 px-1">
-                <span className="h-2 w-2 rounded-full bg-[#B5141C]" />
-                <h3 className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                  {categoryAr} ({skills.length})
-                </h3>
+            <section
+              key={categoryAr}
+              className="rounded-[22px] border border-[#14171F]/8 bg-white/75 p-4 backdrop-blur-xs dark:border-white/8 dark:bg-[#121620]/75"
+            >
+              <div className="mb-3 flex items-center justify-between border-b border-[#14171F]/8 pb-2.5 dark:border-white/10">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#B5141C]" />
+                  <h3 className="font-display text-xs font-black text-[#14171F] sm:text-sm dark:text-[#F2F4F8]">
+                    {categoryAr}
+                  </h3>
+                </div>
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  label={`${skills.length} مهارات`}
+                  sx={{ height: 22, fontSize: '0.65rem' }}
+                />
               </div>
 
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
                 {skills.map((skill) => {
                   const tier = TIER_BADGE[skill.autonomyTier];
                   const running = busyKey === `skill-${agentId}-${skill.id}`;
@@ -632,7 +654,7 @@ export function AdminWorkforceAgentView({
                   );
                 })}
               </div>
-            </div>
+            </section>
           ))}
         </div>
       )}

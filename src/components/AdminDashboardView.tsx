@@ -58,6 +58,7 @@ import { RedPowerRibbonLogo } from './RedPowerLogo';
 import { AdminCouponsStudio } from './AdminCouponsStudio';
 import { AdminAccountsPanel, AdminPricesPanel } from './AdminSiteCmsPanels';
 import { AdminWebStudio } from './AdminWebStudio';
+import { NumberTicker } from './magicui/number-ticker';
 
 const LazyAdminAiAgentsHub = lazy(() =>
   import('./AdminAiAgentsHub').then((m) => ({ default: m.AdminAiAgentsHub })),
@@ -270,7 +271,7 @@ const TAB_TITLES: Record<AdminWorkspaceTab, { title: string; subtitle: string }>
     subtitle: 'موظفو الذكاء الاصطناعي لمراجعة الإيصالات، التسويق والعروض، تصدر بحث جوجل (SEO)، ومراقبة أخطاء المتجر',
   },
   prices: {
-    title: 'الأسعار والباقات والألعاب',
+    title: 'الأسعار والباقات',
     subtitle: 'تحديث أسعار ببجي العالمية والكورية والباقات الترويجية فوراً',
   },
   accounts: {
@@ -1352,14 +1353,10 @@ export function AdminDashboardView({
         className={`relative z-10 min-w-0 flex-1 ${
           adminTab === 'ai_team'
             ? 'px-3 py-4 sm:px-4 lg:py-4 lg:pr-0 lg:pl-4'
-            : 'px-4 py-4 sm:px-6 lg:px-7'
+            : 'px-4 py-4 sm:px-5 lg:py-4 lg:pr-0 lg:pl-5'
         }`}
       >
-        <div
-          className={
-            adminTab === 'ai_team' ? 'w-full space-y-3' : 'mx-auto max-w-[1360px] space-y-4'
-          }
-        >
+        <div className="w-full space-y-4">
           {adminTab === 'ai_team' ? (
             <div className="flex items-center justify-between lg:hidden">
               <button
@@ -1418,23 +1415,21 @@ export function AdminDashboardView({
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3 text-right">
+            <div className="rp-admin-surface flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-4 py-3 text-right sm:px-5">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
                   aria-label="فتح القائمة الجانبية"
-                  className="rp-admin-surface tap-press flex h-10 w-10 items-center justify-center rounded-xl text-[#14171F] lg:hidden dark:text-[#F2F4F8]"
+                  className="tap-press flex h-10 w-10 items-center justify-center rounded-xl border border-[#14171F]/10 bg-[#F7F8FA] text-[#14171F] lg:hidden dark:border-white/10 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
                 >
                   <Menu className="h-5 w-5" />
                 </button>
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="font-display text-lg font-extrabold text-[#14171F] sm:text-xl dark:text-[#F2F4F8]">
-                      {activeMeta.title}
-                    </h1>
-                  </div>
-                  <p className="mt-0.5 text-[11.5px] text-[#6C7689] dark:text-[#848FA3]">
+                  <h1 className="font-display text-lg font-extrabold leading-tight text-[#14171F] sm:text-xl dark:text-[#F2F4F8]">
+                    {activeMeta.title}
+                  </h1>
+                  <p className="mt-0.5 text-[11.5px] font-medium text-[#6C7689] dark:text-[#848FA3]">
                     {activeMeta.subtitle}
                   </p>
                 </div>
@@ -1442,7 +1437,7 @@ export function AdminDashboardView({
 
               <div className="flex flex-wrap items-center gap-2">
                 {adminTab === 'overview' && (
-                  <div className="rp-admin-surface inline-flex rounded-xl p-0.5 text-xs font-bold">
+                  <div className="inline-flex rounded-xl border border-[#14171F]/10 bg-[#F7F8FA] p-0.5 text-xs font-bold dark:border-white/10 dark:bg-[#1B202D]">
                     {(
                       [
                         { id: 'today', label: 'اليوم' },
@@ -1467,7 +1462,7 @@ export function AdminDashboardView({
                   </div>
                 )}
 
-                {analytics.allPending > 0 && (
+                {analytics.allPending > 0 && adminTab !== 'prices' && (
                   <button
                     type="button"
                     onClick={() => {
@@ -1487,7 +1482,7 @@ export function AdminDashboardView({
                     onClick={handleExportCsv}
                     disabled={visibleOrders.length === 0}
                     data-testid="admin-export-csv-btn"
-                    className="rp-admin-surface tap-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#14171F] disabled:opacity-45 dark:text-[#F2F4F8]"
+                    className="tap-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#14171F]/10 bg-[#F7F8FA] px-3.5 text-xs font-bold text-[#14171F] disabled:opacity-45 dark:border-white/10 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
                   >
                     <Download className="h-3.5 w-3.5 text-[#B5141C]" />
                     <span>تصدير CSV</span>
@@ -1510,7 +1505,8 @@ export function AdminDashboardView({
                     </span>
                   </div>
                   <p className="font-display tabular-nums mt-4 text-2xl font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    {formatEgp(analytics.totalRevenue)}
+                    <NumberTicker value={analytics.totalRevenue} />{' '}
+                    <span className="text-xs font-bold text-[#6C7689]">ج.م</span>
                   </p>
                   <p className="mt-1 text-[11px] text-[#6C7689] dark:text-[#848FA3]">
                     متوسط الطلب: {formatEgp(analytics.avgOrderEgp)}
@@ -1527,7 +1523,7 @@ export function AdminDashboardView({
                     </span>
                   </div>
                   <p className="font-display tabular-nums mt-4 text-2xl font-extrabold text-[#9A6E1B] dark:text-[#DFB962]">
-                    {formatUc(analytics.totalUc)}{' '}
+                    <NumberTicker value={analytics.totalUc} />{' '}
                     <span className="text-xs font-bold text-[#6C7689]">UC</span>
                   </p>
                   <p className="mt-1 text-[11px] text-[#6C7689] dark:text-[#848FA3]">
@@ -2483,29 +2479,66 @@ export function AdminDashboardView({
                                 <span>إعادة فتح الطلب</span>
                               </button>
                             </div>
-                          ) : (
-                            <div className="flex shrink-0 flex-col gap-1.5">
-                              <button
-                                type="button"
-                                disabled={savingStatus}
-                                onClick={() => void handleAction('processing')}
-                                data-testid="admin-mark-processing-btn"
-                                className="rp-red-glass-moving tap-press inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-extrabold text-white disabled:opacity-55"
-                              >
-                                <Clock3 className="h-4 w-4 shrink-0" />
-                                <span>جاري العمل</span>
-                              </button>
+                          ) : activeOrder.status === 'completed' ? (
+                            <div
+                              data-testid="admin-completed-order-panel"
+                              className="flex shrink-0 flex-col items-center gap-1.5 rounded-2xl border border-[#15803D]/30 bg-[#15803D]/[0.08] px-4 py-4 text-center dark:border-[#4ADE80]/30 dark:bg-[#15803D]/18"
+                            >
+                              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#15803D] text-white shadow-xs">
+                                <CheckCircle2 className="h-5 w-5" strokeWidth={2.3} />
+                              </span>
+                              <p className="font-display text-sm font-black text-[#15803D] dark:text-[#86EFAC]">
+                                تم الشحن بنجاح
+                              </p>
+                              <p className="text-[11px] font-semibold text-[#475061] dark:text-[#B4BCCB]">
+                                الطلب مكتمل ومغلق — يمكنك إرسال بطاقة الإيصال للعميل على واتساب.
+                              </p>
+                            </div>
+                          ) : activeOrder.status === 'processing' ? (
+                            <div className="flex shrink-0 flex-col gap-2">
+                              <div className="flex items-center justify-center gap-1.5 rounded-xl border border-[#B5141C]/25 bg-[#B5141C]/[0.07] px-3 py-2 text-[11.5px] font-extrabold text-[#8C0C10] dark:border-[#F28489]/30 dark:bg-[#B5141C]/15 dark:text-[#F28489]">
+                                <Clock3 className="h-3.5 w-3.5 animate-pulse shrink-0" />
+                                <span>جاري العمل على تنفيذ الشحن الآن</span>
+                              </div>
 
                               <button
                                 type="button"
                                 disabled={savingStatus}
                                 onClick={() => void handleAction('completed')}
                                 data-testid="admin-mark-completed-btn"
-                                className="tap-press inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl bg-[#15803D] px-3 text-xs font-extrabold text-white shadow-xs transition-colors hover:bg-[#166534] disabled:opacity-55"
+                                className="tap-press inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#15803D] px-3 text-xs font-extrabold text-white shadow-xs transition-colors hover:bg-[#166534] disabled:opacity-55"
                               >
                                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                                 <span>تم الشحن</span>
                               </button>
+
+                              <button
+                                type="button"
+                                disabled={savingStatus}
+                                onClick={() => void handleAction('rejected')}
+                                data-testid="admin-mark-rejected-btn"
+                                className="tap-press inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#14171F]/14 bg-white px-3 text-xs font-bold text-[#475061] hover:text-[#14171F] disabled:opacity-55 dark:border-white/14 dark:bg-[#1B202D] dark:text-[#B4BCCB]"
+                              >
+                                <XCircle className="h-3.5 w-3.5 shrink-0" />
+                                <span>رفض الطلب</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex shrink-0 flex-col gap-2">
+                              <button
+                                type="button"
+                                disabled={savingStatus}
+                                onClick={() => void handleAction('processing')}
+                                data-testid="admin-mark-processing-btn"
+                                className="rp-red-glass-moving tap-press inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-extrabold text-white disabled:opacity-55"
+                              >
+                                <Clock3 className="h-4 w-4 shrink-0" />
+                                <span>جاري العمل</span>
+                              </button>
+
+                              <p className="text-center text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+                                اضغط «جاري العمل» أولاً لتفعيل زر «تم الشحن»
+                              </p>
 
                               <button
                                 type="button"

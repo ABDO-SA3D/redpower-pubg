@@ -1,3 +1,8 @@
+import instapayLogo from '../assets/logos/instapay-1x.webp';
+import vodafoneLogo from '../assets/logos/vodafone.svg';
+import orangeLogo from '../assets/logos/orange.svg';
+import eandLogo from '../assets/logos/eand.svg';
+import weLogo from '../assets/logos/we.svg';
 import {
   PUBG_GLOBAL_CLASSIC_ASSET,
   PUBG_GLOBAL_HELMET_ASSET,
@@ -19,6 +24,7 @@ import {
    ===================================================================== */
 
 export type PromoThemeId =
+  | 'redpower_qr'
   | 'crimson'
   | 'gold'
   | 'royal'
@@ -64,6 +70,31 @@ export interface PromoTheme {
 }
 
 export const PROMO_THEMES: readonly PromoTheme[] = [
+  {
+    id: 'redpower_qr',
+    labelAr: 'ريد باور + QR الرسمي',
+    swatch: 'linear-gradient(135deg, #F4F7FB 0%, #990F17 100%)',
+    isLight: true,
+    bgFrom: '#EDF1F7',
+    bgTo: '#F9FBFD',
+    glow: 'rgba(153, 15, 23, 0.10)',
+    accent: '#990F17',
+    accent2: '#7A0B12',
+    accentInk: '#FFFFFF',
+    ink: '#0F172A',
+    muted: '#64748B',
+    cardFrom: '#FFFFFF',
+    cardTo: '#FFFFFF',
+    cardInk: '#0F172A',
+    cardMuted: '#64748B',
+    cardBorder: 'rgba(15, 23, 42, 0.09)',
+    codeBg: '#FDF2F3',
+    codeInk: '#990F17',
+    codeBorder: 'rgba(153, 15, 23, 0.28)',
+    pattern: 'rgba(15, 23, 42, 0.03)',
+    chipBg: 'rgba(15, 23, 42, 0.05)',
+    chipBorder: 'rgba(15, 23, 42, 0.12)',
+  },
   {
     id: 'crimson',
     labelAr: 'أحمر ريد باور',
@@ -1543,13 +1574,151 @@ export async function renderPromoCardCanvasBlob(
   // 2) Character mix on the left
   await drawCharacters(ctx, theme, params.artSrc, params.companions ?? []);
 
+  const qrImg =
+    params.includeQr && params.qrDataUrl ? await loadImageElement(params.qrDataUrl) : null;
+
+  if (theme.id === 'redpower_qr') {
+    const [payWe, payEand, payOrange, payVoda, payInsta] = await Promise.all([
+      loadImageElement(weLogo),
+      loadImageElement(eandLogo),
+      loadImageElement(orangeLogo),
+      loadImageElement(vodafoneLogo),
+      loadImageElement(instapayLogo),
+    ]);
+
+    const cx = 568;
+    const cy = 96;
+    const cw = 576;
+    const ch = 486;
+    const tearY = cy + ch - 108;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.10)';
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetY = 12;
+    roundRectPath(ctx, cx, cy, cw, ch, 30);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#F3F6FA';
+    ctx.beginPath();
+    ctx.arc(cx, tearY, 15, 0, Math.PI * 2);
+    ctx.arc(cx + cw, tearY, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
+    ctx.setLineDash([7, 7]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx + 22, tearY);
+    ctx.lineTo(cx + cw - 22, tearY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const centerX = cx + cw / 2;
+    let cursorY = cy + 28;
+    if (qrImg) {
+      const qrSize = 182;
+      const qx = centerX - qrSize / 2;
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.12)';
+      ctx.shadowBlur = 22;
+      ctx.shadowOffsetY = 8;
+      roundRectPath(ctx, qx, cursorY, qrSize, qrSize, 22);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.drawImage(qrImg, qx + 14, cursorY + 14, qrSize - 28, qrSize - 28);
+      cursorY += qrSize + 48;
+    } else {
+      cursorY += 108;
+    }
+
+    setFont(ctx, 800, 44, false);
+    const p1 = 'خصم ';
+    const p2 = formatEgp(params.discountEgp);
+    const w1 = measureCtx(ctx, p1);
+    const w2 = measureCtx(ctx, p2);
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0F172A';
+    ctx.fillText(p1, centerX + (w1 + w2) / 2, cursorY);
+    ctx.fillStyle = '#990F17';
+    ctx.fillText(p2, centerX + (w1 + w2) / 2 - w1, cursorY);
+
+    ctx.textAlign = 'center';
+    setFont(ctx, 700, 18, false);
+    ctx.fillStyle = '#64748B';
+    ctx.fillText(params.titleAr || 'على شحن شدات ببجي', centerX, cursorY + 32);
+
+    const pillW = 148;
+    const pillH = 42;
+    const pillX = centerX - 108;
+    const pillY = cursorY + 50;
+    roundRectPath(ctx, pillX, pillY, pillW, pillH, 12);
+    ctx.fillStyle = 'rgba(153, 15, 23, 0.07)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(153, 15, 23, 0.28)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'center';
+    setFont(ctx, 800, 22, true);
+    ctx.fillStyle = '#990F17';
+    ctx.fillText(params.code, pillX + pillW / 2, pillY + 29);
+
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    setFont(ctx, 800, 15, false);
+    ctx.fillStyle = '#64748B';
+    ctx.fillText('كود الخصم', pillX + pillW + 84, pillY + 27);
+
+    const sx = cx + 34;
+    const sy = tearY + 24;
+    const sw = cw - 68;
+    const sh = 56;
+    roundRectPath(ctx, sx, sy, sw, sh, 16);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    const logos = [payWe, payEand, payOrange, payVoda, payInsta];
+    const slotW = (sw - 24) / logos.length;
+    logos.forEach((logo, i) => {
+      if (!logo) return;
+      const ratio = Math.min(
+        (slotW - 14) / Math.max(1, logo.width),
+        (sh - 18) / Math.max(1, logo.height),
+      );
+      const dw = logo.width * ratio;
+      const dh = logo.height * ratio;
+      ctx.drawImage(
+        logo,
+        sx + 12 + i * slotW + (slotW - dw) / 2,
+        sy + (sh - dh) / 2,
+        dw,
+        dh,
+      );
+    });
+    ctx.restore();
+
+    return new Promise((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), 'image/png');
+    });
+  }
+
   // 3) Offer card on the right (drawn on a layer so notches can punch through)
   const cardLayer = drawCardLayer(theme, shapeId);
   ctx.drawImage(cardLayer, 0, 0);
 
   // 4) Card content (discount, sentence, meta, code, optional QR)
-  const qrImg =
-    params.includeQr && params.qrDataUrl ? await loadImageElement(params.qrDataUrl) : null;
   drawCardContent(ctx, theme, params, getCardBox(shapeId), qrImg);
 
   return new Promise((resolve) => {

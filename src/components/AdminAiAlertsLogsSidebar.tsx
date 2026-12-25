@@ -2,7 +2,6 @@ import { useState } from 'react';
 import Chip from '@mui/material/Chip';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
-import { motion } from 'motion/react';
 import {
   Bell,
   CheckCircle2,
@@ -10,6 +9,8 @@ import {
   ExternalLink,
   X,
 } from 'lucide-react';
+import { AnimatedList } from './magicui/animated-list';
+
 export interface SidebarAlertItem {
   id: string;
   severity: 'critical' | 'warning' | 'promo' | 'info';
@@ -55,22 +56,22 @@ export function AdminAiAlertsLogsSidebar({
     <aside
       data-testid="ai-top-left-alerts-logs"
       aria-label="قائمة الإشعارات والسجل"
-      className="rp-admin-surface flex w-full flex-col overflow-hidden rounded-[22px] lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:w-[238px] lg:shrink-0 xl:w-[260px]"
+      className="rp-admin-surface flex w-full flex-col overflow-hidden rounded-[22px] lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:w-[310px] lg:shrink-0 xl:w-[350px]"
     >
-      {/* Fixed Top Switcher Header: Material UI Tabs (الإشعارات + السجل) */}
-      <div className="shrink-0 border-b border-[#14171F]/8 px-2 pt-2 pb-2 dark:border-white/10">
+      {/* Fixed Top Switcher Header */}
+      <div className="shrink-0 border-b border-[#14171F]/8 px-3 pt-2.5 pb-2.5 dark:border-white/10">
         <Tabs
           value={activeTab}
           onChange={(_, val: LeftPanelTab) => setActiveTab(val)}
           variant="fullWidth"
           aria-label="تبديل الإشعارات والسجل"
-          sx={{ minHeight: 38 }}
+          sx={{ minHeight: 40 }}
         >
           <Tab
             value="alerts"
-            sx={{ minHeight: 38, px: 1, fontSize: '0.73rem' }}
+            sx={{ minHeight: 40, px: 1.5, fontSize: '0.78rem' }}
             label={
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-1.5">
                 <Bell className="h-3.5 w-3.5" strokeWidth={2.1} />
                 <span>الإشعارات</span>
                 {alerts.length > 0 && (
@@ -78,7 +79,7 @@ export function AdminAiAlertsLogsSidebar({
                     size="small"
                     color="error"
                     label={alerts.length}
-                    sx={{ height: 17, fontSize: '0.6rem', '& .MuiChip-label': { px: 0.6 } }}
+                    sx={{ height: 18, fontSize: '0.62rem', '& .MuiChip-label': { px: 0.7 } }}
                   />
                 )}
               </span>
@@ -86,42 +87,42 @@ export function AdminAiAlertsLogsSidebar({
           />
           <Tab
             value="logs"
-            sx={{ minHeight: 38, px: 1, fontSize: '0.73rem' }}
+            sx={{ minHeight: 40, px: 1.5, fontSize: '0.78rem' }}
             label={
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-1.5">
                 <ClipboardList className="h-3.5 w-3.5" strokeWidth={2.1} />
-                <span>السجل</span>
+                <span>السجل الحي</span>
                 <Chip
                   size="small"
                   label={liveLogs.length}
-                  sx={{ height: 17, fontSize: '0.6rem', '& .MuiChip-label': { px: 0.6 } }}
+                  sx={{ height: 18, fontSize: '0.62rem', '& .MuiChip-label': { px: 0.7 } }}
                 />
               </span>
             }
           />
         </Tabs>
 
-        <p className="mt-1.5 text-center text-[10px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
-          Midasbuy + {competitorsCount} منافس · مزامنة تلقائية
+        <p className="mt-2 text-center text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+          Midasbuy + {competitorsCount} منافس · مزامنة فورية
         </p>
       </div>
 
-      {/* Independently Scrollable Body (Panel stays locked on screen while page scrolls) */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      {/* Comfortable, Independently Scrollable Body */}
+      <div className="rp-thin-scroll min-h-0 flex-1 overflow-y-auto p-3.5">
         {activeTab === 'alerts' ? (
           alerts.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl bg-[#F7F8FA] px-4 py-8 text-center dark:bg-[#1B202D]">
-              <CheckCircle2 className="h-7 w-7 text-[#15803D]" strokeWidth={2} />
-              <p className="font-display mt-2 text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+            <div className="flex flex-col items-center justify-center rounded-2xl bg-[#F7F8FA] px-4 py-10 text-center dark:bg-[#1B202D]">
+              <CheckCircle2 className="h-8 w-8 text-[#15803D]" strokeWidth={2} />
+              <p className="font-display mt-2.5 text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
                 الوضع مستقر تماماً
               </p>
-              <p className="mt-1 text-[11px] text-[#5A6476] dark:text-[#94A0B4]">
+              <p className="mt-1 text-[11.5px] text-[#5A6476] dark:text-[#94A0B4]">
                 لا توجد خسائر أو تغيّرات طارئة في الأسعار حالياً.
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {alerts.map((alert, idx) => {
+            <AnimatedList>
+              {alerts.map((alert) => {
                 const badgeCls =
                   alert.severity === 'critical'
                     ? 'bg-[#B5141C]/12 text-[#B5141C] dark:bg-[#B5141C]/25 dark:text-[#F28489]'
@@ -132,22 +133,19 @@ export function AdminAiAlertsLogsSidebar({
                         : 'bg-[#14171F]/[0.07] text-[#14171F] dark:bg-white/10 dark:text-[#F2F4F8]';
 
                 return (
-                  <motion.div
+                  <div
                     key={alert.id}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2, delay: idx * 0.04 }}
-                    className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA] p-3.5 text-center transition-colors hover:border-[#14171F]/16 dark:border-white/10 dark:bg-[#1A1F2B] dark:hover:border-white/20"
+                    className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA] p-3.5 text-right transition-colors hover:border-[#14171F]/16 dark:border-white/10 dark:bg-[#1A1F2B] dark:hover:border-white/20"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${badgeCls}`}>
+                      <span className={`rounded-md px-2 py-0.5 text-[10.5px] font-extrabold ${badgeCls}`}>
                         {alert.badgeAr}
                       </span>
                       <button
                         type="button"
                         onClick={() => onDismissAlert(alert.id)}
                         aria-label="إغلاق الإشعار"
-                        className="rounded-md p-0.5 text-[#6C7689] transition hover:bg-[#14171F]/8 hover:text-[#14171F] dark:hover:bg-white/10 dark:hover:text-white"
+                        className="rounded-md p-1 text-[#6C7689] transition hover:bg-[#14171F]/8 hover:text-[#14171F] dark:hover:bg-white/10 dark:hover:text-white"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -156,11 +154,11 @@ export function AdminAiAlertsLogsSidebar({
                     <p className="font-display mt-2 text-xs font-black leading-snug text-[#14171F] dark:text-[#F2F4F8]">
                       {alert.titleAr}
                     </p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[#5A6476] dark:text-[#A4AEBF]">
+                    <p className="mt-1 text-[11.5px] leading-relaxed text-[#5A6476] dark:text-[#A4AEBF]">
                       {alert.detailAr}
                     </p>
 
-                    <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
                       {alert.id === 'alert-loss-critical' && (
                         <button
                           type="button"
@@ -178,14 +176,14 @@ export function AdminAiAlertsLogsSidebar({
                         {alert.actionLabelAr}
                       </button>
                     </div>
-                  </motion.div>
+                  </div>
                 );
               })}
-            </div>
+            </AnimatedList>
           )
         ) : (
-          <div className="space-y-2.5">
-            {liveLogs.map((ev, idx) => {
+          <AnimatedList>
+            {liveLogs.map((ev) => {
               const dotColor =
                 ev.level === 'alert'
                   ? 'bg-[#B5141C]'
@@ -196,28 +194,25 @@ export function AdminAiAlertsLogsSidebar({
                       : 'bg-[#6C7689]';
 
               return (
-                <motion.div
+                <div
                   key={ev.id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.18, delay: idx * 0.03 }}
-                  className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA] p-3 text-center transition-colors hover:border-[#14171F]/16 dark:border-white/10 dark:bg-[#1A1F2B]"
+                  className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA] p-3.5 text-right transition-colors hover:border-[#14171F]/16 dark:border-white/10 dark:bg-[#1A1F2B]"
                 >
-                  <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span className="inline-flex min-w-0 items-center gap-1.5 font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotColor}`} />
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`} />
                       <span className="truncate">{ev.agentNameAr}</span>
                     </span>
-                    <span className="shrink-0 font-semibold text-[#6C7689] dark:text-[#848FA3]">
+                    <span className="shrink-0 font-mono-num text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
                       {ev.timeLabelAr}
                     </span>
                   </div>
 
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-[#5A6476] dark:text-[#A4AEBF]">
+                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#5A6476] dark:text-[#A4AEBF]">
                     {ev.messageAr}
                   </p>
 
-                  <div className="mt-2.5 flex items-center justify-center gap-2">
+                  <div className="mt-2.5 flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => onOpenAgent(ev.agentId)}
@@ -237,10 +232,10 @@ export function AdminAiAlertsLogsSidebar({
                       </a>
                     )}
                   </div>
-                </motion.div>
+                </div>
               );
             })}
-          </div>
+          </AnimatedList>
         )}
       </div>
     </aside>

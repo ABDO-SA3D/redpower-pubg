@@ -2,18 +2,19 @@ import { motion } from 'motion/react';
 import Chip from '@mui/material/Chip';
 import Tooltip from '@mui/material/Tooltip';
 import {
+  Activity,
   ArrowLeft,
+  BadgeDollarSign,
   Coins,
   Crown,
   Gamepad2,
   Globe,
   Megaphone,
-  Newspaper,
   Palette,
   Plus,
+  Radar,
   Share2,
   ShieldCheck,
-  Sparkles,
   TrendingUp,
   Wallet,
   Workflow,
@@ -64,9 +65,9 @@ export function getRoleIcon(id: string) {
     case 'midasbuy':
       return Coins;
     case 'pricing':
-      return TrendingUp;
+      return BadgeDollarSign;
     case 'news_radar':
-      return Newspaper;
+      return Radar;
     case 'graphic':
     case 'news_design':
       return Palette;
@@ -85,208 +86,106 @@ export function getRoleIcon(id: string) {
       return Globe;
     case 'qa':
     case 'qa_security':
-      return Wrench;
+      return ShieldCheck;
     default:
-      return Sparkles;
+      return Gamepad2;
   }
 }
 
+const ROLE_VISUAL_ACCENT: Record<
+  string,
+  { ring: string; bg: string; iconCls: string; code: string }
+> = {
+  ceo: {
+    ring: 'border-[#B5141C]/25 dark:border-[#F28489]/30',
+    bg: 'bg-gradient-to-br from-[#B5141C]/12 via-[#DFB962]/10 to-transparent',
+    iconCls: 'text-[#B5141C] dark:text-[#F28489]',
+    code: 'EXEC-01',
+  },
+  orchestrator: {
+    ring: 'border-[#9A6E1B]/25 dark:border-[#DFB962]/30',
+    bg: 'bg-gradient-to-br from-[#9A6E1B]/12 to-transparent',
+    iconCls: 'text-[#9A6E1B] dark:text-[#DFB962]',
+    code: 'OPS-SYNC',
+  },
+  pricing: {
+    ring: 'border-[#15803D]/25 dark:border-[#4ADE80]/30',
+    bg: 'bg-gradient-to-br from-[#15803D]/12 to-transparent',
+    iconCls: 'text-[#15803D] dark:text-[#86EFAC]',
+    code: 'PRICING',
+  },
+  news_radar: {
+    ring: 'border-[#0369A1]/25 dark:border-[#38BDF8]/30',
+    bg: 'bg-gradient-to-br from-[#0369A1]/12 to-transparent',
+    iconCls: 'text-[#0369A1] dark:text-[#7DD3FC]',
+    code: 'RADAR',
+  },
+  graphic: {
+    ring: 'border-[#B5141C]/25 dark:border-[#F28489]/30',
+    bg: 'bg-gradient-to-br from-[#B5141C]/12 to-transparent',
+    iconCls: 'text-[#B5141C] dark:text-[#F28489]',
+    code: 'STUDIO',
+  },
+  social: {
+    ring: 'border-[#0369A1]/25 dark:border-[#38BDF8]/30',
+    bg: 'bg-gradient-to-br from-[#0369A1]/12 to-transparent',
+    iconCls: 'text-[#0369A1] dark:text-[#7DD3FC]',
+    code: 'GROWTH',
+  },
+  accounts: {
+    ring: 'border-[#9A6E1B]/25 dark:border-[#DFB962]/30',
+    bg: 'bg-gradient-to-br from-[#9A6E1B]/12 to-transparent',
+    iconCls: 'text-[#9A6E1B] dark:text-[#DFB962]',
+    code: 'FIN-SLA',
+  },
+  seo_geo: {
+    ring: 'border-[#15803D]/25 dark:border-[#4ADE80]/30',
+    bg: 'bg-gradient-to-br from-[#15803D]/12 to-transparent',
+    iconCls: 'text-[#15803D] dark:text-[#86EFAC]',
+    code: 'SEO-GEO',
+  },
+  qa_security: {
+    ring: 'border-[#14171F]/20 dark:border-white/20',
+    bg: 'bg-gradient-to-br from-[#14171F]/8 to-transparent dark:from-white/10',
+    iconCls: 'text-[#14171F] dark:text-[#F2F4F8]',
+    code: 'QA-SEC',
+  },
+};
+
 /**
- * Distinct illustrated SVG employee avatars + desk props for each department role.
+ * Sleek, crisp vector department emblem (replaces clunky AI-looking cartoon faces).
  */
 export function UniqueAgentAvatarSvg({
   agentId,
-  highlighted = false,
   working = false,
-  sizeClass = 'h-[76px] w-full',
+  sizeClass = 'h-12 w-12',
 }: {
   agentId: string;
   highlighted?: boolean;
   working?: boolean;
   sizeClass?: string;
 }) {
-  const accent = highlighted ? '#FFFFFF' : '#B5141C';
-  const gold = '#DFB962';
-  const screenGlow = working ? gold : highlighted ? '#F28489' : '#B5141C';
-
-  const renderCharacter = () => {
-    switch (agentId) {
-      case 'ceo':
-        return (
-          <>
-            <path d="M56 66 C56 47, 71 41, 90 41 C109 41, 124 47, 124 66 Z" fill="#14171F" stroke={gold} strokeWidth="1.2" />
-            <path d="M83 42 L90 57 L97 42 Z" fill="#FFFFFF" />
-            <path d="M87.8 44 L90 59 L92.2 44 Z" fill="#B5141C" />
-            <circle cx="90" cy="28.5" r="13.8" fill="#EDC8A7" />
-            <path d="M76 26 C76.5 16, 84 13, 90 13 C96 13, 103.5 16, 104 26 C100 20.5, 80 20.5, 76 26 Z" fill="#14171F" />
-            <path d="M83 12 L85 7 L90 10 L95 7 L97 12 Z" fill={gold} />
-            <circle cx="85.5" cy="29.5" r="1.4" fill="#14171F" />
-            <circle cx="94.5" cy="29.5" r="1.4" fill="#14171F" />
-            <path d="M86 35 Q90 37.5 94 35" fill="none" stroke="#8C5A3C" strokeWidth="1.3" strokeLinecap="round" />
-          </>
-        );
-      case 'orchestrator':
-      case 'midasbuy':
-        return (
-          <>
-            <path d="M62 66 C62 50, 74 44, 90 44 C106 44, 118 50, 118 66 Z" fill="#8C0C10" />
-            <path d="M85 45 L90 54 L95 45 Z" fill="#FFFFFF" opacity="0.9" />
-            <circle cx="90" cy="30" r="13.5" fill="#F2D1B3" />
-            <path d="M76.5 28 C77 17, 84 14, 91 14 C98 14, 103 18, 103.5 28 C100 22, 81 22, 76.5 28 Z" fill="#14171F" />
-            <rect x="81" y="28" width="7.5" height="5" rx="1.2" fill="none" stroke="#14171F" strokeWidth="1.5" />
-            <rect x="91.5" y="28" width="7.5" height="5" rx="1.2" fill="none" stroke="#14171F" strokeWidth="1.5" />
-            <line x1="88.5" y1="30.5" x2="91.5" y2="30.5" stroke="#14171F" strokeWidth="1.4" />
-            <path d="M75.5 29 C75.5 18, 104.5 18, 104.5 29" fill="none" stroke={gold} strokeWidth="2" />
-            <rect x="103" y="26" width="3.5" height="7" rx="1.5" fill={gold} />
-          </>
-        );
-      case 'pricing':
-        return (
-          <>
-            <path d="M60 66 C60 49, 73 43, 90 43 C107 43, 120 49, 120 66 Z" fill="#14171F" />
-            <path d="M84 44 L90 57 L96 44 Z" fill="#FFFFFF" />
-            <path d="M88.2 46 L90 58 L91.8 46 Z" fill={gold} />
-            <circle cx="90" cy="29.5" r="13.5" fill="#EAC3A2" />
-            <path d="M76.5 27 C76.5 16, 85 13, 94 14.5 C101 15.5, 103.5 21, 103.5 28 C99 22, 83 20, 76.5 27 Z" fill="#1B202C" />
-            <circle cx="85.5" cy="30.5" r="1.4" fill="#14171F" />
-            <circle cx="94.5" cy="30.5" r="1.4" fill="#14171F" />
-          </>
-        );
-      case 'news_radar':
-      case 'marketing':
-        return (
-          <>
-            <path d="M63 66 C63 50, 75 44, 90 44 C105 44, 117 50, 117 66 Z" fill="#1F2533" />
-            <path d="M73 30 C73 16, 81 12, 90 12 C99 12, 107 16, 107 30 L109 48 C102 52, 78 52, 71 48 Z" fill="#8C0C10" />
-            <circle cx="90" cy="30" r="11.5" fill="#F4D4B8" />
-            <circle cx="86" cy="30" r="1.35" fill="#14171F" />
-            <circle cx="94" cy="30" r="1.35" fill="#14171F" />
-            <circle cx="100" cy="53" r="2.2" fill={gold} />
-          </>
-        );
-      case 'social':
-        return (
-          <>
-            <path d="M62 66 C62 50, 74 44, 90 44 C106 44, 118 50, 118 66 Z" fill="#2A1B22" />
-            <path d="M82 46 L82 58 M98 46 L98 58" stroke="rgba(255,255,255,0.45)" strokeWidth="1.5" strokeLinecap="round" />
-            <circle cx="90" cy="30" r="13.2" fill="#E8BE9B" />
-            <path d="M76 26 C76 16, 83 13, 90 13 C97 13, 104 16, 104 26 Z" fill="#B5141C" />
-            <rect x="98" y="22.5" width="12" height="3.5" rx="1.7" fill="#8C0C10" />
-            <rect x="73" y="25" width="4.5" height="9" rx="2" fill="#14171F" stroke={gold} strokeWidth="1" />
-            <rect x="102.5" y="25" width="4.5" height="9" rx="2" fill="#14171F" stroke={gold} strokeWidth="1" />
-            <circle cx="85.5" cy="31" r="1.4" fill="#14171F" />
-            <circle cx="94.5" cy="31" r="1.4" fill="#14171F" />
-          </>
-        );
-      case 'graphic':
-      case 'news_design':
-        return (
-          <>
-            <path d="M62 66 C62 49, 74 44, 90 44 C106 44, 118 49, 118 66 Z" fill="#261C24" />
-            <path d="M78 46 Q90 54 102 46" fill="none" stroke={gold} strokeWidth="2.2" />
-            <circle cx="90" cy="30" r="13.2" fill="#F3D2B6" />
-            <path d="M74 25 C75 15, 84 11, 95 13 C103 14.5, 107 20, 104 25 Z" fill="#14171F" />
-            <circle cx="85.5" cy="31" r="1.4" fill="#14171F" />
-            <circle cx="94.5" cy="31" r="1.4" fill="#14171F" />
-            <circle cx="77" cy="54" r="2.2" fill="#38BDF8" />
-            <circle cx="83" cy="54" r="2.2" fill={gold} />
-          </>
-        );
-      case 'accounts':
-      case 'auditor':
-        return (
-          <>
-            <path d="M62 66 C62 49, 74 44, 90 44 C106 44, 118 49, 118 66 Z" fill="#1D2433" />
-            <path d="M76 46 L82 54 M104 46 L98 54" stroke={gold} strokeWidth="1.8" strokeLinecap="round" />
-            <circle cx="90" cy="30" r="13.2" fill="#E6BC98" />
-            <path d="M76.5 27 C77 17, 83 14, 90 14 C97 14, 103 17, 103.5 27 C99 22, 81 22, 76.5 27 Z" fill="#14171F" />
-            <path d="M79 34 C81 42, 99 42, 101 34 C96 38, 84 38, 79 34 Z" fill="#1E222D" />
-            <circle cx="85.5" cy="30" r="1.4" fill="#14171F" />
-            <circle cx="94.5" cy="30" r="1.4" fill="#14171F" />
-          </>
-        );
-      case 'seo_geo':
-      case 'seo':
-        return (
-          <>
-            <circle cx="90" cy="12" r="5.5" fill="#14171F" />
-            <path d="M64 66 C64 50, 75 44, 90 44 C105 44, 116 50, 116 66 Z" fill="#2A2F3D" />
-            <path d="M84 45 L90 53 L96 45 Z" fill="#0369A1" />
-            <circle cx="90" cy="30" r="13" fill="#F4D5BA" />
-            <path d="M76.5 30 C76.5 18, 83 14.5, 90 14.5 C97 14.5, 103.5 18, 103.5 30 C100 23, 80 23, 76.5 30 Z" fill="#14171F" />
-            <circle cx="85" cy="30.5" r="3.6" fill="none" stroke={gold} strokeWidth="1.4" />
-            <circle cx="95" cy="30.5" r="3.6" fill="none" stroke={gold} strokeWidth="1.4" />
-            <line x1="88.6" y1="30.5" x2="91.4" y2="30.5" stroke={gold} strokeWidth="1.3" />
-          </>
-        );
-      case 'qa_security':
-      case 'qa':
-        return (
-          <>
-            <path d="M60 66 C60 48, 72 41, 90 41 C108 41, 120 48, 120 66 Z" fill="#11151E" stroke={accent} strokeWidth="1.1" />
-            <circle cx="90" cy="30" r="13" fill="#E8C2A2" />
-            <path d="M76 28 C76 16, 83 13, 90 13 C97 13, 104 16, 104 28 C100 21, 80 21, 76 28 Z" fill="#11151E" />
-            <rect x="80" y="27.5" width="20" height="5.2" rx="2.2" fill="#14171F" stroke={gold} strokeWidth="1.1" />
-            <line x1="83" y1="30" x2="88" y2="30" stroke="#4ADE80" strokeWidth="1.1" />
-          </>
-        );
-      default:
-        return (
-          <>
-            <path d="M61 66 C61 49, 74 43, 90 43 C106 43, 119 49, 119 66 Z" fill="#8C0C10" stroke={gold} strokeWidth="1.1" />
-            <circle cx="90" cy="30" r="13.2" fill="#F0CAA8" />
-            <path d="M76 27 C77 16, 84 14, 90 14 C96 14, 103 16, 104 27 Z" fill="#14171F" />
-            <circle cx="85.5" cy="30.5" r="1.4" fill="#14171F" />
-            <circle cx="94.5" cy="30.5" r="1.4" fill="#14171F" />
-            <polygon points="90,48 92,53 97,53 93,56 94.5,61 90,58 85.5,61 87,56 83,53 88,53" fill={gold} />
-          </>
-        );
-    }
+  const Icon = getRoleIcon(agentId);
+  const style = ROLE_VISUAL_ACCENT[agentId] ?? {
+    ring: 'border-[#B5141C]/20',
+    bg: 'bg-[#B5141C]/10',
+    iconCls: 'text-[#B5141C] dark:text-[#F28489]',
+    code: 'DEPT',
   };
 
   return (
-    <svg viewBox="0 0 180 106" className={`${sizeClass} select-none`} aria-hidden="true">
-      <ellipse cx="90" cy="97" rx="66" ry="6" fill="rgba(20,23,31,0.08)" />
-      <rect x="70" y="24" width="40" height="34" rx="11" fill="#252B3B" />
-
-      <motion.g
-        animate={working ? { y: [0, -2, 0] } : { y: [0, -1, 0] }}
-        transition={{ duration: working ? 0.9 : 3.2, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        {renderCharacter()}
-      </motion.g>
-
-      <path d="M18 66 L162 66 L170 84 L10 84 Z" fill="#232837" stroke="rgba(255,255,255,0.1)" strokeWidth="1.2" />
-      <rect x="10" y="84" width="160" height="7" rx="2" fill="#161A24" />
-
-      {/* Left Monitor */}
-      <rect x="36" y="46" width="38" height="25" rx="4" fill="#141822" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" />
-      <motion.rect
-        x="40"
-        y="51"
-        width="18"
-        height="3"
-        rx="1.5"
-        fill={screenGlow}
-        animate={{ width: working ? [12, 24, 15] : [14, 20, 14] }}
-        transition={{ duration: working ? 1.1 : 3, repeat: Infinity }}
-      />
-      <rect x="40" y="57" width="26" height="2.4" rx="1.2" fill="rgba(255,255,255,0.32)" />
-      <rect x="40" y="62" width="20" height="2.4" rx="1.2" fill="rgba(255,255,255,0.22)" />
-      <rect x="52" y="71" width="6" height="4" fill="#2A3142" />
-
-      {/* Right Monitor */}
-      <rect x="106" y="48" width="37" height="23" rx="4" fill="#141822" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" />
-      <rect x="112" y="59" width="4.5" height="7" rx="1" fill={screenGlow} />
-      <rect x="120" y="55" width="4.5" height="11" rx="1" fill={gold} />
-      <rect x="128" y="54" width="4.5" height="12" rx="1" fill="#15803D" />
-      <rect x="121" y="71" width="6" height="4" fill="#2A3142" />
-
-      {/* Keyboard */}
-      <rect x="77" y="73" width="26" height="5" rx="2" fill="#2F374A" />
-      <circle cx="84" cy="74" r="2.4" fill="#F2D1B3" />
-      <circle cx="96" cy="74" r="2.4" fill="#F2D1B3" />
-    </svg>
+    <div
+      className={`relative flex items-center justify-center rounded-2xl border ${style.ring} ${style.bg} ${sizeClass}`}
+      aria-hidden="true"
+    >
+      <Icon className={`h-5 w-5 ${style.iconCls}`} strokeWidth={2} />
+      {working && (
+        <span className="absolute -top-1 -left-1 flex h-2.5 w-2.5">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#15803D] opacity-75" />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#15803D]" />
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -302,54 +201,53 @@ export function AdminAiOfficeCanvas({
   onJumpToMeshTab,
 }: AdminAiOfficeCanvasProps) {
   return (
-    <div className="relative overflow-hidden rounded-[26px] border border-[#14171F]/10 bg-white/80 p-4 shadow-xs backdrop-blur-md sm:p-5 dark:border-white/10 dark:bg-[#11151E]/85">
-      {/* Subtle Architectural Magic UI DotPattern Backdrop */}
+    <div className="relative overflow-hidden rounded-[26px] border border-[#14171F]/10 bg-white/85 p-4 shadow-xs backdrop-blur-md sm:p-5 dark:border-white/10 dark:bg-[#11151E]/88">
       <DotPattern
         width={22}
         height={22}
         cr={1}
-        className="[mask-image:radial-gradient(600px_circle_at_center,white,transparent)] opacity-60"
+        className="[mask-image:radial-gradient(640px_circle_at_center,white,transparent)] opacity-55"
       />
 
       <div className="relative z-10 space-y-5">
-        {/* Compact Animated KPI Ribbon (Magic UI NumberTicker) */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <div className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA]/90 px-3.5 py-2.5 dark:border-white/8 dark:bg-[#171C28]/90">
+        {/* Top KPI Strip (Magic UI NumberTicker) */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA]/90 px-4 py-3 text-center dark:border-white/8 dark:bg-[#171C28]/90">
             <span className="block text-[10.5px] font-bold text-[#6C7689] dark:text-[#8E98AC]">
               إجمالي القوة العاملة
             </span>
-            <p className="mt-0.5 text-lg font-black text-[#14171F] dark:text-white">
+            <p className="mt-0.5 text-xl font-black text-[#14171F] dark:text-white">
               <NumberTicker value={stations.length + 1} />{' '}
               <span className="text-[11px] font-bold text-[#6C7689]">أقسام نشطة</span>
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA]/90 px-3.5 py-2.5 dark:border-white/8 dark:bg-[#171C28]/90">
+          <div className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA]/90 px-4 py-3 text-center dark:border-white/8 dark:bg-[#171C28]/90">
             <span className="block text-[10.5px] font-bold text-[#6C7689] dark:text-[#8E98AC]">
               مهارات تنفيذية حقيقية
             </span>
-            <p className="mt-0.5 text-lg font-black text-[#B5141C] dark:text-[#F28489]">
+            <p className="mt-0.5 text-xl font-black text-[#B5141C] dark:text-[#F28489]">
               <NumberTicker value={totalSkillsCount} />{' '}
               <span className="text-[11px] font-bold text-[#6C7689]">مهارة</span>
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA]/90 px-3.5 py-2.5 dark:border-white/8 dark:bg-[#171C28]/90">
+          <div className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA]/90 px-4 py-3 text-center dark:border-white/8 dark:bg-[#171C28]/90">
             <span className="block text-[10.5px] font-bold text-[#6C7689] dark:text-[#8E98AC]">
               مهام اليوم المفتوحة
             </span>
-            <p className="mt-0.5 text-lg font-black text-[#9A6E1B] dark:text-[#DFB962]">
+            <p className="mt-0.5 text-xl font-black text-[#9A6E1B] dark:text-[#DFB962]">
               <NumberTicker value={ceoStation.openTasksCount} />{' '}
               <span className="text-[11px] font-bold text-[#6C7689]">مهمة</span>
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA]/90 px-3.5 py-2.5 dark:border-white/8 dark:bg-[#171C28]/90">
+          <div className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA]/90 px-4 py-3 text-center dark:border-white/8 dark:bg-[#171C28]/90">
             <span className="block text-[10.5px] font-bold text-[#6C7689] dark:text-[#8E98AC]">
               {delayedOrdersCount > 0 ? 'تنبيه تأخير SLA' : 'خصم Midasbuy الحي'}
             </span>
             <p
-              className={`mt-0.5 text-lg font-black ${
+              className={`mt-0.5 text-xl font-black ${
                 delayedOrdersCount > 0
                   ? 'text-[#B5141C] dark:text-[#F28489]'
                   : 'text-[#15803D] dark:text-[#86EFAC]'
@@ -369,7 +267,7 @@ export function AdminAiOfficeCanvas({
           </div>
         </div>
 
-        {/* HERO CEO EXECUTIVE CARD (Magic UI MagicCard + BorderBeam) */}
+        {/* HERO CEO EXECUTIVE CARD (MagicCard + BorderBeam + Crisp Vector Emblem) */}
         <MagicCard
           testId="office-desk-ceo"
           onClick={() => onOpenAgent('ceo')}
@@ -378,20 +276,18 @@ export function AdminAiOfficeCanvas({
           gradientColor="rgba(181, 20, 28, 0.08)"
           className="shadow-sm hover:-translate-y-0.5"
         >
-          <BorderBeam size={110} duration={10} colorFrom="#B5141C" colorTo="#DFB962" borderWidth={1.6} />
+          <BorderBeam size={120} duration={10} colorFrom="#B5141C" colorTo="#DFB962" borderWidth={1.6} />
           <div className="flex flex-col items-center gap-4 p-4 sm:flex-row sm:p-5">
-            <div className="w-32 shrink-0 rounded-2xl border border-[#14171F]/8 bg-[#F4F6F9] p-1.5 dark:border-white/10 dark:bg-[#0E1118]">
-              <UniqueAgentAvatarSvg agentId="ceo" sizeClass="h-[78px] w-full" />
-            </div>
+            <UniqueAgentAvatarSvg agentId="ceo" working sizeClass="h-16 w-16 shrink-0" />
 
             <div className="min-w-0 flex-1 space-y-2 text-center sm:text-right">
               <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#B5141C]/12 text-[#B5141C] dark:bg-[#B5141C]/25 dark:text-[#F28489]">
-                    <Crown className="h-4 w-4" />
-                  </span>
                   <span className="font-display text-sm font-black text-[#14171F] sm:text-base dark:text-[#F2F4F8]">
                     {ceoStation.roleTitleAr}
+                  </span>
+                  <span className="font-mono-num rounded-md bg-[#14171F]/[0.06] px-2 py-0.5 text-[10px] font-bold text-[#5A6476] dark:bg-white/10 dark:text-[#A4AEBF]">
+                    EXEC-01
                   </span>
                 </div>
                 <Chip
@@ -408,7 +304,10 @@ export function AdminAiOfficeCanvas({
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3 border-t border-[#14171F]/8 pt-2.5 text-[11px] font-extrabold sm:justify-between dark:border-white/10">
-                <span className="text-[#6C7689] dark:text-[#8E98AC]">{ceoStation.kpiAr}</span>
+                <span className="inline-flex items-center gap-1.5 text-[#6C7689] dark:text-[#8E98AC]">
+                  <Activity className="h-3.5 w-3.5 text-[#15803D]" />
+                  <span>{ceoStation.kpiAr}</span>
+                </span>
                 <span className="inline-flex items-center gap-1 text-[#B5141C] dark:text-[#F28489]">
                   <span>فتح مكتب المدير التنفيذي</span>
                   <ArrowLeft className="h-3.5 w-3.5" />
@@ -418,12 +317,12 @@ export function AdminAiOfficeCanvas({
           </div>
         </MagicCard>
 
-        {/* UNIFIED SYMMETRICAL 9-AGENT MAGIC CARD BENTO GRID */}
+        {/* SYMMETRICAL 4-COLUMN AGENT BENTO GRID (Sleek Vector Emblems — Zero Cartoon Avatars) */}
         <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           {stations.map((station, idx) => {
-            const Icon = getRoleIcon(station.id);
             const working = station.status === 'working';
             const isAlert = station.status === 'alert';
+            const style = ROLE_VISUAL_ACCENT[station.id];
 
             return (
               <motion.div
@@ -431,59 +330,62 @@ export function AdminAiOfficeCanvas({
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2, delay: idx * 0.025 }}
+                className="h-full"
               >
                 <MagicCard
                   testId={`office-desk-${station.id}`}
                   onClick={() => onOpenAgent(station.id)}
                   gradientFrom={isAlert ? '#B5141C' : '#9A6E1B'}
                   gradientTo={isAlert ? '#F28489' : '#38BDF8'}
-                  gradientColor={isAlert ? 'rgba(181, 20, 28, 0.1)' : 'rgba(20, 23, 31, 0.04)'}
+                  gradientColor={isAlert ? 'rgba(181, 20, 28, 0.09)' : 'rgba(20, 23, 31, 0.04)'}
                   className="h-full hover:-translate-y-0.5"
                 >
-                  <div className="flex h-full flex-col justify-between p-3.5 text-right">
-                    {/* Header */}
+                  <div className="flex h-full min-h-[188px] flex-col justify-between p-4 text-right">
+                    {/* Top Row: Sleek Vector Emblem + Status Chip */}
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#14171F]/8 bg-[#F4F6F9] text-[#14171F] transition-colors group-hover:border-[#B5141C] group-hover:bg-[#B5141C] group-hover:text-white dark:border-white/10 dark:bg-[#1B202D] dark:text-[#F2F4F8]">
-                          <Icon className="h-4 w-4" strokeWidth={2.1} />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-display truncate text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                            {station.roleTitleAr}
-                          </p>
-                          <p className="truncate text-[10px] font-semibold text-[#6C7689] dark:text-[#8E98AC]">
-                            {station.departmentAr}
-                          </p>
-                        </div>
+                      <UniqueAgentAvatarSvg
+                        agentId={station.id}
+                        working={working}
+                        sizeClass="h-11 w-11 shrink-0"
+                      />
+
+                      <div className="flex flex-col items-end gap-1">
+                        <Tooltip title={isAlert ? 'يحتاج مراجعة سريعة' : 'القسم يعمل بنشاط'}>
+                          <Chip
+                            size="small"
+                            label={isAlert ? 'تنبيه' : 'نشط'}
+                            color={isAlert ? 'error' : 'success'}
+                            variant="filled"
+                            sx={{
+                              height: 20,
+                              fontSize: '0.62rem',
+                              '& .MuiChip-label': { px: 1 },
+                            }}
+                          />
+                        </Tooltip>
+                        {style?.code && (
+                          <span className="font-mono-num text-[9.5px] font-bold tracking-wider text-[#8E98AC]">
+                            {style.code}
+                          </span>
+                        )}
                       </div>
-
-                      <Tooltip title={isAlert ? 'يحتاج مراجعة سريعة' : 'القسم يعمل بنشاط'}>
-                        <Chip
-                          size="small"
-                          label={isAlert ? 'تنبيه' : 'نشط'}
-                          color={isAlert ? 'error' : 'success'}
-                          variant="filled"
-                          sx={{
-                            height: 20,
-                            fontSize: '0.62rem',
-                            '& .MuiChip-label': { px: 1 },
-                          }}
-                        />
-                      </Tooltip>
                     </div>
 
-                    {/* Clean Avatar Stage */}
-                    <div className="my-2.5 rounded-2xl bg-[#F4F6F9]/85 py-1.5 dark:bg-[#0E1118]/90">
-                      <UniqueAgentAvatarSvg agentId={station.id} working={working} sizeClass="h-[72px] w-full" />
+                    {/* Title + Department + Live Activity */}
+                    <div className="my-3">
+                      <p className="font-display truncate text-xs font-black text-[#14171F] sm:text-[13px] dark:text-[#F2F4F8]">
+                        {station.roleTitleAr}
+                      </p>
+                      <p className="truncate text-[10.5px] font-semibold text-[#6C7689] dark:text-[#8E98AC]">
+                        {station.departmentAr}
+                      </p>
+                      <p className="mt-2 line-clamp-2 min-h-[32px] text-[11px] font-medium leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
+                        {station.liveBubbleAr}
+                      </p>
                     </div>
-
-                    {/* Concise Status Line */}
-                    <p className="line-clamp-2 min-h-[32px] text-[10.5px] font-semibold leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
-                      {station.liveBubbleAr}
-                    </p>
 
                     {/* Clean Footer */}
-                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#14171F]/8 pt-2 text-[10px] font-extrabold dark:border-white/10">
+                    <div className="flex items-center justify-between gap-2 border-t border-[#14171F]/8 pt-2.5 text-[10.5px] font-extrabold dark:border-white/10">
                       <span className="truncate text-[#6C7689] dark:text-[#8E98AC]">
                         {station.kpiAr}
                       </span>
@@ -499,7 +401,7 @@ export function AdminAiOfficeCanvas({
           })}
         </section>
 
-        {/* BALANCED COMPACT FOOTER BAR (Add Agent + Jump to AnimatedBeam Mesh Tab) */}
+        {/* BALANCED COMPACT FOOTER BAR */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <button
             type="button"
@@ -537,7 +439,7 @@ export function AdminAiOfficeCanvas({
                     خريطة التدفق الحي والسلاسل ({handoffs.length} تسليمات)
                   </p>
                   <p className="text-[10.5px] text-[#6C7689] dark:text-[#8E98AC]">
-                    افتح تبويب التدفق لمشاهدة الـ Animated Beams وتشغيل Chain A/B/C
+                    افتح تبويب التدفق لمشاهدة الروابط الحية وتشغيل Chain A/B/C
                   </p>
                 </div>
               </div>
