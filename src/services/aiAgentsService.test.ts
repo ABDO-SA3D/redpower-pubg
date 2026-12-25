@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DEFAULT_MARKET_INTEL,
+  DEFAULT_PRICING_SETTINGS,
+  analyzeCompetitivePricing,
   auditOrdersWithAgent,
+  buildAgentCollaborationHandoffs,
   generateMarketingPlanWithAgent,
   runStoreHealthAuditWithAgent,
 } from './aiAgentsService';
@@ -72,6 +76,42 @@ test('generateMarketingPlanWithAgent avoids existing coupon codes and creates ac
   assert.equal(plan.topPackageLabelAr, '1,800 UC');
   assert.ok(plan.socialPosts.length >= 3);
   assert.ok(plan.recommendedAnnouncementAr.includes(plan.suggestedCoupon.code));
+});
+
+test('analyzeCompetitivePricing computes net profit for InstaPay and Wallets and protects margin', () => {
+  const rows = analyzeCompetitivePricing(
+    DEFAULT_MARKET_INTEL,
+    DEFAULT_SITE_CONTENT,
+    {
+      ...DEFAULT_PRICING_SETTINGS,
+      targetMarginPct: 12,
+      walletCashoutFeePct: 1,
+      couponBufferEgp: 10,
+    },
+  );
+
+  assert.equal(rows.length, 6);
+  const pack660 = rows.find((r) => r.packageId === 'uc-660');
+  assert.ok(pack660);
+  assert.ok(pack660.netProfitInstapayEgp > pack660.netProfitWalletEgp, 'InstaPay net profit should exceed wallet net profit after cashout fee');
+  assert.ok(pack660.recommendedPriceEgp > pack660.midasbuyCostEgp, 'Recommended price must always protect profit above Midasbuy cost');
+});
+
+test('buildAgentCollaborationHandoffs links Midasbuy -> Pricing -> Marketing -> QA departments', () => {
+  const pricingRows = analyzeCompetitivePricing(DEFAULT_MARKET_INTEL, DEFAULT_SITE_CONTENT, DEFAULT_PRICING_SETTINGS);
+  const marketing = generateMarketingPlanWithAgent([], [], []);
+  const handoffs = buildAgentCollaborationHandoffs({
+    pricingRows,
+    orderAudits: [],
+    marketing,
+    healthScore: 95,
+  });
+
+  assert.equal(handoffs.length, 3);
+  assert.equal(handoffs[0].fromAgentId, 'midasbuy');
+  assert.equal(handoffs[0].toAgentId, 'pricing');
+  assert.equal(handoffs[1].fromAgentId, 'pricing');
+  assert.equal(handoffs[1].toAgentId, 'marketing');
 });
 
 test('runStoreHealthAuditWithAgent computes a valid health score between 0 and 100', () => {

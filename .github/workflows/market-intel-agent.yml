@@ -1,0 +1,36 @@
+name: Market & Midasbuy Egypt Intel Agent
+
+on:
+  schedule:
+    - cron: '0 */12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  market-intel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Midasbuy & Competitor Market Intel Agent
+        run: node scripts/market-intel-agent.mjs
+
+      - name: Commit updated market intelligence snapshot if changed
+        run: |
+          if [ -n "$(git status --porcelain public/data/market-intel.json)" ]; then
+            git config user.name "redpower-market-agent[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/data/market-intel.json
+            git commit -m "chore(market-agent): refresh Midasbuy Egypt & competitor pricing snapshot"
+            git push
+          else
+            echo "Market intelligence snapshot is already up to date."
+          fi
