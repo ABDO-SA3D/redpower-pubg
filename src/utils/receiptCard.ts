@@ -792,6 +792,11 @@ export function buildCustomerCompletedWhatsAppMessage(
     '',
     `متابعة الفاتورة على الموقع: ${LRI}${resolvedTrackUrl}${PDI}`,
     '',
+    'لو تجربتك معنا عجبتك، يسعدنا تقييمك الصادق في 10 ثوانٍ على الموقع:',
+    `${LRI}https://redpowe.app/#reviews-section${PDI}`,
+    'أو على Trustpilot المستقل:',
+    `${LRI}https://www.trustpilot.com/review/redpowe.app${PDI}`,
+    '',
     'شكراً لاختيارك Red Power!',
   ].join('\n');
 }

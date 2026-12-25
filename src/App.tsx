@@ -453,19 +453,28 @@ export default function App() {
       .catch(() => {});
   }, []);
 
-  // Lazy one-shot Firestore reviews fetch — triggered when user scrolls near Reviews or opens Admin
-  const hydrateCloudReviews = useCallback(() => {
-    if (reviewsHydratedRef.current) return;
+  // Fetch real cloud Firestore reviews reliably on Home mount and when Reviews section becomes visible
+  const hydrateCloudReviews = useCallback((force = false) => {
+    if (reviewsHydratedRef.current && !force) return;
     reviewsHydratedRef.current = true;
     void import('./services/orderService')
-      .then(({ fetchCloudReviewsOnce }) => fetchCloudReviewsOnce(6000))
+      .then(({ fetchCloudReviewsOnce }) => fetchCloudReviewsOnce(8000))
       .then((reviews) => {
         if (reviews.length > 0) {
           setCloudReviews(reviews);
+        } else {
+          // Allow retry later if collection was temporarily empty or timed out
+          reviewsHydratedRef.current = false;
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        reviewsHydratedRef.current = false;
+      });
   }, []);
+
+  useEffect(() => {
+    hydrateCloudReviews(false);
+  }, [hydrateCloudReviews]);
 
   // Sync browser hash & path navigation for hidden admin (/rp-admin or #rp-admin) and policy routes
   useEffect(() => {

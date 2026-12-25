@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { CheckCircle2, Clock3, ShieldCheck, Star } from 'lucide-react';
+import { CheckCircle2, Clock3, ExternalLink, ShieldCheck, Star } from 'lucide-react';
 import type { AppUser } from '../lib/auth';
 import {
-  CUSTOMER_REVIEWS,
   PUBG_GAME_ICON_ASSET,
   UC_600_ASSET,
   UC_8100_ASSET,
@@ -50,16 +49,23 @@ export function ReviewsSection({
     return () => observer.disconnect();
   }, [onSectionVisible]);
 
-  const displayReviews = reviews.length > 0 ? reviews : CUSTOMER_REVIEWS;
+  // Display strictly real cloud-submitted reviews (zero fake placeholder names)
+  const displayReviews = reviews;
   const isShowingCloud = reviews.length > 0;
 
-  const avgRating = (
-    displayReviews.reduce((acc, r) => acc + r.rating, 0) / Math.max(1, displayReviews.length)
-  ).toFixed(1);
-  const avgMinutes = Math.round(
-    displayReviews.reduce((acc, r) => acc + r.deliveryMinutes, 0) /
-      Math.max(1, displayReviews.length),
-  );
+  const avgRating =
+    displayReviews.length > 0
+      ? (
+          displayReviews.reduce((acc, r) => acc + r.rating, 0) / displayReviews.length
+        ).toFixed(1)
+      : '—';
+  const avgMinutes =
+    displayReviews.length > 0
+      ? Math.round(
+          displayReviews.reduce((acc, r) => acc + r.deliveryMinutes, 0) /
+            displayReviews.length,
+        )
+      : 10;
 
   const [formOpen, setFormOpen] = useState(false);
   const [nameAr, setNameAr] = useState('');
@@ -180,55 +186,66 @@ export function ReviewsSection({
           </div>
         </div>
 
-        {/* Review Cards */}
-        <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {displayReviews.slice(0, 6).map((review) => (
-            <article
-              key={review.id}
-              className="flex flex-col justify-between rounded-[22px] border border-[#14171F]/8 bg-white p-5 text-right shadow-2xs dark:border-white/10 dark:bg-[#141822]"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    role="img"
-                    aria-label={`تقييم ${review.rating} من 5`}
-                    className="flex items-center gap-0.5 text-[#C6932B]"
-                  >
-                    {Array.from({ length: review.rating }).map((_, idx) => (
-                      <Star
-                        key={idx}
-                        aria-hidden="true"
-                        className="h-3.5 w-3.5 fill-current"
-                        strokeWidth={1.5}
-                      />
-                    ))}
+        {/* Review Cards (Real Customer Reviews Only) */}
+        {displayReviews.length > 0 ? (
+          <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {displayReviews.slice(0, 9).map((review) => (
+              <article
+                key={review.id}
+                className="flex flex-col justify-between rounded-[22px] border border-[#14171F]/8 bg-white p-5 text-right shadow-2xs dark:border-white/10 dark:bg-[#141822]"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div
+                      role="img"
+                      aria-label={`تقييم ${review.rating} من 5`}
+                      className="flex items-center gap-0.5 text-[#C6932B]"
+                    >
+                      {Array.from({ length: review.rating }).map((_, idx) => (
+                        <Star
+                          key={idx}
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 fill-current"
+                          strokeWidth={1.5}
+                        />
+                      ))}
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#9A6E1B] dark:text-[#DFB962]">
+                      <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 text-[#C6932B]" strokeWidth={2.2} />
+                      {review.verifiedDateAr}
+                    </span>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#9A6E1B] dark:text-[#DFB962]">
-                    <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 text-[#C6932B]" strokeWidth={2.2} />
-                    {isShowingCloud ? review.verifiedDateAr : 'موثّق'}
+
+                  <p className="mt-3.5 text-sm leading-[1.75] font-medium text-[#14171F] dark:text-[#E5E9F0]">
+                    «{review.commentAr}»
+                  </p>
+                </div>
+
+                <div className="mt-5 flex items-end justify-between gap-3 border-t border-[#14171F]/8 pt-3.5 text-xs dark:border-white/10">
+                  <div>
+                    <p className="font-display text-sm font-bold text-[#14171F] dark:text-[#F2F4F8]">
+                      {review.nameAr}
+                    </p>
+                    <p className="mt-0.5 text-[#3B4454] dark:text-[#A8B0BE]">{review.packAr}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 font-bold text-[#14171F] tabular-nums dark:text-[#F2F4F8]">
+                    <Clock3 aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    {review.deliveryMinutes} دقيقة
                   </span>
                 </div>
-
-                <p className="mt-3.5 text-sm leading-[1.75] font-medium text-[#14171F] dark:text-[#E5E9F0]">
-                  «{review.commentAr}»
-                </p>
-              </div>
-
-              <div className="mt-5 flex items-end justify-between gap-3 border-t border-[#14171F]/8 pt-3.5 text-xs dark:border-white/10">
-                <div>
-                  <p className="font-display text-sm font-bold text-[#14171F] dark:text-[#F2F4F8]">
-                    {review.nameAr}
-                  </p>
-                  <p className="mt-0.5 text-[#3B4454] dark:text-[#A8B0BE]">{review.packAr}</p>
-                </div>
-                <span className="inline-flex items-center gap-1 font-bold text-[#14171F] tabular-nums dark:text-[#F2F4F8]">
-                  <Clock3 aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
-                  {review.deliveryMinutes} دقيقة
-                </span>
-              </div>
-            </article>
-          ))}
-        </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="mx-auto mt-7 max-w-2xl rounded-[22px] border border-[#14171F]/8 bg-white px-6 py-7 text-center shadow-2xs dark:border-white/10 dark:bg-[#141822]">
+            <p className="font-display text-sm font-bold text-[#14171F] dark:text-[#F2F4F8]">
+              نعرض هنا التقييمات الحقيقية فقط من عملاء Red Power المسجلين بحساب Google
+            </p>
+            <p className="mt-1.5 text-xs text-[#475061] dark:text-[#A8B0BE]">
+              لو شحنت معنا مؤخراً، شارك تجربتك الصادقة بالأسفل لمساعدة اللاعبين الآخرين في مصر.
+            </p>
+          </div>
+        )}
 
         {/* Share Your Review Featured Banner */}
         <div className="mt-8 flex flex-col items-center gap-4">
@@ -295,14 +312,25 @@ export function ReviewsSection({
             </div>
           )}
 
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475061] dark:text-[#A8B0BE]">
-            <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[#14171F] dark:text-[#F2F4F8]" strokeWidth={2.1} />
-            <span>
-              {isShowingCloud
-                ? `${reviews.length} تقييم من عملاء Red Power المسجلين`
-                : 'تقييمات لطلبات شحن منفّذة فعلياً عبر أرقام متابعة RP'}
+          <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-[#475061] dark:text-[#A8B0BE]">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[#14171F] dark:text-[#F2F4F8]" strokeWidth={2.1} />
+              <span>
+                {isShowingCloud
+                  ? `${reviews.length} تقييم حقيقي من عملاء Red Power المسجلين`
+                  : 'جميع التقييمات تُنشر حصراً عبر حسابات Google الموثّقة'}
+              </span>
             </span>
-          </span>
+            <a
+              href="https://www.trustpilot.com/review/redpowe.app"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-full border border-[#14171F]/12 bg-white px-3 py-1 text-[11px] font-bold text-[#14171F] transition hover:border-[#15803D] hover:text-[#15803D] dark:border-white/12 dark:bg-[#141822] dark:text-[#F2F4F8]"
+            >
+              <span>قيّمنا أيضاً على Trustpilot</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
 
           {feedback && (
             <p

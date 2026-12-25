@@ -1,6 +1,6 @@
-# Red Power Egypt
+# Red Power Egypt (redpowe.app)
 
-> Red Power Egypt (redpowe.app) is an Egyptian online store for direct PUBG Mobile Global and PUBG Mobile KR (Korean) UC top-ups, Royale Pass, and Prime/Prime Plus subscriptions using only the Player ID — no account password required. Payments are supported across Egypt via InstaPay (0 EGP fee), Vodafone Cash, Orange Cash, e& Cash, and WE Pay, with 10–15 minute fulfillment and real-time order tracking.
+> Red Power Egypt (https://redpowe.app/) is an independent Egyptian online local reseller facilitating PUBG Mobile Global and PUBG Mobile KR (Korean) UC top-ups, Royale Pass, and Prime/Prime Plus subscriptions for players in Egypt. It is completely distinct from redpwr.com (gaming hardware) and operates independently from Tencent/Krafton by fulfilling customer orders through official Player ID recharge channels (such as Midasbuy) without ever requesting account emails or passwords. Payments are supported across Egypt via InstaPay (0 EGP fee), Vodafone Cash, Orange Cash, e& Cash, and WE Pay, with 10–15 minute fulfillment, live RP-XXXX order tracking, and a clear pre-fulfillment refund guarantee.
 
 ## Core Pages
 

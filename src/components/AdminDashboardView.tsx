@@ -2563,9 +2563,46 @@ export function AdminDashboardView({
                 </p>
               )}
 
+              {/* Invite Real Buyers to Leave Verified Reviews (Site + Trustpilot) */}
+              <div className="rp-admin-surface flex flex-wrap items-center justify-between gap-3 rounded-[20px] p-4">
+                <div>
+                  <p className="font-display text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                    دعوة عملائك الفعليين لكتابة تقييم حقيقي (يرفع ثقة جوجل والمشترين)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#6C7689] dark:text-[#848FA3]">
+                    ابعت الرابط لعملائك اللي بيشتروا منك كل شهر عشان يقيّموك بحساباتهم الحقيقية على الموقع وTrustpilot.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const msg =
+                        'أهلاً يا بطل 🔴 شكراً لثقتك وشحنك المستمر من Red Power Egypt! لو تجربتك معنا عجبتك، يسعدنا تقييمك الصادق في 10 ثوانٍ على الموقع:\nhttps://redpowe.app/#reviews-section\nوكمان على Trustpilot المستقل:\nhttps://www.trustpilot.com/review/redpowe.app';
+                      navigator.clipboard?.writeText(msg).catch(() => {});
+                      setReviewFeedback({
+                        type: 'success',
+                        text: 'تم نسخ رسالة دعوة التقييم للواتساب — ابعتها لعملائك الفعليين الآن.',
+                      });
+                    }}
+                    className="tap-press btn-crimson-gradient rounded-xl px-3.5 py-2 text-[11px] font-bold text-white"
+                  >
+                    نسخ رسالة دعوة واتساب للعملاء
+                  </button>
+                  <a
+                    href="https://www.trustpilot.com/review/redpowe.app"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="tap-press rounded-xl border border-[#14171F]/12 bg-white px-3.5 py-2 text-[11px] font-bold text-[#14171F] hover:border-[#15803D] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
+                  >
+                    صفحة Trustpilot
+                  </a>
+                </div>
+              </div>
+
               {reviews.length === 0 ? (
                 <div className="rp-admin-surface rounded-[20px] p-10 text-center text-xs font-medium text-[#6C7689] dark:text-[#848FA3]">
-                  لا توجد تقييمات مضافة بعد — يعرض المتجر التقييمات الموثّقة الافتراضية.
+                  لا توجد تقييمات حقيقية مضافة بعد — شارك رسالة الدعوة أعلاه مع عملائك بعد الشحن.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
