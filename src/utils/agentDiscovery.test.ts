@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { buildLiveReviewsSchemaPayload } from './seo';
 
 const ROOT = process.cwd();
 
@@ -76,4 +77,54 @@ test('robots.txt, index.html, and firebase.json expose ARD and llms.txt properly
   const sources = (firebaseJson.hosting?.headers || []).map((h) => h.source);
   assert.ok(sources.includes('/llms.txt'), 'firebase.json should set headers for /llms.txt');
   assert.ok(sources.includes('/.well-known/ard.json'), 'firebase.json should set headers for /.well-known/ard.json');
+});
+
+test('index.html ProductGroup JSON-LD is valid and live reviews schema computes real ratings only', () => {
+  const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const match = indexHtml.match(
+    /<script\s+id="rp-structured-data"\s+type="application\/ld\+json">([\s\S]*?)<\/script>/i,
+  );
+  assert.ok(match && match[1], 'index.html must include #rp-structured-data JSON-LD script');
+
+  const jsonLd = JSON.parse(match[1]) as { '@graph': Array<Record<string, unknown>> };
+  const productGroup = jsonLd['@graph'].find((n) => n['@type'] === 'ProductGroup');
+  assert.ok(productGroup, 'JSON-LD @graph must include ProductGroup');
+  const variants = productGroup.hasVariant as Array<Record<string, unknown>>;
+  assert.equal(Array.isArray(variants), true);
+  assert.equal(variants.length, 5);
+  for (const variant of variants) {
+    assert.equal(variant['@type'], 'Product');
+    assert.ok(variant.sku && variant.image && variant.description && variant.offers);
+  }
+
+  // Empty reviews must never emit fake ratings
+  assert.equal(buildLiveReviewsSchemaPayload([]), null);
+
+  // Real reviews emit exact live average and count
+  const livePayload = buildLiveReviewsSchemaPayload([
+    {
+      id: 'r1',
+      nameAr: 'محمود',
+      cityAr: 'مصر',
+      packAr: '660 UC',
+      deliveryMinutes: 10,
+      commentAr: 'التجربة مضمونة وأسعار ممتازة',
+      rating: 5,
+      verifiedDateAr: 'اليوم',
+    },
+    {
+      id: 'r2',
+      nameAr: 'ابو علي',
+      cityAr: 'مصر',
+      packAr: '1,800 UC',
+      deliveryMinutes: 10,
+      commentAr: 'موقع ممتاز وسريع جداً',
+      rating: 4,
+      verifiedDateAr: 'اليوم',
+    },
+  ]);
+  assert.ok(livePayload);
+  assert.equal(livePayload.aggregateRating.ratingValue, '4.5');
+  assert.equal(livePayload.aggregateRating.reviewCount, '2');
+  assert.equal(livePayload.review.length, 2);
 });

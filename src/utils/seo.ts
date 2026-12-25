@@ -1,4 +1,4 @@
-import type { PolicyKey } from './storeData';
+import type { CustomerReview, PolicyKey } from './storeData';
 
 export type SeoViewKey = 'home' | 'topup' | 'track' | 'account' | 'admin' | 'policy';
 
@@ -105,5 +105,109 @@ export function applyViewSeo(view: SeoViewKey, policyKey?: PolicyKey): void {
     const canonicalUrl = `${origin}${cfg.canonicalPath}`;
     const linkCanonical = document.getElementById('link-canonical') as HTMLLinkElement | null;
     if (linkCanonical) linkCanonical.href = canonicalUrl;
+  }
+}
+
+export interface LiveReviewsSchemaPayload {
+  aggregateRating: {
+    '@type': 'AggregateRating';
+    ratingValue: string;
+    reviewCount: string;
+    bestRating: string;
+    worstRating: string;
+  };
+  review: Array<{
+    '@type': 'Review';
+    author: { '@type': 'Person'; name: string };
+    reviewRating: {
+      '@type': 'Rating';
+      ratingValue: string;
+      bestRating: string;
+      worstRating: string;
+    };
+    reviewBody: string;
+  }>;
+}
+
+/**
+ * Builds Schema.org `aggregateRating` & `review` strictly from live published
+ * customer reviews displayed on the page. Returns `null` when no real reviews exist.
+ */
+export function buildLiveReviewsSchemaPayload(
+  reviews: readonly CustomerReview[],
+): LiveReviewsSchemaPayload | null {
+  const valid = reviews.filter(
+    (r) =>
+      typeof r.rating === 'number' &&
+      Number.isFinite(r.rating) &&
+      r.rating >= 1 &&
+      r.rating <= 5 &&
+      r.nameAr.trim().length > 0 &&
+      r.commentAr.trim().length > 0,
+  );
+  if (valid.length === 0) return null;
+
+  const avg = valid.reduce((sum, r) => sum + r.rating, 0) / valid.length;
+  return {
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: avg.toFixed(1),
+      reviewCount: String(valid.length),
+      bestRating: '5',
+      worstRating: '1',
+    },
+    review: valid.slice(0, 5).map((r) => ({
+      '@type': 'Review',
+      author: {
+        '@type': 'Person',
+        name: r.nameAr.trim().slice(0, 60),
+      },
+      reviewRating: {
+        '@type': 'Rating',
+        ratingValue: String(Math.round(r.rating)),
+        bestRating: '5',
+        worstRating: '1',
+      },
+      reviewBody: r.commentAr.trim().slice(0, 280),
+    })),
+  };
+}
+
+/**
+ * Dynamically synchronizes live Firestore reviews into the homepage ProductGroup JSON-LD
+ * so Googlebot sees exact parity between visible reviews and structured data.
+ */
+export function syncReviewsStructuredData(reviews: readonly CustomerReview[]): void {
+  if (typeof document === 'undefined') return;
+  const scriptEl = document.getElementById('rp-structured-data');
+  if (!scriptEl?.textContent) return;
+
+  try {
+    const parsed = JSON.parse(scriptEl.textContent) as {
+      '@graph'?: Array<Record<string, unknown>>;
+    };
+    if (!Array.isArray(parsed['@graph'])) return;
+
+    const payload = buildLiveReviewsSchemaPayload(reviews);
+    let updated = false;
+
+    for (const node of parsed['@graph']) {
+      if (node['@type'] === 'ProductGroup') {
+        if (payload) {
+          node.aggregateRating = payload.aggregateRating;
+          node.review = payload.review;
+        } else {
+          delete node.aggregateRating;
+          delete node.review;
+        }
+        updated = true;
+      }
+    }
+
+    if (updated) {
+      scriptEl.textContent = JSON.stringify(parsed);
+    }
+  } catch {
+    // Keep existing static JSON-LD untouched if malformed
   }
 }

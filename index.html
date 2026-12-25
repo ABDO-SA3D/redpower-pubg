@@ -72,8 +72,8 @@
     />
     <meta name="twitter:image" content="https://redpowe.app/og-cover.png" />
 
-    <!-- Structured Data (Schema.org JSON-LD): OnlineStore + WebSite + Product Catalog + FAQPage -->
-    <script type="application/ld+json">
+    <!-- Structured Data (Schema.org JSON-LD): OnlineStore + WebSite + ProductGroup (Variants) + FAQPage -->
+    <script id="rp-structured-data" type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@graph": [
@@ -114,176 +114,178 @@
             }
           },
           {
-            "@type": "ItemList",
-            "name": "باقات شحن شدات ببجي موبايل مصر — Red Power",
-            "itemListElement": [
+            "@type": "ProductGroup",
+            "@id": "https://redpowe.app/#uc-catalog",
+            "url": "https://redpowe.app/",
+            "name": "باقات شحن شدات ببجي موبايل مصر — Red Power Egypt",
+            "description": "شحن شدات ببجي موبايل العالمية والكورية (PUBG Mobile UC) بالـ ID فقط في مصر عبر إنستا باي وفودافون كاش وأورانج واتصالات وWE Pay مع متابعة فورية وتسليم خلال 10–15 دقيقة.",
+            "image": "https://redpowe.app/og-cover.png",
+            "productGroupID": "redpower-pubg-uc",
+            "variesBy": ["https://schema.org/size"],
+            "brand": { "@type": "Brand", "name": "PUBG Mobile" },
+            "hasVariant": [
               {
-                "@type": "ListItem",
-                "position": 1,
-                "item": {
-                  "@type": "Product",
-                  "name": "شحن 60 شدة ببجي موبايل (60 UC)",
-                  "description": "باقة البداية لشحن 60 شدة ببجي موبايل العالمية بالـ ID فقط في مصر عبر إنستا باي أو فودافون كاش مع تسليم خلال 10–15 دقيقة.",
-                  "image": "https://redpowe.app/assets/opt/60uc-400w.webp",
-                  "brand": { "@type": "Brand", "name": "PUBG Mobile" },
-                  "offers": {
-                    "@type": "Offer",
-                    "url": "https://redpowe.app/",
-                    "priceCurrency": "EGP",
-                    "price": "55",
-                    "priceValidUntil": "2027-12-31",
-                    "availability": "https://schema.org/InStock",
-                    "shippingDetails": {
-                      "@type": "OfferShippingDetails",
-                      "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "EGP" },
-                      "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "EG" },
-                      "deliveryTime": {
-                        "@type": "ShippingDeliveryTime",
-                        "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" },
-                        "transitTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" }
-                      }
-                    },
-                    "hasMerchantReturnPolicy": {
-                      "@type": "MerchantReturnPolicy",
-                      "applicableCountry": "EG",
-                      "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
+                "@type": "Product",
+                "sku": "RP-UC-60",
+                "size": "60 UC",
+                "name": "شحن 60 شدة ببجي موبايل (60 UC)",
+                "description": "باقة البداية لشحن 60 شدة ببجي موبايل العالمية بالـ ID فقط في مصر عبر إنستا باي أو فودافون كاش مع تسليم خلال 10–15 دقيقة.",
+                "image": "https://redpowe.app/assets/opt/60uc-400w.webp",
+                "brand": { "@type": "Brand", "name": "PUBG Mobile" },
+                "offers": {
+                  "@type": "Offer",
+                  "url": "https://redpowe.app/#uc-60",
+                  "priceCurrency": "EGP",
+                  "price": "55",
+                  "priceValidUntil": "2027-12-31",
+                  "availability": "https://schema.org/InStock",
+                  "seller": { "@id": "https://redpowe.app/#store" },
+                  "shippingDetails": {
+                    "@type": "OfferShippingDetails",
+                    "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "EGP" },
+                    "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "EG" },
+                    "deliveryTime": {
+                      "@type": "ShippingDeliveryTime",
+                      "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" },
+                      "transitTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" }
                     }
+                  },
+                  "hasMerchantReturnPolicy": {
+                    "@type": "MerchantReturnPolicy",
+                    "applicableCountry": "EG",
+                    "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
                   }
                 }
               },
               {
-                "@type": "ListItem",
-                "position": 2,
-                "item": {
-                  "@type": "Product",
-                  "name": "شحن 325 شدة ببجي موبايل (300 + 25 UC)",
-                  "description": "الباقة الأساسية لشحن 325 شدة ببجي موبايل (300 + 25 هدية) بالـ ID فقط بدون كلمة مرور عبر إنستا باي والمحافظ المصرية.",
-                  "image": "https://redpowe.app/assets/opt/300uc-400w.webp",
-                  "brand": { "@type": "Brand", "name": "PUBG Mobile" },
-                  "offers": {
-                    "@type": "Offer",
-                    "url": "https://redpowe.app/",
-                    "priceCurrency": "EGP",
-                    "price": "250",
-                    "priceValidUntil": "2027-12-31",
-                    "availability": "https://schema.org/InStock",
-                    "shippingDetails": {
-                      "@type": "OfferShippingDetails",
-                      "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "EGP" },
-                      "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "EG" },
-                      "deliveryTime": {
-                        "@type": "ShippingDeliveryTime",
-                        "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" },
-                        "transitTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" }
-                      }
-                    },
-                    "hasMerchantReturnPolicy": {
-                      "@type": "MerchantReturnPolicy",
-                      "applicableCountry": "EG",
-                      "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
+                "@type": "Product",
+                "sku": "RP-UC-325",
+                "size": "325 UC",
+                "name": "شحن 325 شدة ببجي موبايل (300 + 25 UC)",
+                "description": "الباقة الأساسية لشحن 325 شدة ببجي موبايل (300 + 25 هدية) بالـ ID فقط بدون كلمة مرور عبر إنستا باي والمحافظ المصرية.",
+                "image": "https://redpowe.app/assets/opt/300uc-400w.webp",
+                "brand": { "@type": "Brand", "name": "PUBG Mobile" },
+                "offers": {
+                  "@type": "Offer",
+                  "url": "https://redpowe.app/#uc-325",
+                  "priceCurrency": "EGP",
+                  "price": "250",
+                  "priceValidUntil": "2027-12-31",
+                  "availability": "https://schema.org/InStock",
+                  "seller": { "@id": "https://redpowe.app/#store" },
+                  "shippingDetails": {
+                    "@type": "OfferShippingDetails",
+                    "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "EGP" },
+                    "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "EG" },
+                    "deliveryTime": {
+                      "@type": "ShippingDeliveryTime",
+                      "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" },
+                      "transitTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" }
                     }
+                  },
+                  "hasMerchantReturnPolicy": {
+                    "@type": "MerchantReturnPolicy",
+                    "applicableCountry": "EG",
+                    "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
                   }
                 }
               },
               {
-                "@type": "ListItem",
-                "position": 3,
-                "item": {
-                  "@type": "Product",
-                  "name": "شحن 660 شدة ببجي موبايل (600 + 60 UC)",
-                  "description": "الباقة الأكثر مبيعاً في مصر لشحن 660 شدة ببجي موبايل (600 + 60 هدية) بالـ ID فقط عبر إنستا باي بدون عمولة.",
-                  "image": "https://redpowe.app/assets/opt/600uc-400w.webp",
-                  "brand": { "@type": "Brand", "name": "PUBG Mobile" },
-                  "offers": {
-                    "@type": "Offer",
-                    "url": "https://redpowe.app/",
-                    "priceCurrency": "EGP",
-                    "price": "495",
-                    "priceValidUntil": "2027-12-31",
-                    "availability": "https://schema.org/InStock",
-                    "shippingDetails": {
-                      "@type": "OfferShippingDetails",
-                      "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "EGP" },
-                      "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "EG" },
-                      "deliveryTime": {
-                        "@type": "ShippingDeliveryTime",
-                        "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" },
-                        "transitTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" }
-                      }
-                    },
-                    "hasMerchantReturnPolicy": {
-                      "@type": "MerchantReturnPolicy",
-                      "applicableCountry": "EG",
-                      "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
+                "@type": "Product",
+                "sku": "RP-UC-660",
+                "size": "660 UC",
+                "name": "شحن 660 شدة ببجي موبايل (600 + 60 UC)",
+                "description": "الباقة الأكثر مبيعاً في مصر لشحن 660 شدة ببجي موبايل (600 + 60 هدية) بالـ ID فقط عبر إنستا باي بدون عمولة.",
+                "image": "https://redpowe.app/assets/opt/600uc-400w.webp",
+                "brand": { "@type": "Brand", "name": "PUBG Mobile" },
+                "offers": {
+                  "@type": "Offer",
+                  "url": "https://redpowe.app/#uc-660",
+                  "priceCurrency": "EGP",
+                  "price": "495",
+                  "priceValidUntil": "2027-12-31",
+                  "availability": "https://schema.org/InStock",
+                  "seller": { "@id": "https://redpowe.app/#store" },
+                  "shippingDetails": {
+                    "@type": "OfferShippingDetails",
+                    "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "EGP" },
+                    "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "EG" },
+                    "deliveryTime": {
+                      "@type": "ShippingDeliveryTime",
+                      "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" },
+                      "transitTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" }
                     }
+                  },
+                  "hasMerchantReturnPolicy": {
+                    "@type": "MerchantReturnPolicy",
+                    "applicableCountry": "EG",
+                    "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
                   }
                 }
               },
               {
-                "@type": "ListItem",
-                "position": 4,
-                "item": {
-                  "@type": "Product",
-                  "name": "شحن 1800 شدة ببجي موبايل (1500 + 300 UC)",
-                  "description": "باقة VIP الذهبية لشحن 1800 شدة ببجي موبايل (1500 + 300 هدية) بالـ ID مباشرة في مصر مع أولوية تنفيذ خلال 10–15 دقيقة.",
-                  "image": "https://redpowe.app/assets/opt/1800uc-400w.webp",
-                  "brand": { "@type": "Brand", "name": "PUBG Mobile" },
-                  "offers": {
-                    "@type": "Offer",
-                    "url": "https://redpowe.app/",
-                    "priceCurrency": "EGP",
-                    "price": "1225",
-                    "priceValidUntil": "2027-12-31",
-                    "availability": "https://schema.org/InStock",
-                    "shippingDetails": {
-                      "@type": "OfferShippingDetails",
-                      "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "EGP" },
-                      "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "EG" },
-                      "deliveryTime": {
-                        "@type": "ShippingDeliveryTime",
-                        "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" },
-                        "transitTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" }
-                      }
-                    },
-                    "hasMerchantReturnPolicy": {
-                      "@type": "MerchantReturnPolicy",
-                      "applicableCountry": "EG",
-                      "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
+                "@type": "Product",
+                "sku": "RP-UC-1800",
+                "size": "1800 UC",
+                "name": "شحن 1800 شدة ببجي موبايل (1500 + 300 UC)",
+                "description": "باقة VIP الذهبية لشحن 1800 شدة ببجي موبايل (1500 + 300 هدية) بالـ ID مباشرة في مصر مع أولوية تنفيذ خلال 10–15 دقيقة.",
+                "image": "https://redpowe.app/assets/opt/1800uc-400w.webp",
+                "brand": { "@type": "Brand", "name": "PUBG Mobile" },
+                "offers": {
+                  "@type": "Offer",
+                  "url": "https://redpowe.app/#uc-1800",
+                  "priceCurrency": "EGP",
+                  "price": "1225",
+                  "priceValidUntil": "2027-12-31",
+                  "availability": "https://schema.org/InStock",
+                  "seller": { "@id": "https://redpowe.app/#store" },
+                  "shippingDetails": {
+                    "@type": "OfferShippingDetails",
+                    "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "EGP" },
+                    "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "EG" },
+                    "deliveryTime": {
+                      "@type": "ShippingDeliveryTime",
+                      "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" },
+                      "transitTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" }
                     }
+                  },
+                  "hasMerchantReturnPolicy": {
+                    "@type": "MerchantReturnPolicy",
+                    "applicableCountry": "EG",
+                    "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
                   }
                 }
               },
               {
-                "@type": "ListItem",
-                "position": 5,
-                "item": {
-                  "@type": "Product",
-                  "name": "شحن 680 شدة ببجي الكورية (PUBG Mobile KR)",
-                  "description": "شحن مباشر لـ 680 شدة ببجي الكورية (PUBG Mobile KR) بالـ ID فقط في مصر عبر إنستا باي والمحافظ الإلكترونية.",
-                  "image": "https://redpowe.app/assets/opt/kr_uc_crate_cutout-440w.webp",
-                  "brand": { "@type": "Brand", "name": "PUBG Mobile KR" },
-                  "offers": {
-                    "@type": "Offer",
-                    "url": "https://redpowe.app/",
-                    "priceCurrency": "EGP",
-                    "price": "650",
-                    "priceValidUntil": "2027-12-31",
-                    "availability": "https://schema.org/InStock",
-                    "shippingDetails": {
-                      "@type": "OfferShippingDetails",
-                      "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "EGP" },
-                      "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "EG" },
-                      "deliveryTime": {
-                        "@type": "ShippingDeliveryTime",
-                        "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" },
-                        "transitTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" }
-                      }
-                    },
-                    "hasMerchantReturnPolicy": {
-                      "@type": "MerchantReturnPolicy",
-                      "applicableCountry": "EG",
-                      "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
+                "@type": "Product",
+                "sku": "RP-KR-680",
+                "size": "680 UC KR",
+                "name": "شحن 680 شدة ببجي الكورية (PUBG Mobile KR)",
+                "description": "شحن مباشر لـ 680 شدة ببجي الكورية (PUBG Mobile KR) بالـ ID فقط في مصر عبر إنستا باي والمحافظ الإلكترونية.",
+                "image": "https://redpowe.app/assets/opt/kr_uc_crate_cutout-440w.webp",
+                "brand": { "@type": "Brand", "name": "PUBG Mobile KR" },
+                "offers": {
+                  "@type": "Offer",
+                  "url": "https://redpowe.app/#kr-680",
+                  "priceCurrency": "EGP",
+                  "price": "650",
+                  "priceValidUntil": "2027-12-31",
+                  "availability": "https://schema.org/InStock",
+                  "seller": { "@id": "https://redpowe.app/#store" },
+                  "shippingDetails": {
+                    "@type": "OfferShippingDetails",
+                    "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "EGP" },
+                    "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "EG" },
+                    "deliveryTime": {
+                      "@type": "ShippingDeliveryTime",
+                      "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" },
+                      "transitTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" }
                     }
+                  },
+                  "hasMerchantReturnPolicy": {
+                    "@type": "MerchantReturnPolicy",
+                    "applicableCountry": "EG",
+                    "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
                   }
                 }
               }

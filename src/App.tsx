@@ -37,7 +37,7 @@ import {
   syncFirebaseSession,
   updateServerOrderStatus,
 } from './services/localApi';
-import { applyViewSeo } from './utils/seo';
+import { applyViewSeo, syncReviewsStructuredData } from './utils/seo';
 import { playConfirmChime } from './utils/soundEffects';
 import { useTheme } from './utils/theme';
 import {
@@ -645,6 +645,11 @@ export default function App() {
   useEffect(() => {
     applyViewSeo(activeView, activePolicyKey);
   }, [activeView, activePolicyKey]);
+
+  // Keep ProductGroup JSON-LD aggregateRating & reviews in strict live parity with real Firestore reviews
+  useEffect(() => {
+    syncReviewsStructuredData(cloudReviews);
+  }, [cloudReviews]);
 
   // Refresh server orders whenever signed-in user or admin state changes (when backend exists)
   useEffect(() => {
