@@ -4,6 +4,7 @@ import {
   lookupCustomWrapperApi,
   midasbuyKrWorker,
   midasbuyWorker,
+  scanCompetitorUrlLive,
 } from './midasbuyLookup.ts';
 
 interface LiveLookupResult {
@@ -63,6 +64,7 @@ const port = Number(process.env.PORT) || 8080;
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.use(express.json({ limit: '32kb' }));
 
 // إعدادات CORS للسماح لموقع Red Power فقط
 app.use((req, res, next) => {
@@ -98,14 +100,48 @@ app.get('/api/pubg/prices', async (req, res) => {
       source: 'midasbuy_live',
       currency: 'EGP',
       fetchedAt: new Date().toISOString(),
+      detectedGlobalDiscountPct: 0,
+      priceChangeStatus: 'normal',
       items: [],
       errorAr: 'تم إرسال عدة طلبات متتالية — انتظر دقيقة وحاول مجدداً.',
     });
     return;
   }
 
-  const outcome = await midasbuyWorker.fetchLivePrices();
+  const forceRefresh = req.query.force === '1' || req.query.force === 'true';
+  const outcome = await midasbuyWorker.fetchLivePrices(forceRefresh);
   res.status(outcome.ok ? 200 : 503).json(outcome);
+});
+
+app.post('/api/market/scan-competitor', async (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  if (isRateLimited(clientIp)) {
+    res.status(429).json({
+      ok: false,
+      results: [],
+      errorAr: 'تم إرسال عدة طلبات فحص متتالية — انتظر دقيقة وحاول مجدداً.',
+    });
+    return;
+  }
+
+  const body = (req.body ?? {}) as { url?: unknown; urls?: unknown };
+  const rawUrls: string[] = [];
+  if (typeof body.url === 'string' && body.url.trim()) {
+    rawUrls.push(body.url.trim());
+  }
+  if (Array.isArray(body.urls)) {
+    for (const u of body.urls) {
+      if (typeof u === 'string' && u.trim()) rawUrls.push(u.trim());
+    }
+  }
+  const uniqueUrls = Array.from(new Set(rawUrls)).slice(0, 10);
+  if (uniqueUrls.length === 0) {
+    res.status(400).json({ ok: false, results: [], errorAr: 'أرسل رابط موقع منافس واحد على الأقل.' });
+    return;
+  }
+
+  const results = await Promise.all(uniqueUrls.map((u) => scanCompetitorUrlLive(u)));
+  res.json({ ok: true, results });
 });
 
 app.get('/api/pubg/lookup', async (req, res) => {

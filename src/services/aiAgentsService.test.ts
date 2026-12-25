@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CORE_AGENT_DEFINITIONS,
+  DEFAULT_COMPETITOR_DIRECTORY,
   DEFAULT_MARKET_INTEL,
   DEFAULT_PRICING_SETTINGS,
   EGYPT_EXPANSION_BLUEPRINTS,
@@ -11,8 +12,11 @@ import {
   auditOrdersWithAgent,
   buildAgentCollaborationHandoffs,
   buildCeoExecutiveReport,
+  buildMarketPriceAlerts,
   generateMarketingPlanWithAgent,
   generateSocialCampaignKit,
+  mergeAllCompetitors,
+  parseBulkCompetitorUrls,
   runStoreHealthAuditWithAgent,
 } from './aiAgentsService';
 import { DEFAULT_SITE_CONTENT, DEFAULT_STORE_SETTINGS, type StoreOrder } from '../utils/storeData';
@@ -189,6 +193,84 @@ test('CORE_AGENT_DEFINITIONS, news sources, seasonal themes, and Egypt expansion
   assert.ok(PUBG_OFFICIAL_NEWS_SOURCES.length >= 4);
   assert.ok(SEASON_DESIGN_THEMES.length >= 3);
   assert.ok(EGYPT_EXPANSION_BLUEPRINTS.length >= 4);
+});
+
+test('multi-competitor analytics scales across 20+ to 100+ stores with P25, Median, Rank, and auto-alerts', () => {
+  assert.equal(DEFAULT_COMPETITOR_DIRECTORY.length, 20);
+
+  // Verify bulk URL importer handles up to 100+ pasted URLs cleanly and excludes Midasbuy
+  const bulkInput = [
+    'https://www.midasbuy.com/midasbuy/eg/buy/pubgm',
+    ...Array.from({ length: 85 }, (_, i) => `https://store${i + 1}.example.com`),
+  ].join('\n');
+  const bulkParsed = parseBulkCompetitorUrls(bulkInput);
+  assert.equal(bulkParsed.length, 85);
+
+  const merged = mergeAllCompetitors(DEFAULT_MARKET_INTEL.competitors, bulkParsed);
+  assert.equal(merged.length, 105);
+
+  // Verify live detected 10% Midasbuy promo auto-applies & generates promo alert
+  const promoIntel = {
+    ...DEFAULT_MARKET_INTEL,
+    midasbuyOfficial: {
+      url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm',
+      httpStatus: 200,
+      reachable: true,
+      checkedAt: new Date().toISOString(),
+      detectedGlobalDiscountPct: 10,
+      priceChangeStatus: 'discount_detected' as const,
+      liveItemsCount: 6,
+    },
+  };
+  const promoRows = analyzeCompetitivePricing(promoIntel, DEFAULT_SITE_CONTENT, {
+    ...DEFAULT_PRICING_SETTINGS,
+    autoApplyDetectedPromo: true,
+    midasbuyDiscountPct: 0,
+  });
+  const p660 = promoRows.find((r) => r.packageId === 'uc-660');
+  assert.ok(p660);
+  assert.equal(p660.competitorCount, 20);
+  assert.equal(p660.midasbuyDiscountPct, 10);
+  assert.equal(p660.midasbuyCostEgp, Math.round(510 * 0.9));
+  assert.ok(p660.competitorP25Egp > 0 && p660.competitorMedianEgp >= p660.competitorP25Egp);
+  assert.ok(p660.redPowerMarketRank >= 1 && p660.redPowerMarketRank <= 21);
+
+  const promoAlerts = buildMarketPriceAlerts({
+    marketIntel: promoIntel,
+    pricingRows: promoRows,
+    settings: { ...DEFAULT_PRICING_SETTINGS, autoApplyDetectedPromo: true },
+    allCompetitors: DEFAULT_COMPETITOR_DIRECTORY,
+  });
+  assert.ok(promoAlerts.some((a) => a.id === 'alert-midasbuy-promo-detected'));
+
+  // Verify critical loss alert + Midasbuy price hike alert when store price drops below cost
+  const lossSiteContent = {
+    ...DEFAULT_SITE_CONTENT,
+    packageOverrides: {
+      ...(DEFAULT_SITE_CONTENT.packageOverrides ?? {}),
+      'uc-660': { priceEgp: 490 },
+    },
+  };
+  const prevBaseline = {
+    savedAt: new Date().toISOString(),
+    midasbuyCostsByPack: { 'uc-660': 490 },
+    detectedDiscountPct: 0,
+  };
+  const lossRows = analyzeCompetitivePricing(
+    DEFAULT_MARKET_INTEL,
+    lossSiteContent,
+    DEFAULT_PRICING_SETTINGS,
+    DEFAULT_COMPETITOR_DIRECTORY,
+    prevBaseline,
+  );
+  const lossAlerts = buildMarketPriceAlerts({
+    marketIntel: DEFAULT_MARKET_INTEL,
+    pricingRows: lossRows,
+    settings: DEFAULT_PRICING_SETTINGS,
+    allCompetitors: DEFAULT_COMPETITOR_DIRECTORY,
+  });
+  assert.ok(lossAlerts.some((a) => a.id === 'alert-loss-critical' && a.severity === 'critical'));
+  assert.ok(lossAlerts.some((a) => a.id === 'alert-midasbuy-hike' && a.severity === 'critical'));
 });
 
 test('runStoreHealthAuditWithAgent computes a valid health score between 0 and 100', () => {

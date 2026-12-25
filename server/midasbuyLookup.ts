@@ -27,6 +27,9 @@ export interface MidasbuyLivePriceItem {
   baseUc: number;
   bonusUc: number;
   priceEgp: number;
+  originalPriceEgp?: number;
+  discountPct: number;
+  promoBadge?: string;
   rawLabel: string;
 }
 
@@ -36,7 +39,22 @@ export interface MidasbuyLivePricesOutcome {
   currency: 'EGP';
   fetchedAt: string;
   cached?: boolean;
+  detectedGlobalDiscountPct: number;
+  priceChangeStatus: 'discount_detected' | 'price_increased' | 'normal';
+  summaryAr?: string;
   items: MidasbuyLivePriceItem[];
+  errorAr?: string;
+}
+
+export interface CompetitorLiveScanResult {
+  ok: boolean;
+  url: string;
+  reachable: boolean;
+  httpStatus: number;
+  title?: string;
+  prices: Record<string, number>;
+  parsedCount: number;
+  checkedAt: string;
   errorAr?: string;
 }
 
@@ -49,6 +67,24 @@ const KNOWN_UC_TOTAL_TO_PACKAGE_ID: Readonly<Record<number, string>> = {
   8100: 'uc-8100',
 };
 
+const OFFICIAL_EGYPT_BASELINE_EGP: Readonly<Record<string, number>> = {
+  'uc-60': 51,
+  'uc-325': 255,
+  'uc-660': 510,
+  'uc-1800': 1275,
+  'uc-3850': 2550,
+  'uc-8100': 5100,
+};
+
+const SANE_EGP_BOUNDS_BY_PACK: Readonly<Record<string, [number, number]>> = {
+  'uc-60': [30, 120],
+  'uc-325': [150, 480],
+  'uc-660': [300, 950],
+  'uc-1800': [800, 2400],
+  'uc-3850': [1600, 4500],
+  'uc-8100': [3200, 9000],
+};
+
 export function parseMidasbuyPriceCardsFromText(
   rawCards: readonly string[],
 ): MidasbuyLivePriceItem[] {
@@ -56,21 +92,42 @@ export function parseMidasbuyPriceCardsFromText(
 
   for (const raw of rawCards) {
     const clean = raw.replace(/\s+/g, ' ').trim();
-    if (!clean || clean.length > 140) continue;
+    if (!clean || clean.length > 180) continue;
 
-    // Extract price in EGP (e.g., "EGP 50.99", "509.99 EGP", "1,274.99 ج.م")
-    const priceMatch =
-      /(?:EGP|ج\.م|LE)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:EGP|ج\.م|LE)/i.exec(
-        clean,
+    // Extract ALL EGP prices in the card (supports strikethrough original + discounted sale price!)
+    const priceRegex =
+      /(?:EGP|ج\.م|LE)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:EGP|ج\.م|LE)/gi;
+    const matchedPrices: number[] = [];
+    let stripped = clean;
+    let m: RegExpExecArray | null;
+    while ((m = priceRegex.exec(clean)) !== null) {
+      const rawPriceNum = (m[1] || m[2] || '').replace(/,/g, '');
+      const val = Math.round(Number(rawPriceNum));
+      if (Number.isFinite(val) && val >= 20 && val <= 25000) {
+        matchedPrices.push(val);
+        stripped = stripped.replace(m[0], ' ');
+      }
+    }
+    if (matchedPrices.length === 0) continue;
+
+    // If multiple prices exist (e.g., original strikethrough 509.99 + discounted 458.99), lower is active price
+    const sortedPrices = [...matchedPrices].sort((a, b) => a - b);
+    const priceEgp = sortedPrices[0];
+    let originalPriceEgp = sortedPrices.length > 1 && sortedPrices[sortedPrices.length - 1] > priceEgp
+      ? sortedPrices[sortedPrices.length - 1]
+      : undefined;
+
+    // Detect explicit promo badge like "-10%", "10% OFF", "خصم 10%"
+    const promoMatch =
+      /(?:-\s*(\d{1,2})\s*%|(\d{1,2})\s*%\s*(?:OFF|خصم|تخفيض)|(?:OFF|خصم|تخفيض)\s*(\d{1,2})\s*%)/i.exec(
+        stripped,
       );
-    if (!priceMatch) continue;
-    const rawPriceNum = (priceMatch[1] || priceMatch[2] || '').replace(/,/g, '');
-    const priceEgp = Math.round(Number(rawPriceNum));
-    if (!Number.isFinite(priceEgp) || priceEgp < 20 || priceEgp > 25000) continue;
+    const explicitDiscountPct = promoMatch
+      ? Number(promoMatch[1] || promoMatch[2] || promoMatch[3] || 0)
+      : 0;
+    const promoBadge = promoMatch ? promoMatch[0].trim() : undefined;
 
-    // Strip the matched price string so UC parsing doesn't confuse price digits with UC digits
-    const withoutPrice = clean.replace(priceMatch[0], ' ');
-    const plusMatch = /(\d{2,4})\s*\+\s*(\d{1,4})/.exec(withoutPrice);
+    const plusMatch = /(\d{2,4})\s*\+\s*(\d{1,4})/.exec(stripped);
     let baseUc = 0;
     let bonusUc = 0;
     if (plusMatch) {
@@ -78,7 +135,7 @@ export function parseMidasbuyPriceCardsFromText(
       bonusUc = Number(plusMatch[2]);
     } else {
       const singleMatch = /\b(60|300|325|600|660|1500|1800|3000|3850|6000|8100)\b/.exec(
-        withoutPrice,
+        stripped,
       );
       if (!singleMatch) continue;
       baseUc = Number(singleMatch[1]);
@@ -89,6 +146,23 @@ export function parseMidasbuyPriceCardsFromText(
     const packageId = KNOWN_UC_TOTAL_TO_PACKAGE_ID[totalUc];
     if (!packageId) continue;
 
+    const bounds = SANE_EGP_BOUNDS_BY_PACK[packageId];
+    if (bounds && (priceEgp < bounds[0] || priceEgp > bounds[1])) continue;
+
+    const baseline = OFFICIAL_EGYPT_BASELINE_EGP[packageId];
+    if (!originalPriceEgp && baseline && priceEgp <= baseline * 0.96) {
+      originalPriceEgp = baseline;
+    }
+
+    const computedDiscountPct =
+      originalPriceEgp && originalPriceEgp > priceEgp
+        ? Math.round(((originalPriceEgp - priceEgp) / originalPriceEgp) * 100)
+        : 0;
+    const discountPct = Math.max(
+      0,
+      Math.min(45, explicitDiscountPct > 0 ? explicitDiscountPct : computedDiscountPct),
+    );
+
     if (!byPackage.has(packageId)) {
       byPackage.set(packageId, {
         packageId,
@@ -96,12 +170,198 @@ export function parseMidasbuyPriceCardsFromText(
         baseUc,
         bonusUc,
         priceEgp,
-        rawLabel: clean.slice(0, 80),
+        originalPriceEgp,
+        discountPct,
+        promoBadge: promoBadge || (discountPct >= 3 ? `خصم ${discountPct}%` : undefined),
+        rawLabel: clean.slice(0, 90),
       });
     }
   }
 
   return Array.from(byPackage.values()).sort((a, b) => a.totalUc - b.totalUc);
+}
+
+export function summarizeMidasbuyLiveItems(items: readonly MidasbuyLivePriceItem[]): {
+  detectedGlobalDiscountPct: number;
+  priceChangeStatus: 'discount_detected' | 'price_increased' | 'normal';
+  summaryAr: string;
+} {
+  if (items.length === 0) {
+    return {
+      detectedGlobalDiscountPct: 0,
+      priceChangeStatus: 'normal',
+      summaryAr: 'لم يتم استخراج باقات بعد.',
+    };
+  }
+
+  const positiveDiscounts = items.map((i) => i.discountPct).filter((d) => d >= 3).sort((a, b) => a - b);
+  const detectedGlobalDiscountPct =
+    positiveDiscounts.length > 0
+      ? positiveDiscounts[Math.floor(positiveDiscounts.length / 2)]
+      : 0;
+
+  const increasedCount = items.filter((item) => {
+    const base = OFFICIAL_EGYPT_BASELINE_EGP[item.packageId];
+    return Boolean(base && item.priceEgp >= Math.round(base * 1.04));
+  }).length;
+
+  if (detectedGlobalDiscountPct >= 3) {
+    return {
+      detectedGlobalDiscountPct,
+      priceChangeStatus: 'discount_detected',
+      summaryAr: `تم اكتشاف خصم فعلي بنسبة ${detectedGlobalDiscountPct}% على Midasbuy مصر (${positiveDiscounts.length} باقات مخفضة الآن).`,
+    };
+  }
+
+  if (increasedCount > 0) {
+    return {
+      detectedGlobalDiscountPct: 0,
+      priceChangeStatus: 'price_increased',
+      summaryAr: `تنبيه: ارتفع سعر Midasbuy الرسمي في ${increasedCount} باقات فوق المرجع السابق — راجع هامش الربح فوراً.`,
+    };
+  }
+
+  return {
+    detectedGlobalDiscountPct: 0,
+    priceChangeStatus: 'normal',
+    summaryAr: `الأسعار الرسمية في Midasbuy مصر مستقرة (${items.length} باقات مقروءة حياً).`,
+  };
+}
+
+export function parseCompetitorHtmlPrices(html: string): Record<string, number> {
+  const prices: Record<string, number> = {};
+  if (!html || html.length < 30) return prices;
+
+  const packMatchers: Array<{ id: string; re: RegExp }> = [
+    { id: 'uc-60', re: /\b60\s*(?:uc\b|شدة|شده|شدات)/i },
+    { id: 'uc-325', re: /\b(?:325|300\s*\+\s*25)\s*(?:uc\b|شدة|شده|شدات)/i },
+    { id: 'uc-660', re: /\b(?:660|600\s*\+\s*60)\s*(?:uc\b|شدة|شده|شدات)/i },
+    { id: 'uc-1800', re: /\b(?:1,?800|1,?500\s*\+\s*300)\s*(?:uc\b|شدة|شده|شدات)/i },
+    { id: 'uc-3850', re: /\b(?:3,?850|3,?000\s*\+\s*850)\s*(?:uc\b|شدة|شده|شدات)/i },
+    { id: 'uc-8100', re: /\b(?:8,?100|6,?000\s*\+\s*2,?100)\s*(?:uc\b|شدة|شده|شدات)/i },
+  ];
+
+  // 1) Parse JSON-LD Product/Offer snippets
+  const ldRegex = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let ldMatch: RegExpExecArray | null;
+  while ((ldMatch = ldRegex.exec(html)) !== null) {
+    try {
+      const parsed = JSON.parse(ldMatch[1].trim());
+      const nodes = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.['@graph'])
+          ? parsed['@graph']
+          : [parsed];
+      for (const node of nodes) {
+        if (!node || typeof node !== 'object') continue;
+        const name = String(node.name ?? '');
+        const offers = Array.isArray(node.offers) ? node.offers[0] : node.offers;
+        const currency = String(offers?.priceCurrency ?? '').toUpperCase();
+        const rawPrice = Number(String(offers?.price ?? offers?.lowPrice ?? '').replace(/,/g, ''));
+        if (!name || !Number.isFinite(rawPrice) || (currency && currency !== 'EGP')) continue;
+        for (const pm of packMatchers) {
+          if (pm.re.test(name)) {
+            const [minB, maxB] = SANE_EGP_BOUNDS_BY_PACK[pm.id];
+            const rounded = Math.round(rawPrice);
+            if (rounded >= minB && rounded <= maxB && !prices[pm.id]) {
+              prices[pm.id] = rounded;
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore malformed JSON-LD
+    }
+  }
+
+  // 2) Scan visible HTML text windows around each UC amount for nearby EGP prices
+  const plain = html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ');
+
+  for (const pm of packMatchers) {
+    if (prices[pm.id]) continue;
+    const globalRe = new RegExp(pm.re.source, 'gi');
+    let m: RegExpExecArray | null;
+    while ((m = globalRe.exec(plain)) !== null && !prices[pm.id]) {
+      const afterWindow = plain.slice(m.index, m.index + 120);
+      const beforeWindow = plain.slice(Math.max(0, m.index - 45), m.index);
+      for (const windowText of [afterWindow, beforeWindow]) {
+        const pRe =
+          /(?:EGP|ج\.م|جنيه|LE)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:EGP|ج\.م|جنيه|LE)/gi;
+        let pMatch: RegExpExecArray | null;
+        while ((pMatch = pRe.exec(windowText)) !== null) {
+          const val = Math.round(Number((pMatch[1] || pMatch[2] || '').replace(/,/g, '')));
+          const [minB, maxB] = SANE_EGP_BOUNDS_BY_PACK[pm.id];
+          if (Number.isFinite(val) && val >= minB && val <= maxB) {
+            prices[pm.id] = val;
+            break;
+          }
+        }
+        if (prices[pm.id]) break;
+      }
+    }
+  }
+
+  return prices;
+}
+
+export async function scanCompetitorUrlLive(rawUrl: string): Promise<CompetitorLiveScanResult> {
+  const checkedAt = new Date().toISOString();
+  if (!isSafeExternalLookupUrl(rawUrl)) {
+    return {
+      ok: false,
+      url: rawUrl,
+      reachable: false,
+      httpStatus: 0,
+      prices: {},
+      parsedCount: 0,
+      checkedAt,
+      errorAr: 'الرابط غير صالح أو غير مسموح به — يجب أن يبدأ بـ https:// لدومين عام.',
+    };
+  }
+
+  try {
+    const res = await fetch(rawUrl, {
+      method: 'GET',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(7000),
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'ar-EG,ar;q=0.9,en;q=0.8',
+      },
+    });
+    const html = await res.text();
+    const titleMatch = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
+    const title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim().slice(0, 80) : undefined;
+    const prices = parseCompetitorHtmlPrices(html.slice(0, 400_000));
+    const parsedCount = Object.keys(prices).length;
+    return {
+      ok: res.ok,
+      url: rawUrl,
+      reachable: res.ok,
+      httpStatus: res.status,
+      title,
+      prices,
+      parsedCount,
+      checkedAt,
+    };
+  } catch {
+    return {
+      ok: false,
+      url: rawUrl,
+      reachable: false,
+      httpStatus: 0,
+      prices: {},
+      parsedCount: 0,
+      checkedAt,
+      errorAr: 'تعذر الوصول للموقع أو الموقع محمي ضد السحب الآلي — يمكنك إدخال أسعاره يدوياً للمقارنة.',
+    };
+  }
 }
 
 export interface ParsedGetCharac {
@@ -835,16 +1095,25 @@ class MidasbuyBrowserWorker {
     return parseMidasbuyGetCharacResponse(raw, this.editionLabelAr);
   }
 
-  private pricesCache: { outcome: MidasbuyLivePricesOutcome; expiresAt: number } | null = null;
+  private pricesCache: { outcome: MidasbuyLivePricesOutcome; fetchedAtMs: number; expiresAt: number } | null = null;
 
-  public fetchLivePrices(): Promise<MidasbuyLivePricesOutcome> {
+  public fetchLivePrices(forceRefresh = false): Promise<MidasbuyLivePricesOutcome> {
     const now = Date.now();
-    if (this.pricesCache && this.pricesCache.expiresAt > now) {
+    if (
+      this.pricesCache &&
+      ((!forceRefresh && this.pricesCache.expiresAt > now) ||
+        (forceRefresh && now - this.pricesCache.fetchedAtMs < 60_000))
+    ) {
       return Promise.resolve({ ...this.pricesCache.outcome, cached: true });
     }
 
     const task = this.queue.then(async (): Promise<MidasbuyLivePricesOutcome> => {
-      if (this.pricesCache && this.pricesCache.expiresAt > Date.now()) {
+      const currentNow = Date.now();
+      if (
+        this.pricesCache &&
+        ((!forceRefresh && this.pricesCache.expiresAt > currentNow) ||
+          (forceRefresh && currentNow - this.pricesCache.fetchedAtMs < 60_000))
+      ) {
         return { ...this.pricesCache.outcome, cached: true };
       }
 
@@ -868,12 +1137,12 @@ class MidasbuyBrowserWorker {
                 const out = [];
                 for (const el of nodes) {
                   const text = (el.innerText || '').replace(/\\s+/g, ' ').trim();
-                  if (!text || text.length < 6 || text.length > 120) continue;
+                  if (!text || text.length < 6 || text.length > 160) continue;
                   if (/(EGP|ج\\.م)/i.test(text) && /\\b(60|300|325|600|660|1500|1800|3000|3850|6000|8100)\\b/.test(text)) {
                     out.push(text);
                   }
                 }
-                return Array.from(new Set(out)).slice(0, 60);
+                return Array.from(new Set(out)).slice(0, 80);
               })()`,
             )
             .catch(() => []);
@@ -886,16 +1155,21 @@ class MidasbuyBrowserWorker {
 
         const items = parseMidasbuyPriceCardsFromText(rawCards);
         if (items.length > 0) {
+          const summary = summarizeMidasbuyLiveItems(items);
           const outcome: MidasbuyLivePricesOutcome = {
             ok: true,
             source: 'midasbuy_live',
             currency: 'EGP',
             fetchedAt: new Date().toISOString(),
+            detectedGlobalDiscountPct: summary.detectedGlobalDiscountPct,
+            priceChangeStatus: summary.priceChangeStatus,
+            summaryAr: summary.summaryAr,
             items,
           };
           this.pricesCache = {
             outcome,
-            expiresAt: Date.now() + 30 * 60 * 1000,
+            fetchedAtMs: Date.now(),
+            expiresAt: Date.now() + 20 * 60 * 1000,
           };
           return outcome;
         }
@@ -908,6 +1182,8 @@ class MidasbuyBrowserWorker {
         source: 'midasbuy_live',
         currency: 'EGP',
         fetchedAt: new Date().toISOString(),
+        detectedGlobalDiscountPct: 0,
+        priceChangeStatus: 'normal',
         items: [],
         errorAr: 'تعذر قراءة أسعار Midasbuy مصر الحية حالياً — جاري استخدام آخر مرجع محفوظ.',
       };

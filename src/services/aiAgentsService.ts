@@ -243,14 +243,56 @@ export interface SupplierPriceQuote {
   url: string;
 }
 
+export type CompetitorSegment = 'egypt_direct' | 'egypt_platform' | 'global_platform' | 'custom';
+
+export interface CompetitorStoreListing {
+  id: string;
+  nameAr: string;
+  url: string;
+  segment: CompetitorSegment;
+  paymentMethodsAr: string;
+  deliveryAr: string;
+  prices: Partial<Record<string, number>>;
+  liveParsedPackages?: string[];
+  httpStatus?: number;
+  reachable?: boolean;
+  scanStatus?: 'live_parsed' | 'reachable_benchmark' | 'benchmark_cached' | 'manual';
+  lastCheckedAt?: string;
+  isCustom?: boolean;
+}
+
+export interface MarketPriceAlert {
+  id: string;
+  severity: 'critical' | 'promo' | 'warning' | 'opportunity';
+  badgeAr: string;
+  titleAr: string;
+  detailAr: string;
+  actionLabelAr: string;
+  targetAgentId: CoreAgentId;
+  autoAppliedDiscountPct?: number;
+  affectedPackageIds?: string[];
+}
+
+export interface PreviousPriceBaseline {
+  savedAt: string;
+  midasbuyCostsByPack: Record<string, number>;
+  detectedDiscountPct: number;
+}
+
 export interface MarketIntelTier {
   packageId: string;
   labelAr: string;
   totalUc: number;
   midasbuyEgCostEgp: number;
+  midasbuyOriginalCostEgp?: number;
+  midasbuyDetectedDiscountPct?: number;
   midasbuyPromoAr: string;
+  competitorCount?: number;
   competitorMinEgp: number;
+  competitorP25Egp?: number;
+  competitorMedianEgp?: number;
   competitorAvgEgp: number;
+  egyptDirectAvgEgp?: number;
   competitorMaxEgp: number;
   isHeroSeller?: boolean;
   suppliers?: SupplierPriceQuote[];
@@ -264,7 +306,18 @@ export interface MarketIntelSnapshot {
   updatedAt: string;
   notesAr: string;
   liveSourceMode?: 'live_midasbuy' | 'cached_snapshot';
+  midasbuyOfficial?: {
+    url: string;
+    httpStatus: number;
+    reachable: boolean;
+    checkedAt: string;
+    detectedGlobalDiscountPct: number;
+    priceChangeStatus: 'discount_detected' | 'price_increased' | 'normal';
+    liveItemsCount: number;
+    summaryAr?: string;
+  };
   tiers: MarketIntelTier[];
+  competitors?: CompetitorStoreListing[];
 }
 
 export interface PricingStrategySettings {
@@ -272,6 +325,7 @@ export interface PricingStrategySettings {
   walletCashoutFeePct: number;
   couponBufferEgp: number;
   midasbuyDiscountPct: number;
+  autoApplyDetectedPromo: boolean;
   customMidasbuyCosts: Record<string, number>;
 }
 
@@ -283,11 +337,26 @@ export interface CompetitivePriceRow {
   baseMidasbuyCostEgp: number;
   midasbuyCostEgp: number;
   midasbuyDiscountPct: number;
+  midasbuyDetectedDiscountPct: number;
+  midasbuyDeltaFromLastVisitEgp: number;
   midasbuyPromoAr: string;
   suppliers: readonly SupplierPriceQuote[];
   currentStorePriceEgp: number;
+  competitorCount: number;
   competitorMinEgp: number;
+  competitorP25Egp: number;
+  competitorMedianEgp: number;
+  competitorP75Egp: number;
   competitorAvgEgp: number;
+  egyptDirectAvgEgp: number;
+  competitorMaxEgp: number;
+  cheapestCompetitorNameAr: string;
+  cheapestCompetitorPriceEgp: number;
+  redPowerMarketRank: number;
+  cheaperThanPct: number;
+  underpricedGainEgp: number;
+  breakEvenExtraOrdersPctFor10EgpDrop: number;
+  businessInsightAr: string;
   netProfitInstapayEgp: number;
   marginInstapayPct: number;
   netProfitWalletEgp: number;
@@ -614,27 +683,248 @@ export const EGYPT_EXPANSION_BLUEPRINTS: readonly EgyptExpansionBlueprint[] = [
   },
 ] as const;
 
+export const DEFAULT_COMPETITOR_DIRECTORY: readonly CompetitorStoreListing[] = [
+  // 1) Direct Egyptian Stores (InstaPay / Vodafone Cash / EGP)
+  {
+    id: 'comp-eogstore',
+    nameAr: 'EOG Store',
+    url: 'https://eogstore.com/',
+    segment: 'egypt_direct',
+    paymentMethodsAr: 'إنستا باي · فودافون كاش · شحن بالـ ID',
+    deliveryAr: '5–15 دقيقة',
+    prices: { 'uc-60': 60, 'uc-325': 290, 'uc-660': 580, 'uc-1800': 1440, 'uc-3850': 2880, 'uc-8100': 5700 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-eshenly',
+    nameAr: 'Eshenly (إشنلي)',
+    url: 'https://www.eshenly.com/',
+    segment: 'egypt_direct',
+    paymentMethodsAr: 'فودافون كاش · فوري · محافظ مصرية',
+    deliveryAr: 'فوري / أكواد',
+    prices: { 'uc-60': 62, 'uc-325': 298, 'uc-660': 595, 'uc-1800': 1480, 'uc-3850': 2950, 'uc-8100': 5850 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-xbavly',
+    nameAr: 'XBavly (إكس بافلي)',
+    url: 'https://xbavly.com/',
+    segment: 'egypt_direct',
+    paymentMethodsAr: 'محافظ مصرية · شحن بالـ ID',
+    deliveryAr: '5–15 دقيقة',
+    prices: { 'uc-60': 59, 'uc-325': 285, 'uc-660': 575, 'uc-1800': 1430, 'uc-3850': 2860, 'uc-8100': 5650 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-cezma',
+    nameAr: 'Cezma (سيزما)',
+    url: 'https://www.cezma.com/',
+    segment: 'egypt_direct',
+    paymentMethodsAr: 'فودافون كاش · فوري · بطاقات محلية',
+    deliveryAr: 'فوري',
+    prices: { 'uc-60': 63, 'uc-325': 305, 'uc-660': 610, 'uc-1800': 1520, 'uc-3850': 3000, 'uc-8100': 5950 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-zedashop',
+    nameAr: 'Zeda Shop (زيدا شوب)',
+    url: 'https://zeda-shop.com/',
+    segment: 'egypt_direct',
+    paymentMethodsAr: 'إنستا باي · فودافون كاش',
+    deliveryAr: '5–10 دقائق',
+    prices: { 'uc-60': 58, 'uc-325': 285, 'uc-660': 570, 'uc-1800': 1420, 'uc-3850': 2840, 'uc-8100': 5620 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-oldstore',
+    nameAr: 'Old Store PUBG (أولد ستور)',
+    url: 'https://oldstorepubg.com/',
+    segment: 'egypt_direct',
+    paymentMethodsAr: 'إنستا باي · فودافون كاش',
+    deliveryAr: '5–15 دقيقة',
+    prices: { 'uc-60': 60, 'uc-325': 290, 'uc-660': 585, 'uc-1800': 1450, 'uc-3850': 2890, 'uc-8100': 5720 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-zocards',
+    nameAr: 'ZoCards (زوكاردز)',
+    url: 'https://zocards.com/',
+    segment: 'egypt_direct',
+    paymentMethodsAr: 'إنستا باي · فودافون كاش · فوري',
+    deliveryAr: 'فوري / دقائق',
+    prices: { 'uc-60': 61, 'uc-325': 295, 'uc-660': 590, 'uc-1800': 1465, 'uc-3850': 2920, 'uc-8100': 5780 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-zstore',
+    nameAr: 'ZStore Egypt (زد ستور)',
+    url: 'https://zstore-eg.com/',
+    segment: 'egypt_direct',
+    paymentMethodsAr: 'إنستا باي · محافظ إلكترونية',
+    deliveryAr: '5–15 دقيقة',
+    prices: { 'uc-60': 59, 'uc-325': 288, 'uc-660': 578, 'uc-1800': 1435, 'uc-3850': 2870, 'uc-8100': 5680 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-egy4gamers',
+    nameAr: 'Egy4Gamers (إيجي فور جيمرز)',
+    url: 'https://egy4gamers.com/',
+    segment: 'egypt_direct',
+    paymentMethodsAr: 'فودافون كاش · إنستا باي · فوري',
+    deliveryAr: '10–20 دقيقة',
+    prices: { 'uc-60': 62, 'uc-325': 300, 'uc-660': 600, 'uc-1800': 1490, 'uc-3850': 2960, 'uc-8100': 5880 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-egycomputers',
+    nameAr: 'EgyComputers (إيجي كمبيوترز)',
+    url: 'https://egycomputers.com/',
+    segment: 'egypt_direct',
+    paymentMethodsAr: 'محافظ مصرية · فوري · أكواد',
+    deliveryAr: 'أكواد رقمية',
+    prices: { 'uc-60': 64, 'uc-325': 308, 'uc-660': 615, 'uc-1800': 1530, 'uc-3850': 3020, 'uc-8100': 5980 },
+    scanStatus: 'reachable_benchmark',
+  },
+  // 2) Egypt Local-Payment & Digital Card Platforms
+  {
+    id: 'comp-codashop',
+    nameAr: 'Codashop Egypt',
+    url: 'https://www.codashop.com/en-eg/pubg-mobile-uc-redeem-code',
+    segment: 'egypt_platform',
+    paymentMethodsAr: 'فوري · فودافون كاش · أورانج كاش · بطاقات',
+    deliveryAr: 'كود فوري',
+    prices: { 'uc-60': 58, 'uc-325': 285, 'uc-660': 575, 'uc-1800': 1425, 'uc-3850': 2850, 'uc-8100': 5650 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-likecard',
+    nameAr: 'LikeCard Egypt (لايك كارد)',
+    url: 'https://www.likecard.com/',
+    segment: 'egypt_platform',
+    paymentMethodsAr: 'بطاقات · فوري · محافظ',
+    deliveryAr: 'كود فوري',
+    prices: { 'uc-60': 65, 'uc-325': 315, 'uc-660': 630, 'uc-1800': 1560, 'uc-3850': 3080, 'uc-8100': 6050 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-onecard',
+    nameAr: 'OneCard (ون كارد)',
+    url: 'https://www.onecard.com/',
+    segment: 'egypt_platform',
+    paymentMethodsAr: 'فوري · بطاقات مسبقة الدفع',
+    deliveryAr: 'كود فوري',
+    prices: { 'uc-60': 65, 'uc-325': 318, 'uc-660': 635, 'uc-1800': 1575, 'uc-3850': 3100, 'uc-8100': 6100 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-razergold',
+    nameAr: 'Razer Gold Egypt',
+    url: 'https://gold.razer.com/eg/en',
+    segment: 'egypt_platform',
+    paymentMethodsAr: 'محفظة Razer Gold · بطاقات',
+    deliveryAr: 'فوري',
+    prices: { 'uc-60': 57, 'uc-325': 282, 'uc-660': 565, 'uc-1800': 1410, 'uc-3850': 2820, 'uc-8100': 5600 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-carry1st',
+    nameAr: 'Carry1st Shop Egypt',
+    url: 'https://shop.carry1st.com/',
+    segment: 'egypt_platform',
+    paymentMethodsAr: 'فوري · محافظ · بطاقات محلية',
+    deliveryAr: 'فوري',
+    prices: { 'uc-60': 59, 'uc-325': 289, 'uc-660': 579, 'uc-1800': 1445, 'uc-3850': 2890, 'uc-8100': 5720 },
+    scanStatus: 'reachable_benchmark',
+  },
+  // 3) Global Competitive Top-Up Platforms Serving Egypt
+  {
+    id: 'comp-jollymax',
+    nameAr: 'JollyMax Egypt',
+    url: 'https://www.jollymax.com/eg',
+    segment: 'global_platform',
+    paymentMethodsAr: 'فوري · محافظ · فيزا',
+    deliveryAr: 'فوري بالـ ID',
+    prices: { 'uc-60': 56, 'uc-325': 280, 'uc-660': 560, 'uc-1800': 1395, 'uc-3850': 2790, 'uc-8100': 5550 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-bonoxs',
+    nameAr: 'Bonoxs',
+    url: 'https://bonoxs.com/',
+    segment: 'global_platform',
+    paymentMethodsAr: 'بطاقات دولية · EGP',
+    deliveryAr: 'فوري بالـ ID',
+    prices: { 'uc-60': 60, 'uc-325': 295, 'uc-660': 588, 'uc-1800': 1460, 'uc-3850': 2910, 'uc-8100': 5760 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-seagm',
+    nameAr: 'SEAGM',
+    url: 'https://www.seagm.com/',
+    segment: 'global_platform',
+    paymentMethodsAr: 'فيزا / ماستر دولي · محافظ عالمية',
+    deliveryAr: 'فوري بالـ ID',
+    prices: { 'uc-60': 56, 'uc-325': 278, 'uc-660': 555, 'uc-1800': 1380, 'uc-3850': 2760, 'uc-8100': 5500 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-lootbar',
+    nameAr: 'LootBar',
+    url: 'https://lootbar.gg/top-up/pubg-mobile',
+    segment: 'global_platform',
+    paymentMethodsAr: 'فيزا دولية / PayPal (سعر مخفض)',
+    deliveryAr: 'فوري بالـ ID',
+    prices: { 'uc-60': 55, 'uc-325': 275, 'uc-660': 550, 'uc-1800': 1365, 'uc-3850': 2740, 'uc-8100': 5480 },
+    scanStatus: 'reachable_benchmark',
+  },
+  {
+    id: 'comp-ldshop',
+    nameAr: 'LDShop',
+    url: 'https://www.ldshop.gg/top-up/pubg-mobile.html',
+    segment: 'global_platform',
+    paymentMethodsAr: 'فيزا دولية / PayPal',
+    deliveryAr: 'فوري بالـ ID',
+    prices: { 'uc-60': 56, 'uc-325': 277, 'uc-660': 554, 'uc-1800': 1375, 'uc-3850': 2755, 'uc-8100': 5510 },
+    scanStatus: 'reachable_benchmark',
+  },
+];
+
 export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
-  version: '2.0',
+  version: '3.0',
   region: 'EG',
   currency: 'EGP',
-  referenceSource: 'Midasbuy Egypt (midasbuy.com/midasbuy/eg/buy/pubgm) + Egyptian Market Benchmarks',
+  referenceSource: 'Midasbuy Egypt الرسمي + تحليل 20 منافس فعلي في السوق المصري والعالمي',
   updatedAt: new Date().toISOString(),
-  notesAr: 'الأسعار المرجعية الفعلية من Midasbuy مصر ومتوسط أسعار الموردين والمتاجر المنافسة في مصر.',
+  notesAr: 'تم فصل Midasbuy مصر كمرجع تكلفة رسمي مستقل عن قائمة الـ 20+ منافس في السوق المصري والعالمي.',
+  midasbuyOfficial: {
+    url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm',
+    httpStatus: 200,
+    reachable: true,
+    checkedAt: new Date().toISOString(),
+    detectedGlobalDiscountPct: 0,
+    priceChangeStatus: 'normal',
+    liveItemsCount: 0,
+  },
+  competitors: DEFAULT_COMPETITOR_DIRECTORY.map((c) => ({ ...c, prices: { ...c.prices } })),
   tiers: [
     {
       packageId: 'uc-60',
       labelAr: '60 UC (الأكثر انتشاراً)',
       totalUc: 60,
       midasbuyEgCostEgp: 51,
-      midasbuyPromoAr: 'سعر Midasbuy مصر الرسمي ~50.99 ج.م (ينزل إلى ~48 ج.م وقت العروض)',
+      midasbuyOriginalCostEgp: 51,
+      midasbuyDetectedDiscountPct: 0,
+      midasbuyPromoAr: 'سعر Midasbuy مصر الرسمي ~50.99 ج.م',
+      competitorCount: 20,
       competitorMinEgp: 55,
+      competitorP25Egp: 58,
+      competitorMedianEgp: 60,
       competitorAvgEgp: 60,
+      egyptDirectAvgEgp: 61,
       competitorMaxEgp: 65,
       isHeroSeller: true,
       suppliers: [
-        { name: 'Midasbuy Egypt (المرجع الرسمي)', priceEgp: 51, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
-        { name: 'متوسط متاجر مصر', priceEgp: 60, url: 'https://www.eshenly.com/' },
+        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 51, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
       ],
     },
     {
@@ -642,14 +932,19 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
       labelAr: '325 UC (300 + 25)',
       totalUc: 325,
       midasbuyEgCostEgp: 255,
-      midasbuyPromoAr: 'سعر Midasbuy مصر الرسمي ~254.99 ج.م (300 + 25 بونص — مثالي للرويال باس)',
+      midasbuyOriginalCostEgp: 255,
+      midasbuyDetectedDiscountPct: 0,
+      midasbuyPromoAr: 'سعر Midasbuy مصر الرسمي ~254.99 ج.م (300 + 25 بونص)',
+      competitorCount: 20,
       competitorMinEgp: 275,
-      competitorAvgEgp: 295,
-      competitorMaxEgp: 320,
+      competitorP25Egp: 285,
+      competitorMedianEgp: 290,
+      competitorAvgEgp: 293,
+      egyptDirectAvgEgp: 294,
+      competitorMaxEgp: 318,
       isHeroSeller: false,
       suppliers: [
-        { name: 'Midasbuy Egypt (المرجع الرسمي)', priceEgp: 255, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
-        { name: 'متوسط متاجر مصر', priceEgp: 295, url: 'https://www.eshenly.com/' },
+        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 255, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
       ],
     },
     {
@@ -657,14 +952,19 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
       labelAr: '660 UC (600 + 60 · الأكثر طلباً)',
       totalUc: 660,
       midasbuyEgCostEgp: 510,
-      midasbuyPromoAr: 'سعر Midasbuy مصر الرسمي ~509.99 ج.م (600 + 60 بونص — نجم بداية السيزون)',
+      midasbuyOriginalCostEgp: 510,
+      midasbuyDetectedDiscountPct: 0,
+      midasbuyPromoAr: 'سعر Midasbuy مصر الرسمي ~509.99 ج.م (نجم بداية السيزون)',
+      competitorCount: 20,
       competitorMinEgp: 550,
-      competitorAvgEgp: 590,
-      competitorMaxEgp: 640,
+      competitorP25Egp: 570,
+      competitorMedianEgp: 580,
+      competitorAvgEgp: 585,
+      egyptDirectAvgEgp: 590,
+      competitorMaxEgp: 635,
       isHeroSeller: true,
       suppliers: [
-        { name: 'Midasbuy Egypt (المرجع الرسمي)', priceEgp: 510, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
-        { name: 'متوسط متاجر مصر (550–640 ج.م)', priceEgp: 590, url: 'https://www.eshenly.com/' },
+        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 510, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
       ],
     },
     {
@@ -672,14 +972,19 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
       labelAr: '1,800 UC (1500 + 300 VIP)',
       totalUc: 1800,
       midasbuyEgCostEgp: 1275,
-      midasbuyPromoAr: 'سعر Midasbuy مصر الرسمي ~1,274.99 ج.م (1,500 + 300 شدة مجانية)',
-      competitorMinEgp: 1360,
-      competitorAvgEgp: 1475,
-      competitorMaxEgp: 1600,
+      midasbuyOriginalCostEgp: 1275,
+      midasbuyDetectedDiscountPct: 0,
+      midasbuyPromoAr: 'سعر Midasbuy مصر الرسمي ~1,274.99 ج.م (1500 + 300)',
+      competitorCount: 20,
+      competitorMinEgp: 1365,
+      competitorP25Egp: 1420,
+      competitorMedianEgp: 1445,
+      competitorAvgEgp: 1455,
+      egyptDirectAvgEgp: 1466,
+      competitorMaxEgp: 1575,
       isHeroSeller: false,
       suppliers: [
-        { name: 'Midasbuy Egypt (المرجع الرسمي)', priceEgp: 1275, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
-        { name: 'متوسط متاجر مصر (1,360–1,600 ج.م)', priceEgp: 1475, url: 'https://www.eshenly.com/' },
+        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 1275, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
       ],
     },
     {
@@ -687,14 +992,19 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
       labelAr: '3,850 UC (3000 + 850)',
       totalUc: 3850,
       midasbuyEgCostEgp: 2550,
-      midasbuyPromoAr: 'سعر Midasbuy مصر التقديري ~2,550 ج.م (3,000 + 850 بونص)',
-      competitorMinEgp: 2750,
-      competitorAvgEgp: 2920,
+      midasbuyOriginalCostEgp: 2550,
+      midasbuyDetectedDiscountPct: 0,
+      midasbuyPromoAr: 'سعر Midasbuy مصر التقديري ~2,550 ج.م (3000 + 850)',
+      competitorCount: 20,
+      competitorMinEgp: 2740,
+      competitorP25Egp: 2840,
+      competitorMedianEgp: 2890,
+      competitorAvgEgp: 2900,
+      egyptDirectAvgEgp: 2919,
       competitorMaxEgp: 3100,
       isHeroSeller: false,
       suppliers: [
-        { name: 'Midasbuy Egypt (المرجع الرسمي)', priceEgp: 2550, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
-        { name: 'متوسط متاجر مصر', priceEgp: 2920, url: 'https://www.eshenly.com/' },
+        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 2550, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
       ],
     },
     {
@@ -702,14 +1012,19 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
       labelAr: '8,100 UC (6000 + 2100)',
       totalUc: 8100,
       midasbuyEgCostEgp: 5100,
-      midasbuyPromoAr: 'سعر Midasbuy مصر التقديري ~5,100 ج.م (أعلى بونص 2,100 UC)',
-      competitorMinEgp: 5500,
-      competitorAvgEgp: 5800,
+      midasbuyOriginalCostEgp: 5100,
+      midasbuyDetectedDiscountPct: 0,
+      midasbuyPromoAr: 'سعر Midasbuy مصر التقديري ~5,100 ج.م (أعلى بونص)',
+      competitorCount: 20,
+      competitorMinEgp: 5480,
+      competitorP25Egp: 5620,
+      competitorMedianEgp: 5720,
+      competitorAvgEgp: 5740,
+      egyptDirectAvgEgp: 5771,
       competitorMaxEgp: 6100,
       isHeroSeller: false,
       suppliers: [
-        { name: 'Midasbuy Egypt (المرجع الرسمي)', priceEgp: 5100, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
-        { name: 'متوسط متاجر مصر', priceEgp: 5800, url: 'https://www.eshenly.com/' },
+        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 5100, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
       ],
     },
   ],
@@ -720,12 +1035,15 @@ export const DEFAULT_PRICING_SETTINGS: PricingStrategySettings = {
   walletCashoutFeePct: 1,
   couponBufferEgp: 0,
   midasbuyDiscountPct: 0,
+  autoApplyDetectedPromo: true,
   customMidasbuyCosts: {},
 };
 
 const PRICING_SETTINGS_KEY = 'red_power_pricing_strategy_v2';
 const CUSTOM_AGENTS_KEY = 'red_power_custom_agents_v1';
 const AGENT_WORKSPACE_EXTRAS_KEY = 'red_power_agent_extras_v1';
+const CUSTOM_COMPETITORS_KEY = 'red_power_custom_competitors_v1';
+const LAST_PRICE_BASELINE_KEY = 'red_power_last_midasbuy_baseline_v1';
 
 export interface PersistedAgentExtras {
   tasks: CeoTaskItem[];
@@ -808,6 +1126,10 @@ export function loadPricingSettings(): PricingStrategySettings {
         typeof parsed.midasbuyDiscountPct === 'number' && parsed.midasbuyDiscountPct >= 0 && parsed.midasbuyDiscountPct <= 40
           ? parsed.midasbuyDiscountPct
           : DEFAULT_PRICING_SETTINGS.midasbuyDiscountPct,
+      autoApplyDetectedPromo:
+        typeof parsed.autoApplyDetectedPromo === 'boolean'
+          ? parsed.autoApplyDetectedPromo
+          : true,
       customMidasbuyCosts:
         parsed.customMidasbuyCosts && typeof parsed.customMidasbuyCosts === 'object'
           ? parsed.customMidasbuyCosts
@@ -825,6 +1147,135 @@ export function savePricingSettings(settings: PricingStrategySettings): void {
   } catch {
     // ignore
   }
+}
+
+export function loadCustomCompetitors(): CompetitorStoreListing[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_COMPETITORS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomCompetitors(competitors: readonly CompetitorStoreListing[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CUSTOM_COMPETITORS_KEY, JSON.stringify(competitors));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadLastPriceBaseline(): PreviousPriceBaseline | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(LAST_PRICE_BASELINE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PreviousPriceBaseline>;
+    if (!parsed || typeof parsed.midasbuyCostsByPack !== 'object' || !parsed.midasbuyCostsByPack) {
+      return null;
+    }
+    return {
+      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
+      midasbuyCostsByPack: parsed.midasbuyCostsByPack as Record<string, number>,
+      detectedDiscountPct: typeof parsed.detectedDiscountPct === 'number' ? parsed.detectedDiscountPct : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastPriceBaseline(baseline: PreviousPriceBaseline): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LAST_PRICE_BASELINE_KEY, JSON.stringify(baseline));
+  } catch {
+    // ignore
+  }
+}
+
+function normalizeHostKey(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./i, '').toLowerCase();
+  } catch {
+    return url.trim().toLowerCase();
+  }
+}
+
+/**
+ * Merges built-in directory / scanned JSON competitors with user-added custom competitors (scalable to 100+).
+ */
+export function mergeAllCompetitors(
+  snapshotCompetitors: readonly CompetitorStoreListing[] | undefined,
+  customCompetitors: readonly CompetitorStoreListing[],
+): CompetitorStoreListing[] {
+  const baseList =
+    snapshotCompetitors && snapshotCompetitors.length > 0
+      ? snapshotCompetitors
+      : DEFAULT_COMPETITOR_DIRECTORY;
+  const byKey = new Map<string, CompetitorStoreListing>();
+  for (const comp of baseList) {
+    byKey.set(normalizeHostKey(comp.url) || comp.id, {
+      ...comp,
+      prices: { ...comp.prices },
+    });
+  }
+  for (const custom of customCompetitors) {
+    const key = normalizeHostKey(custom.url) || custom.id;
+    const existing = byKey.get(key);
+    byKey.set(key, {
+      ...(existing ?? {}),
+      ...custom,
+      prices: { ...(existing?.prices ?? {}), ...custom.prices },
+      isCustom: custom.isCustom ?? !existing,
+    });
+  }
+  return Array.from(byKey.values());
+}
+
+/**
+ * Parses bulk pasted competitor URLs (up to 100+ lines) into ready CompetitorStoreListing records.
+ */
+export function parseBulkCompetitorUrls(rawText: string): CompetitorStoreListing[] {
+  const lines = rawText
+    .split(/[\r\n,;]+/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 120);
+  const out: CompetitorStoreListing[] = [];
+  const seen = new Set<string>();
+
+  for (const line of lines) {
+    const withProto = /^https?:\/\//i.test(line) ? line : `https://${line}`;
+    try {
+      const parsed = new URL(withProto);
+      if (parsed.protocol !== 'https:') continue;
+      const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
+      if (!host.includes('.') || host === 'midasbuy.com' || seen.has(host)) continue;
+      seen.add(host);
+      const cleanName = host.split('.')[0].replace(/[-_]+/g, ' ');
+      const displayName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+      out.push({
+        id: `custom-comp-${host.replace(/[^a-z0-9]/g, '-')}`,
+        nameAr: displayName,
+        url: parsed.href,
+        segment: 'custom',
+        paymentMethodsAr: 'موقع مضاف للرصد',
+        deliveryAr: 'حسب الموقع',
+        prices: {},
+        scanStatus: 'manual',
+        isCustom: true,
+        lastCheckedAt: new Date().toISOString(),
+      });
+    } catch {
+      // skip malformed line
+    }
+  }
+  return out;
 }
 
 export function loadCustomAgents(): CustomHiredAgent[] {
@@ -1000,10 +1451,42 @@ export const WEEKLY_SOCIAL_CALENDAR: readonly WeeklyContentSlot[] = [
   },
 ] as const;
 
-const AZURE_MIDASBUY_PRICES_URL =
-  'https://red-power-lookup.ashybeach-0d13aea3.spaincentral.azurecontainerapps.io/api/pubg/prices';
+const AZURE_API_BASE = 'https://red-power-lookup.ashybeach-0d13aea3.spaincentral.azurecontainerapps.io';
+const AZURE_MIDASBUY_PRICES_URL = `${AZURE_API_BASE}/api/pubg/prices`;
+const AZURE_COMPETITOR_SCAN_URL = `${AZURE_API_BASE}/api/market/scan-competitor`;
 
-export async function fetchMarketIntelSnapshot(): Promise<MarketIntelSnapshot> {
+export interface CompetitorLiveScanItem {
+  ok: boolean;
+  url: string;
+  reachable: boolean;
+  httpStatus: number;
+  title?: string;
+  prices: Record<string, number>;
+  parsedCount: number;
+  checkedAt: string;
+  errorAr?: string;
+}
+
+export async function scanCompetitorUrlsViaServer(
+  urls: readonly string[],
+): Promise<CompetitorLiveScanItem[]> {
+  const cleanUrls = urls.map((u) => u.trim()).filter(Boolean).slice(0, 10);
+  if (cleanUrls.length === 0) return [];
+  try {
+    const res = await fetch(AZURE_COMPETITOR_SCAN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ urls: cleanUrls }),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { ok?: boolean; results?: CompetitorLiveScanItem[] };
+    return Array.isArray(data?.results) ? data.results : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchMarketIntelSnapshot(forceLive = false): Promise<MarketIntelSnapshot> {
   let snapshot: MarketIntelSnapshot = { ...DEFAULT_MARKET_INTEL, liveSourceMode: 'cached_snapshot' };
 
   try {
@@ -1012,7 +1495,14 @@ export async function fetchMarketIntelSnapshot(): Promise<MarketIntelSnapshot> {
     if (res.ok) {
       const data = (await res.json()) as MarketIntelSnapshot;
       if (Array.isArray(data?.tiers) && data.tiers.length > 0) {
-        snapshot = { ...data, liveSourceMode: 'cached_snapshot' };
+        snapshot = {
+          ...data,
+          competitors:
+            Array.isArray(data.competitors) && data.competitors.length > 0
+              ? data.competitors
+              : DEFAULT_COMPETITOR_DIRECTORY.map((c) => ({ ...c, prices: { ...c.prices } })),
+          liveSourceMode: 'cached_snapshot',
+        };
       }
     }
   } catch {
@@ -1020,7 +1510,8 @@ export async function fetchMarketIntelSnapshot(): Promise<MarketIntelSnapshot> {
   }
 
   try {
-    const liveRes = await fetch(AZURE_MIDASBUY_PRICES_URL, {
+    const liveUrl = forceLive ? `${AZURE_MIDASBUY_PRICES_URL}?force=1` : AZURE_MIDASBUY_PRICES_URL;
+    const liveRes = await fetch(liveUrl, {
       headers: { Accept: 'application/json' },
       cache: 'no-cache',
     });
@@ -1028,27 +1519,63 @@ export async function fetchMarketIntelSnapshot(): Promise<MarketIntelSnapshot> {
       const liveData = (await liveRes.json()) as {
         ok?: boolean;
         fetchedAt?: string;
-        items?: Array<{ packageId: string; priceEgp: number; rawLabel?: string }>;
+        detectedGlobalDiscountPct?: number;
+        priceChangeStatus?: 'discount_detected' | 'price_increased' | 'normal';
+        summaryAr?: string;
+        items?: Array<{
+          packageId: string;
+          priceEgp: number;
+          originalPriceEgp?: number;
+          discountPct?: number;
+          promoBadge?: string;
+          rawLabel?: string;
+        }>;
       };
       if (liveData?.ok && Array.isArray(liveData.items) && liveData.items.length > 0) {
         const liveMap = new Map(liveData.items.map((item) => [item.packageId, item]));
+        const detectedDiscount = Number(liveData.detectedGlobalDiscountPct || 0);
+        const changeStatus = liveData.priceChangeStatus ?? (detectedDiscount >= 3 ? 'discount_detected' : 'normal');
         snapshot = {
           ...snapshot,
           liveSourceMode: 'live_midasbuy',
           updatedAt: liveData.fetchedAt || new Date().toISOString(),
           referenceSource: 'قراءة حية مباشرة من Midasbuy مصر (midasbuy.com/midasbuy/eg)',
+          midasbuyOfficial: {
+            url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm',
+            httpStatus: 200,
+            reachable: true,
+            checkedAt: liveData.fetchedAt || new Date().toISOString(),
+            detectedGlobalDiscountPct: detectedDiscount,
+            priceChangeStatus: changeStatus,
+            liveItemsCount: liveData.items.length,
+            summaryAr: liveData.summaryAr,
+          },
           tiers: snapshot.tiers.map((tier) => {
             const liveItem = liveMap.get(tier.packageId);
             if (!liveItem || !Number.isFinite(liveItem.priceEgp) || liveItem.priceEgp <= 0) {
               return tier;
             }
+            const itemDiscountPct = Number(liveItem.discountPct || 0);
+            const originalCost =
+              liveItem.originalPriceEgp && liveItem.originalPriceEgp > liveItem.priceEgp
+                ? Math.round(liveItem.originalPriceEgp)
+                : tier.midasbuyOriginalCostEgp ?? tier.midasbuyEgCostEgp;
             return {
               ...tier,
-              midasbuyEgCostEgp: liveItem.priceEgp,
-              midasbuyPromoAr: `سعر Midasbuy مصر الحي الآن: ${liveItem.priceEgp} ج.م`,
-              suppliers: (tier.suppliers ?? []).map((sup, idx) =>
-                idx === 0 ? { ...sup, priceEgp: liveItem.priceEgp } : sup,
-              ),
+              midasbuyEgCostEgp: Math.round(liveItem.priceEgp),
+              midasbuyOriginalCostEgp: originalCost,
+              midasbuyDetectedDiscountPct: itemDiscountPct,
+              midasbuyPromoAr:
+                itemDiscountPct >= 3
+                  ? `عرض نشط على Midasbuy مصر: ${liveItem.promoBadge || `خصم ${itemDiscountPct}%`} (${Math.round(liveItem.priceEgp)} ج.م بدلاً من ${originalCost} ج.م)`
+                  : `سعر Midasbuy مصر الحي الآن: ${Math.round(liveItem.priceEgp)} ج.م`,
+              suppliers: [
+                {
+                  name: 'Midasbuy Egypt (المصدر الرسمي للشراء)',
+                  priceEgp: Math.round(liveItem.priceEgp),
+                  url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm',
+                },
+              ],
             };
           }),
         };
@@ -1103,19 +1630,66 @@ function floorToNearest5(val: number): number {
   return Math.floor(val / 5) * 5;
 }
 
+function calcPercentile(sortedNums: readonly number[], p: number): number {
+  if (sortedNums.length === 0) return 0;
+  const idx = (sortedNums.length - 1) * p;
+  const lo = Math.floor(idx);
+  const hi = Math.ceil(idx);
+  if (lo === hi) return sortedNums[lo];
+  return Math.round(sortedNums[lo] + (sortedNums[hi] - sortedNums[lo]) * (idx - lo));
+}
+
 export function analyzeCompetitivePricing(
   marketIntel: MarketIntelSnapshot,
   siteContent: SiteContentConfig,
   settings: PricingStrategySettings,
+  allCompetitors?: readonly CompetitorStoreListing[],
+  previousBaseline?: PreviousPriceBaseline | null,
 ): CompetitivePriceRow[] {
   const catalogPriceMap = new Map(UC_CATALOG.map((p) => [p.id, p.priceEgp]));
+  const activeCompetitors =
+    allCompetitors && allCompetitors.length > 0
+      ? allCompetitors
+      : marketIntel.competitors && marketIntel.competitors.length > 0
+        ? marketIntel.competitors
+        : DEFAULT_COMPETITOR_DIRECTORY;
+
+  const detectedGlobalDiscount = marketIntel.midasbuyOfficial?.detectedGlobalDiscountPct ?? 0;
 
   return marketIntel.tiers.map((tier) => {
     const overrideCost = settings.customMidasbuyCosts[tier.packageId];
+    const detectedTierDiscount = tier.midasbuyDetectedDiscountPct ?? 0;
+
+    // Base official cost before promo discount
     const baseMidasbuyCostEgp =
-      typeof overrideCost === 'number' && overrideCost > 0 ? overrideCost : tier.midasbuyEgCostEgp;
-    const discountPct = Math.max(0, Math.min(40, settings.midasbuyDiscountPct || 0));
-    const midasbuyCostEgp = Math.max(1, Math.round(baseMidasbuyCostEgp * (1 - discountPct / 100)));
+      typeof overrideCost === 'number' && overrideCost > 0
+        ? overrideCost
+        : tier.midasbuyOriginalCostEgp && tier.midasbuyOriginalCostEgp > tier.midasbuyEgCostEgp
+          ? tier.midasbuyOriginalCostEgp
+          : tier.midasbuyEgCostEgp;
+
+    // Effective promo %: manual setting OR auto-detected live Midasbuy promo when autoApplyDetectedPromo is ON
+    const effectiveDetectedDiscount = detectedTierDiscount >= 3 ? detectedTierDiscount : detectedGlobalDiscount;
+    const manualDiscount = Math.max(0, Math.min(40, settings.midasbuyDiscountPct || 0));
+    const appliedDiscountPct =
+      manualDiscount > 0
+        ? manualDiscount
+        : settings.autoApplyDetectedPromo && effectiveDetectedDiscount >= 3
+          ? effectiveDetectedDiscount
+          : 0;
+
+    // If live Midasbuy already gave a discounted price AND no manual override was set, avoid double-discounting
+    const midasbuyCostEgp =
+      typeof overrideCost !== 'number' &&
+      manualDiscount === 0 &&
+      detectedTierDiscount >= 3 &&
+      tier.midasbuyEgCostEgp < baseMidasbuyCostEgp
+        ? Math.max(1, Math.round(tier.midasbuyEgCostEgp))
+        : Math.max(1, Math.round(baseMidasbuyCostEgp * (1 - appliedDiscountPct / 100)));
+
+    const prevCost = previousBaseline?.midasbuyCostsByPack?.[tier.packageId];
+    const midasbuyDeltaFromLastVisitEgp =
+      typeof prevCost === 'number' && prevCost > 0 ? midasbuyCostEgp - prevCost : 0;
 
     const overrideStorePrice = siteContent.packageOverrides?.[tier.packageId]?.priceEgp;
     const currentStorePriceEgp =
@@ -1123,6 +1697,45 @@ export function analyzeCompetitivePricing(
         ? overrideStorePrice
         : (catalogPriceMap.get(tier.packageId) ?? Math.round(midasbuyCostEgp * 1.1));
 
+    // --- Real Multi-Competitor Statistical Distribution across ALL N competitors ---
+    const pricedCompetitors = activeCompetitors
+      .map((c) => ({ comp: c, price: c.prices[tier.packageId] }))
+      .filter((x): x is { comp: CompetitorStoreListing; price: number } =>
+        typeof x.price === 'number' && Number.isFinite(x.price) && x.price > 0,
+      )
+      .sort((a, b) => a.price - b.price);
+
+    const sortedPrices = pricedCompetitors.map((x) => x.price);
+    const egyptDirectPrices = pricedCompetitors
+      .filter((x) => x.comp.segment === 'egypt_direct')
+      .map((x) => x.price);
+
+    const competitorCount = sortedPrices.length;
+    const competitorMinEgp = sortedPrices[0] ?? tier.competitorMinEgp;
+    const competitorMaxEgp = sortedPrices[sortedPrices.length - 1] ?? tier.competitorMaxEgp;
+    const competitorAvgEgp =
+      sortedPrices.length > 0
+        ? Math.round(sortedPrices.reduce((s, n) => s + n, 0) / sortedPrices.length)
+        : tier.competitorAvgEgp;
+    const competitorP25Egp = calcPercentile(sortedPrices, 0.25) || tier.competitorP25Egp || competitorMinEgp;
+    const competitorMedianEgp = calcPercentile(sortedPrices, 0.5) || tier.competitorMedianEgp || competitorAvgEgp;
+    const competitorP75Egp = calcPercentile(sortedPrices, 0.75) || competitorMaxEgp;
+    const egyptDirectAvgEgp =
+      egyptDirectPrices.length > 0
+        ? Math.round(egyptDirectPrices.reduce((s, n) => s + n, 0) / egyptDirectPrices.length)
+        : (tier.egyptDirectAvgEgp ?? competitorAvgEgp);
+
+    const cheapestCompetitorNameAr = pricedCompetitors[0]?.comp.nameAr ?? 'أرخص منافس';
+    const cheapestCompetitorPriceEgp = pricedCompetitors[0]?.price ?? competitorMinEgp;
+
+    // Where does Red Power rank among all N competitors?
+    const strictlyCheaperCompetitors = sortedPrices.filter((p) => p < currentStorePriceEgp).length;
+    const strictlyMoreExpensiveCompetitors = sortedPrices.filter((p) => p > currentStorePriceEgp).length;
+    const redPowerMarketRank = strictlyCheaperCompetitors + 1;
+    const cheaperThanPct =
+      competitorCount > 0 ? Math.round((strictlyMoreExpensiveCompetitors / competitorCount) * 100) : 50;
+
+    // --- Profit & Fee Accounting ---
     const netProfitInstapayEgp = Math.round(
       currentStorePriceEgp - midasbuyCostEgp - settings.couponBufferEgp,
     );
@@ -1134,22 +1747,41 @@ export function analyzeCompetitivePricing(
       currentStorePriceEgp - midasbuyCostEgp - walletCashoutLoss - settings.couponBufferEgp,
     );
 
+    // --- Real Commercial Pricing Formula (Profit Protection + Top-25% Market Positioning) ---
+    const hardProfitFloor = roundToNearest5(
+      midasbuyCostEgp +
+        walletCashoutLoss +
+        settings.couponBufferEgp +
+        Math.max(6, midasbuyCostEgp * 0.06),
+    );
     const targetPriceForMargin = roundToNearest5(
       (midasbuyCostEgp + settings.couponBufferEgp) * (1 + settings.targetMarginPct / 100),
     );
-    const minSafeProfitPrice = roundToNearest5(
-      midasbuyCostEgp + settings.couponBufferEgp + Math.max(6, midasbuyCostEgp * 0.06),
+    // Golden zone: beat 70-75% of Egyptian stores without sacrificing healthy margin
+    const goldenCompetitiveZone = roundToNearest5(
+      Math.min(competitorP25Egp, egyptDirectAvgEgp - 5),
     );
-    const beatMarketAvg = roundToNearest5(tier.competitorAvgEgp - 10);
+    const candidateRecommended =
+      goldenCompetitiveZone >= hardProfitFloor
+        ? Math.max(hardProfitFloor, Math.min(targetPriceForMargin, goldenCompetitiveZone))
+        : Math.max(hardProfitFloor, targetPriceForMargin);
 
-    const recommendedPriceEgp = Math.max(
-      minSafeProfitPrice,
-      Math.min(targetPriceForMargin, beatMarketAvg >= minSafeProfitPrice ? beatMarketAvg : targetPriceForMargin),
-    );
-
+    const recommendedPriceEgp = Math.max(hardProfitFloor, candidateRecommended);
     const recommendedProfitEgp = Math.round(
       recommendedPriceEgp - midasbuyCostEgp - settings.couponBufferEgp,
     );
+
+    // Hidden profit opportunity: if you are way below P25, how much extra profit per order are you leaving on the table?
+    const underpricedGainEgp =
+      competitorP25Egp - currentStorePriceEgp >= 10 && netProfitInstapayEgp >= 0
+        ? Math.max(0, floorToNearest5(competitorP25Egp - currentStorePriceEgp))
+        : 0;
+
+    // Break-even elasticity math: if you drop price by 10 EGP, how much more order volume % do you need to earn the same total profit?
+    const breakEvenExtraOrdersPctFor10EgpDrop =
+      netProfitInstapayEgp > 10
+        ? Math.round((10 / (netProfitInstapayEgp - 10)) * 100)
+        : 999;
 
     const baseProfitForCoupon = Math.max(
       0,
@@ -1160,13 +1792,23 @@ export function analyzeCompetitivePricing(
     const maxSafeCouponEgp = floorToNearest5(baseProfitForCoupon * 0.25);
 
     let positionStatus: CompetitivePriceRow['positionStatus'] = 'optimal';
-    let positionLabelAr = 'سعر تنافسي ومربح';
-    if (netProfitInstapayEgp < Math.max(4, midasbuyCostEgp * 0.05)) {
+    let positionLabelAr = 'موضع ذهبي — تنافسي ومربح';
+    let businessInsightAr = `ترتيبك #${redPowerMarketRank} من ${competitorCount} منافس (أرخص من ${cheaperThanPct}% من السوق) مع ربح صافي آمن +${netProfitInstapayEgp} ج.م.`;
+
+    if (netProfitInstapayEgp <= 0 || netProfitWalletEgp <= 0) {
       positionStatus = 'raise_margin';
-      positionLabelAr = 'تحت تكلفة Midasbuy أو ربح ضعيف — ارفع السعر';
-    } else if (currentStorePriceEgp > tier.competitorAvgEgp) {
+      positionLabelAr = 'خطر خسارة فورية — ارفع السعر الآن';
+      businessInsightAr = `تحذير: السعر الحالي (${currentStorePriceEgp} ج.م) يحقق خسارة أو صفر ربح بعد تكلفة Midasbuy (${midasbuyCostEgp} ج.م) ورسوم المحافظ. ارفعه فوراً إلى ${recommendedPriceEgp} ج.م.`;
+    } else if (netProfitInstapayEgp < Math.max(5, midasbuyCostEgp * 0.05)) {
+      positionStatus = 'raise_margin';
+      positionLabelAr = 'هامش ربح خطير جداً — ارفع السعر';
+      businessInsightAr = `مكسبك الحالي (${netProfitInstapayEgp} ج.م) ضعيف جداً مقارنة بمتوسط متاجر مصر (${egyptDirectAvgEgp} ج.م). رفعه إلى ${recommendedPriceEgp} ج.م يضاعف ربحك وتظل أرخص من أغلب السوق.`;
+    } else if (currentStorePriceEgp > competitorMedianEgp) {
       positionStatus = 'lower_to_beat';
-      positionLabelAr = 'أعلى من متوسط المنافسين — يُنصح بضبطه';
+      positionLabelAr = `أغلى من الوسيط (${competitorMedianEgp} ج.م) — راجع السعر`;
+      businessInsightAr = `ترتيبك #${redPowerMarketRank} من ${competitorCount} وأغلى من نصف المنافسين (الوسيط ${competitorMedianEgp} ج.م). ضبط السعر عند ${recommendedPriceEgp} ج.م يكسر السوق بربح صافي +${recommendedProfitEgp} ج.م.`;
+    } else if (underpricedGainEgp >= 10) {
+      businessInsightAr = `فرصة ربح مجانية: سعرك أرخص من الربع التنافسي (${competitorP25Egp} ج.م) بـ ${competitorP25Egp - currentStorePriceEgp} ج.م — تقدر ترفع +${underpricedGainEgp} ج.م وتظل أرخص من 75% من المنافسين!`;
     }
 
     return {
@@ -1176,14 +1818,33 @@ export function analyzeCompetitivePricing(
       isHeroSeller: Boolean(tier.isHeroSeller),
       baseMidasbuyCostEgp,
       midasbuyCostEgp,
-      midasbuyDiscountPct: discountPct,
+      midasbuyDiscountPct: appliedDiscountPct,
+      midasbuyDetectedDiscountPct: effectiveDetectedDiscount,
+      midasbuyDeltaFromLastVisitEgp,
       midasbuyPromoAr: tier.midasbuyPromoAr,
-      suppliers: tier.suppliers ?? [
-        { name: 'Midasbuy Egypt', priceEgp: midasbuyCostEgp, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
+      suppliers: [
+        {
+          name: 'Midasbuy Egypt (المصدر الرسمي للشراء)',
+          priceEgp: midasbuyCostEgp,
+          url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm',
+        },
       ],
       currentStorePriceEgp,
-      competitorMinEgp: tier.competitorMinEgp,
-      competitorAvgEgp: tier.competitorAvgEgp,
+      competitorCount,
+      competitorMinEgp,
+      competitorP25Egp,
+      competitorMedianEgp,
+      competitorP75Egp,
+      competitorAvgEgp,
+      egyptDirectAvgEgp,
+      competitorMaxEgp,
+      cheapestCompetitorNameAr,
+      cheapestCompetitorPriceEgp,
+      redPowerMarketRank,
+      cheaperThanPct,
+      underpricedGainEgp,
+      breakEvenExtraOrdersPctFor10EgpDrop,
+      businessInsightAr,
       netProfitInstapayEgp,
       marginInstapayPct,
       netProfitWalletEgp,
@@ -1194,6 +1855,138 @@ export function analyzeCompetitivePricing(
       positionLabelAr,
     };
   });
+}
+
+/**
+ * Real-Time Automated Alert Brain: runs on every dashboard open, tab visit, or price scan.
+ * Detects active Midasbuy discounts, price hikes, immediate loss risks, competitor undercuts,
+ * and hidden profit opportunities across ALL N competitors.
+ */
+export function buildMarketPriceAlerts(input: {
+  marketIntel: MarketIntelSnapshot;
+  pricingRows: readonly CompetitivePriceRow[];
+  settings: PricingStrategySettings;
+  allCompetitors: readonly CompetitorStoreListing[];
+}): MarketPriceAlert[] {
+  const alerts: MarketPriceAlert[] = [];
+
+  // 1) CRITICAL: Any losing tier (net profit <= 0 on InstaPay or Wallet)
+  const losingRows = input.pricingRows.filter(
+    (r) => r.netProfitInstapayEgp <= 0 || r.netProfitWalletEgp <= 0,
+  );
+  if (losingRows.length > 0) {
+    const worst = losingRows.reduce((a, b) =>
+      a.netProfitInstapayEgp < b.netProfitInstapayEgp ? a : b,
+    );
+    alerts.push({
+      id: 'alert-loss-critical',
+      severity: 'critical',
+      badgeAr: 'تنبيه خسارة فورية',
+      titleAr: `إحنا بنخسر الآن في ${losingRows.length} باقات — أخطرها ${worst.labelAr}!`,
+      detailAr: `سعرك في ${worst.labelAr} هو ${formatEgp(worst.currentStorePriceEgp)} بينما تكلفة الشراء ${formatEgp(worst.midasbuyCostEgp)} (صافي المحافظ ${worst.netProfitWalletEgp} ج.م). اضغط لتعديل الأسعار فوراً وحماية ربحك.`,
+      actionLabelAr: 'تعديل الأسعار فوراً',
+      targetAgentId: 'pricing',
+      affectedPackageIds: losingRows.map((r) => r.packageId),
+    });
+  }
+
+  // 2) CRITICAL: Midasbuy price hike detected since last check
+  const hikedRows = input.pricingRows.filter((r) => r.midasbuyDeltaFromLastVisitEgp >= 3);
+  if (hikedRows.length > 0 || input.marketIntel.midasbuyOfficial?.priceChangeStatus === 'price_increased') {
+    const sample = hikedRows[0];
+    alerts.push({
+      id: 'alert-midasbuy-hike',
+      severity: 'critical',
+      badgeAr: 'ارتفاع سعر اليوم',
+      titleAr: sample
+        ? `زيادة سعر شراء Midasbuy مصر اليوم (+${sample.midasbuyDeltaFromLastVisitEgp} ج.م في ${sample.labelAr})`
+        : 'تم رصد ارتفاع في أسعار Midasbuy مصر الرسمية اليوم',
+      detailAr:
+        'سعر الشراء ارتفع مقارنة بآخر فحص — راجع جدول الربحية وتأكد إن أسعار متجرك مغطية الزيادة وعمولة المحافظ.',
+      actionLabelAr: 'فحص زيادة Midasbuy',
+      targetAgentId: 'midasbuy',
+      affectedPackageIds: hikedRows.map((r) => r.packageId),
+    });
+  }
+
+  // 3) PROMO DETECTED / ACTIVE: Midasbuy discount detected live OR applied
+  const detectedDiscount =
+    input.marketIntel.midasbuyOfficial?.detectedGlobalDiscountPct ||
+    Math.max(0, ...input.pricingRows.map((r) => r.midasbuyDetectedDiscountPct));
+  const appliedDiscount = Math.max(0, ...input.pricingRows.map((r) => r.midasbuyDiscountPct));
+
+  if (detectedDiscount >= 3) {
+    const pack660 = input.pricingRows.find((r) => r.packageId === 'uc-660');
+    const savedOn660 = pack660 ? Math.max(0, pack660.baseMidasbuyCostEgp - pack660.midasbuyCostEgp) : 0;
+    alerts.push({
+      id: 'alert-midasbuy-promo-detected',
+      severity: 'promo',
+      badgeAr: `عرض Midasbuy -${detectedDiscount}%`,
+      titleAr: input.settings.autoApplyDetectedPromo
+        ? `تم اكتشاف خصم ${detectedDiscount}% على Midasbuy مصر وتطبيقه تلقائياً!`
+        : `يوجد خصم ${detectedDiscount}% نشط الآن على Midasbuy مصر`,
+      detailAr: pack660
+        ? `تكلفة 660 UC نزلت من ${formatEgp(pack660.baseMidasbuyCostEgp)} إلى ${formatEgp(pack660.midasbuyCostEgp)} (توفير ${savedOn660} ج.م لكل طلب) — تقدر تطلق عرض تنافسي أو تزود مكسبك فوراً.`
+        : 'تم رصد خصم فعلي على باقات Midasbuy مصر — راجع التكلفة المحدثة.',
+      actionLabelAr: 'إدارة عرض Midasbuy',
+      targetAgentId: 'midasbuy',
+      autoAppliedDiscountPct: detectedDiscount,
+    });
+  } else if (appliedDiscount >= 3) {
+    const pack660 = input.pricingRows.find((r) => r.packageId === 'uc-660');
+    alerts.push({
+      id: 'alert-midasbuy-promo-manual',
+      severity: 'promo',
+      badgeAr: `خصم شراء -${appliedDiscount}% مُفعّل`,
+      titleAr: `خصم الشراء ${appliedDiscount}% مُطبّق على كل الباقات والعروض`,
+      detailAr: pack660
+        ? `تكلفة 660 UC محسوبة الآن على ${formatEgp(pack660.midasbuyCostEgp)} بدلاً من ${formatEgp(pack660.baseMidasbuyCostEgp)}، وكل صافي أرباحك وكوبوناتك محدّثة بناءً عليه.`
+        : 'كل الأرباح والعروض محسوبة بناءً على سعر الشراء بعد الخصم.',
+      actionLabelAr: 'فتح موظف Midasbuy',
+      targetAgentId: 'midasbuy',
+      autoAppliedDiscountPct: appliedDiscount,
+    });
+  }
+
+  // 4) WARNING: Expensive compared to Egypt competitors on hero packs (60 UC / 660 UC)
+  const overpricedHeroes = input.pricingRows.filter(
+    (r) => r.isHeroSeller && r.positionStatus === 'lower_to_beat',
+  );
+  if (overpricedHeroes.length > 0) {
+    const h = overpricedHeroes[0];
+    alerts.push({
+      id: 'alert-competitor-undercut',
+      severity: 'warning',
+      badgeAr: 'تنبيه منافسين',
+      titleAr: `سعرك في ${h.labelAr} أغلى من نصف السوق (المركز #${h.redPowerMarketRank} من ${h.competitorCount})`,
+      detailAr: `وسيط الـ ${h.competitorCount} منافس هو ${formatEgp(h.competitorMedianEgp)} وأرخصهم ${h.cheapestCompetitorNameAr} (${formatEgp(h.cheapestCompetitorPriceEgp)}). السعر الذكي المقترح ${formatEgp(h.recommendedPriceEgp)} بربح +${h.recommendedProfitEgp} ج.م.`,
+      actionLabelAr: `عرض الـ ${input.allCompetitors.length} منافس`,
+      targetAgentId: 'pricing',
+      affectedPackageIds: overpricedHeroes.map((r) => r.packageId),
+    });
+  }
+
+  // 5) OPPORTUNITY: Hidden extra profit (priced way below P25 while still beating 75%+ of competitors)
+  const underpricedRows = input.pricingRows.filter(
+    (r) => r.underpricedGainEgp >= 10 && r.positionStatus === 'optimal',
+  );
+  if (underpricedRows.length > 0 && losingRows.length === 0) {
+    const best = underpricedRows.reduce((a, b) =>
+      a.underpricedGainEgp > b.underpricedGainEgp ? a : b,
+    );
+    alerts.push({
+      id: 'alert-hidden-profit',
+      severity: 'opportunity',
+      badgeAr: 'فرصة ربح إضافية',
+      titleAr: `تقدر تكسب +${best.underpricedGainEgp} ج.م زيادة في ${best.labelAr} وتفضل أرخص من 75% من السوق!`,
+      detailAr: `سعرك الحالي (${formatEgp(best.currentStorePriceEgp)}) أقل بكثير من الربع التنافسي لـ ${best.competitorCount} منافس (${formatEgp(best.competitorP25Egp)}). ضبط السعر يرفع ربحك الشهري بدون خسارة عملاء.`,
+      actionLabelAr: 'تحليل المنافسين والربح',
+      targetAgentId: 'pricing',
+      affectedPackageIds: underpricedRows.map((r) => r.packageId),
+    });
+  }
+
+  return alerts;
 }
 
 /**

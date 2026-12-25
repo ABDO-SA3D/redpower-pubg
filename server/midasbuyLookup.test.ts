@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   isSafeExternalLookupUrl,
   isValidPubgId,
+  parseCompetitorHtmlPrices,
   parseMidasbuyGetCharacResponse,
   parseMidasbuyPriceCardsFromText,
   sanitizeMidasbuyNickname,
+  summarizeMidasbuyLiveItems,
 } from './midasbuyLookup';
 
 test('isValidPubgId enforces 8 to 12 ASCII digits only', () => {
@@ -71,7 +73,7 @@ test('isSafeExternalLookupUrl blocks localhost, private ranges, and non-HTTPS UR
   assert.equal(isSafeExternalLookupUrl('https://10.0.0.5/api'), false);
 });
 
-test('parseMidasbuyPriceCardsFromText extracts live Midasbuy Egypt UC packages and EGP prices', () => {
+test('parseMidasbuyPriceCardsFromText extracts live Midasbuy Egypt UC packages, promo discounts, and increases', () => {
   const parsed = parseMidasbuyPriceCardsFromText([
     '60 UC EGP 50.99',
     '300 + 25 UC EGP 254.99',
@@ -89,4 +91,35 @@ test('parseMidasbuyPriceCardsFromText extracts live Midasbuy Egypt UC packages a
       ['uc-1800', 1275],
     ],
   );
+  assert.equal(summarizeMidasbuyLiveItems(parsed).priceChangeStatus, 'normal');
+
+  // Verify promo discount auto-detection from strikethrough original + sale price & -10% badge
+  const discounted = parseMidasbuyPriceCardsFromText([
+    '60 UC -10% EGP 50.99 EGP 45.89',
+    '600 + 60 UC 10% OFF EGP 509.99 EGP 458.99',
+  ]);
+  assert.equal(discounted.length, 2);
+  assert.equal(discounted[0].priceEgp, 46);
+  assert.equal(discounted[0].originalPriceEgp, 51);
+  assert.equal(discounted[0].discountPct, 10);
+  const promoSummary = summarizeMidasbuyLiveItems(discounted);
+  assert.equal(promoSummary.priceChangeStatus, 'discount_detected');
+  assert.equal(promoSummary.detectedGlobalDiscountPct, 10);
+});
+
+test('parseCompetitorHtmlPrices extracts EGP UC prices from competitor JSON-LD and HTML text', () => {
+  const sampleHtml = `
+    <html><head>
+      <script type="application/ld+json">
+        {"@type":"Product","name":"PUBG Mobile 660 UC Egypt","offers":{"price":"585","priceCurrency":"EGP"}}
+      </script>
+    </head><body>
+      <div class="card">شحن 60 شدة ببجي مصر بسعر 62 جنيه فودافون كاش</div>
+      <div class="card">325 UC instant top up - 295 EGP</div>
+    </body></html>
+  `;
+  const prices = parseCompetitorHtmlPrices(sampleHtml);
+  assert.equal(prices['uc-660'], 585);
+  assert.equal(prices['uc-60'], 62);
+  assert.equal(prices['uc-325'], 295);
 });

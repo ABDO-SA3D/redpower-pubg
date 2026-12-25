@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  Bell,
   Calendar,
   Check,
   CheckCircle2,
@@ -42,31 +43,41 @@ import {
   buildAgentCollaborationHandoffs,
   buildCeoExecutiveReport,
   buildLiveAgentActivityFeed,
+  buildMarketPriceAlerts,
   fetchLiveGitHubAgentRuns,
   fetchMarketIntelSnapshot,
   generateMarketingPlanWithAgent,
   generateSocialCampaignKit,
   loadAgentWorkspaceExtras,
   loadCustomAgents,
+  loadCustomCompetitors,
+  loadLastPriceBaseline,
   loadPricingSettings,
+  mergeAllCompetitors,
   runStoreHealthAuditWithAgent,
   saveAgentWorkspaceExtras,
   saveCustomAgents,
+  saveCustomCompetitors,
+  saveLastPriceBaseline,
   savePricingSettings,
+  scanCompetitorUrlsViaServer,
   type AgentId,
   type AgentSkillItem,
   type AgentToolLink,
   type CeoTaskItem,
+  type CompetitorStoreListing,
   type CoreAgentId,
   type CustomHiredAgent,
   type EgyptExpansionBlueprint,
   type GitHubWorkflowRunInfo,
   type MarketIntelSnapshot,
   type PersistedAgentExtras,
+  type PreviousPriceBaseline,
   type PricingStrategySettings,
 } from '../services/aiAgentsService';
 import { AdminAiOfficeCanvas, type OfficeDeskStation } from './AdminAiOfficeCanvas';
 import { AdminAgentDetailPage } from './AdminAgentDetailPage';
+import { AdminCompetitorsIntelPanel } from './AdminCompetitorsIntelPanel';
 import {
   formatEgp,
   formatUc,
@@ -106,7 +117,17 @@ export function AdminAiAgentsHub({
     loadPricingSettings(),
   );
   const [customAgents, setCustomAgents] = useState<CustomHiredAgent[]>(() => loadCustomAgents());
+  const [customCompetitors, setCustomCompetitors] = useState<CompetitorStoreListing[]>(() =>
+    loadCustomCompetitors(),
+  );
+  const [previousBaseline, setPreviousBaseline] = useState<PreviousPriceBaseline | null>(() =>
+    loadLastPriceBaseline(),
+  );
   const [extras, setExtras] = useState<PersistedAgentExtras>(() => loadAgentWorkspaceExtras());
+  const [scanningUrls, setScanningUrls] = useState<string[]>([]);
+  const [dismissedAlertIds, setDismissedAlertIds] = useState<string[]>([]);
+  const [showAlertsTray, setShowAlertsTray] = useState(true);
+  const lastLiveScanAtRef = useRef<number>(0);
 
   const [loadingCloud, setLoadingCloud] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -125,23 +146,73 @@ export function AdminAiAgentsHub({
   const [ceoTaskAgent, setCeoTaskAgent] = useState<AgentId>('pricing');
   const [ceoTaskText, setCeoTaskText] = useState('');
 
-  const refreshCloudTelemetry = useCallback(async () => {
+  const refreshCloudTelemetry = useCallback(async (forceLive = false) => {
     setLoadingCloud(true);
     try {
       const [runs, intel] = await Promise.all([
         fetchLiveGitHubAgentRuns(),
-        fetchMarketIntelSnapshot(),
+        fetchMarketIntelSnapshot(forceLive),
       ]);
+      lastLiveScanAtRef.current = Date.now();
       setGithubRuns(runs);
       setMarketIntel(intel);
+
+      // Persist baseline for visit-to-visit price change detection once we have fresh Midasbuy prices
+      const freshCosts: Record<string, number> = {};
+      for (const t of intel.tiers) {
+        if (t.midasbuyEgCostEgp > 0) freshCosts[t.packageId] = t.midasbuyEgCostEgp;
+      }
+      const detectedDisc = intel.midasbuyOfficial?.detectedGlobalDiscountPct ?? 0;
+      const existingSavedBaseline = loadLastPriceBaseline();
+      if (!existingSavedBaseline && Object.keys(freshCosts).length > 0) {
+        const initBase: PreviousPriceBaseline = {
+          savedAt: new Date().toISOString(),
+          midasbuyCostsByPack: freshCosts,
+          detectedDiscountPct: detectedDisc,
+        };
+        setPreviousBaseline(initBase);
+        saveLastPriceBaseline(initBase);
+      } else if (forceLive && Object.keys(freshCosts).length > 0) {
+        // Save updated baseline so future visits detect deltas from this fresh scan
+        saveLastPriceBaseline({
+          savedAt: new Date().toISOString(),
+          midasbuyCostsByPack: freshCosts,
+          detectedDiscountPct: detectedDisc,
+        });
+      }
+
+      // Auto-notify when a live Midasbuy promo or price hike is detected on scan
+      if (detectedDisc >= 3) {
+        setShowAlertsTray(true);
+        setNotice({
+          type: 'success',
+          text: `تم اكتشاف خصم ${detectedDisc}% نشط على Midasbuy مصر الآن — راجع التنبيه الذكي بالأعلى!`,
+        });
+      } else if (intel.midasbuyOfficial?.priceChangeStatus === 'price_increased') {
+        setShowAlertsTray(true);
+        setNotice({
+          type: 'error',
+          text: 'تنبيه فوري: رُصد ارتفاع في أسعار Midasbuy مصر اليوم — راجع هامش الربح لمنع أي خسارة.',
+        });
+      }
     } finally {
       setLoadingCloud(false);
     }
   }, []);
 
+  // Automatic live scan when opening the AI OS
   useEffect(() => {
-    void refreshCloudTelemetry();
+    void refreshCloudTelemetry(false);
   }, [refreshCloudTelemetry]);
+
+  // Automatic re-check whenever user navigates into Midasbuy or Pricing (if last scan > 90s ago)
+  useEffect(() => {
+    if (activeAgentId === 'midasbuy' || activeAgentId === 'pricing') {
+      if (Date.now() - lastLiveScanAtRef.current > 90_000) {
+        void refreshCloudTelemetry(false);
+      }
+    }
+  }, [activeAgentId, refreshCloudTelemetry]);
 
   const updateExtras = (updater: (prev: PersistedAgentExtras) => PersistedAgentExtras) => {
     setExtras((prev) => {
@@ -151,10 +222,145 @@ export function AdminAiAgentsHub({
     });
   };
 
-  const pricingRows = useMemo(
-    () => analyzeCompetitivePricing(marketIntel, siteContent, pricingSettings),
-    [marketIntel, siteContent, pricingSettings],
+  const allCompetitors = useMemo(
+    () => mergeAllCompetitors(marketIntel.competitors, customCompetitors),
+    [marketIntel.competitors, customCompetitors],
   );
+
+  const pricingRows = useMemo(
+    () =>
+      analyzeCompetitivePricing(
+        marketIntel,
+        siteContent,
+        pricingSettings,
+        allCompetitors,
+        previousBaseline,
+      ),
+    [marketIntel, siteContent, pricingSettings, allCompetitors, previousBaseline],
+  );
+
+  const marketAlerts = useMemo(
+    () =>
+      buildMarketPriceAlerts({
+        marketIntel,
+        pricingRows,
+        settings: pricingSettings,
+        allCompetitors,
+      }),
+    [marketIntel, pricingRows, pricingSettings, allCompetitors],
+  );
+  const visibleAlerts = useMemo(
+    () => marketAlerts.filter((a) => !dismissedAlertIds.includes(a.id)),
+    [marketAlerts, dismissedAlertIds],
+  );
+
+  const handleScanCompetitorUrls = useCallback(async (urls: readonly string[]) => {
+    const targetUrls = urls.filter(Boolean).slice(0, 10);
+    if (targetUrls.length === 0) return;
+    setScanningUrls((prev) => Array.from(new Set([...prev, ...targetUrls])));
+    try {
+      const results = await scanCompetitorUrlsViaServer(targetUrls);
+      if (results.length === 0) {
+        setNotice({
+          type: 'error',
+          text: 'تعذر الاتصال بخادم الفحص الحي للمنافسين الآن — يمكنك تعديل الأسعار يدوياً مباشرة.',
+        });
+        return;
+      }
+
+      let liveParsedTotal = 0;
+      setCustomCompetitors((prev) => {
+        const merged = mergeAllCompetitors(marketIntel.competitors, prev);
+        const byUrl = new Map(results.map((r) => [r.url, r]));
+        const nextCustom = [...prev];
+
+        for (const item of merged) {
+          const scan = byUrl.get(item.url);
+          if (!scan) continue;
+          if (scan.parsedCount > 0) liveParsedTotal += 1;
+          const updated: CompetitorStoreListing = {
+            ...item,
+            nameAr: item.isCustom && scan.title ? scan.title.slice(0, 42) : item.nameAr,
+            prices: { ...item.prices, ...scan.prices },
+            httpStatus: scan.httpStatus,
+            reachable: scan.reachable,
+            scanStatus:
+              scan.parsedCount > 0
+                ? 'live_parsed'
+                : scan.reachable
+                  ? 'reachable_benchmark'
+                  : item.scanStatus ?? 'manual',
+            lastCheckedAt: scan.checkedAt,
+          };
+          const existingIdx = nextCustom.findIndex((c) => c.id === item.id || c.url === item.url);
+          if (existingIdx >= 0) nextCustom[existingIdx] = updated;
+          else nextCustom.push(updated);
+        }
+
+        saveCustomCompetitors(nextCustom);
+        return nextCustom;
+      });
+
+      setNotice({
+        type: 'success',
+        text:
+          liveParsedTotal > 0
+            ? `تم فحص ${results.length} موقع منافس وسحب أسعار حية من ${liveParsedTotal} موقع تلقائياً!`
+            : `تم فحص اتصال ${results.length} موقع (المتاجر المحمية تعرض أسعارها عبر JS — تقدر تحديث سعرها يدوياً في الخانة).`,
+      });
+    } finally {
+      setScanningUrls((prev) => prev.filter((u) => !targetUrls.includes(u)));
+    }
+  }, [marketIntel.competitors]);
+
+  const handleAddCompetitors = (items: readonly CompetitorStoreListing[], autoScan: boolean) => {
+    const next = [...customCompetitors];
+    for (const item of items) {
+      if (!next.some((c) => c.url === item.url)) {
+        next.push(item);
+      }
+    }
+    setCustomCompetitors(next);
+    saveCustomCompetitors(next);
+    setNotice({
+      type: 'success',
+      text: `تمت إضافة ${items.length} موقع منافس إلى رادار الأسعار (الإجمالي الآن ${mergeAllCompetitors(marketIntel.competitors, next).length} منافس).`,
+    });
+    if (autoScan && items.length > 0) {
+      void handleScanCompetitorUrls(items.slice(0, 8).map((i) => i.url));
+    }
+  };
+
+  const handleUpdateCompetitorPrice = (
+    competitorId: string,
+    packageId: string,
+    priceEgp: number | null,
+  ) => {
+    const target = allCompetitors.find((c) => c.id === competitorId);
+    if (!target) return;
+    const nextPrices = { ...target.prices };
+    if (priceEgp && priceEgp > 0) nextPrices[packageId] = priceEgp;
+    else delete nextPrices[packageId];
+
+    const updated: CompetitorStoreListing = {
+      ...target,
+      prices: nextPrices,
+      scanStatus: 'manual',
+      lastCheckedAt: new Date().toISOString(),
+    };
+    const existingIdx = customCompetitors.findIndex((c) => c.id === competitorId || c.url === target.url);
+    const nextCustom = [...customCompetitors];
+    if (existingIdx >= 0) nextCustom[existingIdx] = updated;
+    else nextCustom.push(updated);
+    setCustomCompetitors(nextCustom);
+    saveCustomCompetitors(nextCustom);
+  };
+
+  const handleDeleteCompetitor = (competitorId: string) => {
+    const next = customCompetitors.filter((c) => c.id !== competitorId);
+    setCustomCompetitors(next);
+    saveCustomCompetitors(next);
+  };
   const orderAudits = useMemo(() => auditOrdersWithAgent(orders), [orders]);
   const marketing = useMemo(
     () => generateMarketingPlanWithAgent(orders, coupons, reviews, pricingRows),
@@ -428,12 +634,17 @@ export function AdminAiAgentsHub({
       roleTitleAr: CORE_AGENT_DEFINITIONS.midasbuy.shortTitleAr,
       departmentAr: CORE_AGENT_DEFINITIONS.midasbuy.departmentAr,
       liveBubbleAr:
-        pricingSettings.midasbuyDiscountPct > 0
-          ? `خصم Midasbuy -${pricingSettings.midasbuyDiscountPct}% مفعّل · 660 UC = ${pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyCostEgp ?? 459} ج.م`
-          : `60 UC (~51 ج.م) · 660 UC (~${pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyCostEgp ?? 510} ج.م)`,
-      kpiAr: marketIntel.liveSourceMode === 'live_midasbuy' ? 'متصل حي بـ Midasbuy' : 'مرجع Midasbuy مصر',
+        (pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyDiscountPct ?? 0) > 0
+          ? `خصم Midasbuy -${pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyDiscountPct}% مفعّل · 660 UC = ${pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyCostEgp ?? 459} ج.م`
+          : `فحص تلقائي للخصومات · 60 UC (~${pricingRows.find((r) => r.packageId === 'uc-60')?.midasbuyCostEgp ?? 51} ج.م) · 660 UC (~${pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyCostEgp ?? 510} ج.م)`,
+      kpiAr: marketIntel.liveSourceMode === 'live_midasbuy' ? 'متصل حي بـ Midasbuy' : 'كاشف خصم Midasbuy',
       openTasksCount: countOpenTasks('midasbuy'),
-      status: loadingCloud ? 'working' : 'active',
+      status:
+        marketAlerts.some((a) => a.targetAgentId === 'midasbuy' && a.severity === 'critical')
+          ? 'alert'
+          : loadingCloud
+            ? 'working'
+            : 'active',
       wing: 'commercial',
     },
     {
@@ -442,9 +653,9 @@ export function AdminAiAgentsHub({
       departmentAr: CORE_AGENT_DEFINITIONS.pricing.departmentAr,
       liveBubbleAr:
         packagesNeedingPriceUpdate > 0
-          ? `${packagesNeedingPriceUpdate} باقة تحتاج ضبط سعر للربح`
-          : `متوسط الربح ${ceoReport.avgProfitMarginPct}% · أسعار تنافسية`,
-      kpiAr: `هدف الربح ${pricingSettings.targetMarginPct}%`,
+          ? `${packagesNeedingPriceUpdate} باقة تحتاج ضبط سعر أمام ${allCompetitors.length} منافس`
+          : `ترتيب #${pricingRows.find((r) => r.packageId === 'uc-660')?.redPowerMarketRank ?? 1} من ${allCompetitors.length} منافس · ربح ${ceoReport.avgProfitMarginPct}%`,
+      kpiAr: `تحليل ${allCompetitors.length} منافس`,
       openTasksCount: countOpenTasks('pricing'),
       status: packagesNeedingPriceUpdate > 0 ? 'alert' : 'active',
       wing: 'commercial',
@@ -723,14 +934,15 @@ export function AdminAiAgentsHub({
       );
     }
 
-    // 2) MIDASBUY & SUPPLIERS
+    // 2) MIDASBUY OFFICIAL SOURCE & AUTO PROMO DETECTOR (100% separate from Competitors)
     if (agentId === 'midasbuy') {
+      const detectedGlobalDisc = marketIntel.midasbuyOfficial?.detectedGlobalDiscountPct ?? 0;
       return (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                الأسعار الحقيقية من Midasbuy مصر والموردين
+                Midasbuy مصر الرسمي (مصدر الشراء وكاشف الخصومات التلقائي)
               </h3>
               <span
                 className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
@@ -739,96 +951,161 @@ export function AdminAiAgentsHub({
                     : 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
                 }`}
               >
-                {marketIntel.liveSourceMode === 'live_midasbuy' ? 'مباشر من Midasbuy الآن ●' : 'مرجع Midasbuy مصر'}
+                {marketIntel.liveSourceMode === 'live_midasbuy' ? 'قراءة حية من Midasbuy الآن ●' : 'مرجع Midasbuy مصر'}
               </span>
+              {detectedGlobalDisc >= 3 && (
+                <span className="rounded-md bg-[#15803D] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                  عرض نشط مكتشف: -{detectedGlobalDisc}%
+                </span>
+              )}
             </div>
-            <a
-              href="https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#B5141C] hover:underline"
-            >
-              <span>فتح Midasbuy مصر</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          </div>
-
-          {/* Midasbuy Global Promo Discount % */}
-          <div className="rp-admin-subcard flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5">
-            <div>
-              <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                خصم عروض Midasbuy الحالي على جميع الباقات (%)
-              </p>
-              <p className="mt-0.5 text-[10.5px] text-[#6C7689]">
-                عند وجود خصم (مثل 10% على كل الباقات)، اختره ليُخصم من تكلفة الشراء وتتحسب أرباحك عليه فوراً
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {[0, 5, 10, 15].map((pct) => (
-                <button
-                  key={pct}
-                  type="button"
-                  onClick={() => updatePricingConfig({ midasbuyDiscountPct: pct })}
-                  className={`tap-press rounded-lg px-2.5 py-1 text-xs font-extrabold ${
-                    pricingSettings.midasbuyDiscountPct === pct
-                      ? 'bg-[#B5141C] text-white'
-                      : 'border border-[#14171F]/12 bg-white text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]'
-                  }`}
-                >
-                  {pct === 0 ? 'بدون خصم' : `-${pct}%`}
-                </button>
-              ))}
-              <input
-                type="number"
-                dir="ltr"
-                min={0}
-                max={40}
-                value={pricingSettings.midasbuyDiscountPct}
-                onChange={(e) =>
-                  updatePricingConfig({
-                    midasbuyDiscountPct: Math.max(0, Math.min(40, Number(e.target.value) || 0)),
-                  })
-                }
-                aria-label="نسبة خصم Midasbuy"
-                className="font-mono-num w-16 rounded-lg border border-[#14171F]/12 bg-white px-2 py-1 text-center text-xs font-black dark:border-white/12 dark:bg-[#11151D]"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void refreshCloudTelemetry(true)}
+                disabled={loadingCloud}
+                className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-bold text-white"
+              >
+                <RefreshCw className={`h-3 w-3 ${loadingCloud ? 'animate-spin' : ''}`} />
+                <span>فحص Midasbuy والخصومات الآن</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveAgentId('pricing')}
+                className="tap-press inline-flex items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-[11px] font-bold text-[#14171F] hover:border-[#B5141C]/40 dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
+              >
+                <Globe className="h-3.5 w-3.5 text-[#B5141C]" />
+                <span>فتح قائمة المنافسين ({allCompetitors.length} موقع)</span>
+              </button>
+              <a
+                href="https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#B5141C] hover:underline"
+              >
+                <span>فتح Midasbuy مصر</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
             </div>
           </div>
 
+          {/* Auto-Apply Promo Detection + Manual Override Bar */}
+          <div className="rp-admin-subcard space-y-3 rounded-2xl p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                  رادار خصومات وعروض Midasbuy مصر (يفحص تلقائياً عند كل دخول)
+                </p>
+                <p className="mt-0.5 text-[10.5px] text-[#6C7689]">
+                  {marketIntel.midasbuyOfficial?.summaryAr ||
+                    'يفحص الموقع الرسمي عند فتح اللوحة — لو ظهر خصم (مثل -10%) يطبّقه تلقائياً وينبّهك، ولو زاد السعر يحذّرك قبل أي خسارة.'}
+                </p>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#14171F] dark:bg-[#11151D] dark:text-[#F2F4F8]">
+                <input
+                  type="checkbox"
+                  checked={pricingSettings.autoApplyDetectedPromo}
+                  onChange={(e) =>
+                    updatePricingConfig({ autoApplyDetectedPromo: e.target.checked })
+                  }
+                  className="h-3.5 w-3.5 accent-[#B5141C]"
+                />
+                <span>تطبيق الخصم المكتشف تلقائياً + تنبيهي فوراً</span>
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#14171F]/8 pt-3 dark:border-white/10">
+              <span className="text-[11px] font-bold text-[#6C7689]">
+                تطبيق يدوي لخصم Midasbuy الحالي على جميع الباقات (%):
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[0, 5, 10, 15].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => updatePricingConfig({ midasbuyDiscountPct: pct })}
+                    className={`tap-press rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+                      pricingSettings.midasbuyDiscountPct === pct
+                        ? 'bg-[#B5141C] text-white'
+                        : 'border border-[#14171F]/12 bg-white text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]'
+                    }`}
+                  >
+                    {pct === 0 ? 'تلقائي / 0%' : `-${pct}%`}
+                  </button>
+                ))}
+                <input
+                  type="number"
+                  dir="ltr"
+                  min={0}
+                  max={40}
+                  value={pricingSettings.midasbuyDiscountPct}
+                  onChange={(e) =>
+                    updatePricingConfig({
+                      midasbuyDiscountPct: Math.max(0, Math.min(40, Number(e.target.value) || 0)),
+                    })
+                  }
+                  aria-label="نسبة خصم Midasbuy"
+                  className="font-mono-num w-16 rounded-lg border border-[#14171F]/12 bg-white px-2 py-1 text-center text-xs font-black dark:border-white/12 dark:bg-[#11151D]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Pure Midasbuy Official Tiers (NOT mixed with competitors!) */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {pricingRows.map((row) => (
               <div
                 key={row.packageId}
-                className={`rp-admin-subcard rounded-2xl p-3.5 ${row.isHeroSeller ? 'ring-1 ring-[#B5141C]/35' : ''}`}
+                className={`rp-admin-subcard rounded-2xl p-3.5 ${
+                  row.midasbuyDeltaFromLastVisitEgp >= 3
+                    ? 'border-[#B5141C]/50 ring-1 ring-[#B5141C]/25'
+                    : row.midasbuyDiscountPct >= 3
+                      ? 'ring-1 ring-[#15803D]/35'
+                      : row.isHeroSeller
+                        ? 'ring-1 ring-[#9A6E1B]/30'
+                        : ''
+                }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-display text-xs font-black">{row.labelAr}</p>
-                  {row.isHeroSeller && (
-                    <span className="rounded-md bg-[#B5141C] px-2 py-0.5 text-[10px] font-extrabold text-white">
-                      الأكثر مبيعاً
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {row.midasbuyDiscountPct >= 3 && (
+                      <span className="rounded-md bg-[#15803D] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                        خصم -{row.midasbuyDiscountPct}%
+                      </span>
+                    )}
+                    {row.midasbuyDeltaFromLastVisitEgp >= 3 && (
+                      <span className="rounded-md bg-[#B5141C] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                        +{row.midasbuyDeltaFromLastVisitEgp} ج.م زيادة
+                      </span>
+                    )}
+                    {row.isHeroSeller && row.midasbuyDiscountPct < 3 && (
+                      <span className="rounded-md bg-[#B5141C] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                        الأكثر مبيعاً
+                      </span>
+                    )}
+                  </div>
                 </div>
+
                 <p className="mt-1 text-[10.5px] text-[#6C7689]">{row.midasbuyPromoAr}</p>
-                <div className="mt-2 space-y-1">
-                  {row.suppliers.map((sup) => (
-                    <a
-                      key={sup.name}
-                      href={sup.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1 text-[11px] hover:text-[#B5141C] dark:bg-[#11151D]"
-                    >
-                      <span className="truncate font-semibold">{sup.name}</span>
-                      <span className="font-mono-num shrink-0 font-black">{formatEgp(sup.priceEgp)}</span>
-                    </a>
-                  ))}
+
+                <div className="mt-2.5 flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-[#11151D]">
+                  <span className="text-[11px] font-bold text-[#6C7689]">سعر الشراء الفعلي الآن:</span>
+                  <div className="flex items-center gap-1.5">
+                    {row.midasbuyDiscountPct > 0 && (
+                      <span className="font-mono-num text-[11px] text-[#6C7689] line-through">
+                        {formatEgp(row.baseMidasbuyCostEgp)}
+                      </span>
+                    )}
+                    <span className="font-mono-num text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
+                      {formatEgp(row.midasbuyCostEgp)}
+                    </span>
+                  </div>
                 </div>
+
                 <div className="mt-2.5 flex items-center justify-between border-t border-[#14171F]/8 pt-2 dark:border-white/10">
                   <label className="text-[10.5px] font-bold text-[#6C7689]">
-                    {row.midasbuyDiscountPct > 0
-                      ? `الأساسي (الصافي -${row.midasbuyDiscountPct}% = ${row.midasbuyCostEgp} ج.م):`
-                      : 'التكلفة الأساسية:'}
+                    تعديل السعر الأساسي يدوياً:
                   </label>
                   <input
                     type="number"
@@ -846,142 +1123,22 @@ export function AdminAiAgentsHub({
       );
     }
 
-    // 3) PRICING & PROFIT
+    // 3) PRICING, PROFIT LOGIC & FULL MULTI-COMPETITOR RADAR (20+ up to 100+ stores)
     if (agentId === 'pricing') {
       return (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-            <div>
-              <h3 className="font-display text-sm font-extrabold">محلل الربحية والمنافسين</h3>
-              <p className="text-[11px] text-[#6C7689]">
-                صافي ربح إنستا باي والمحافظ مقارنة بـ Midasbuy والسوق المصري
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleApplyAllRecommendedPrices}
-              className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[11px] font-bold text-white"
-            >
-              <TrendingUp className="h-3.5 w-3.5" />
-              <span>اعتماد كل الأسعار المقترحة</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            <div className="rp-admin-subcard rounded-2xl p-3">
-              <label className="block text-[10.5px] font-bold text-[#6C7689]">هامش الربح المستهدف (%)</label>
-              <input
-                type="number"
-                dir="ltr"
-                min={3}
-                max={40}
-                value={pricingSettings.targetMarginPct}
-                onChange={(e) =>
-                  updatePricingConfig({ targetMarginPct: Math.max(3, Math.min(40, Number(e.target.value) || 10)) })
-                }
-                className="font-mono-num mt-1.5 w-full rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-center text-xs font-black dark:border-white/12 dark:bg-[#11151D]"
-              />
-            </div>
-            <div className="rp-admin-subcard rounded-2xl p-3">
-              <label className="block text-[10.5px] font-bold text-[#6C7689]">عمولة سحب المحافظ (%)</label>
-              <input
-                type="number"
-                dir="ltr"
-                min={0}
-                max={5}
-                step={0.5}
-                value={pricingSettings.walletCashoutFeePct}
-                onChange={(e) =>
-                  updatePricingConfig({ walletCashoutFeePct: Math.max(0, Math.min(5, Number(e.target.value) || 0)) })
-                }
-                className="font-mono-num mt-1.5 w-full rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-center text-xs font-black dark:border-white/12 dark:bg-[#11151D]"
-              />
-            </div>
-            <div className="rp-admin-subcard rounded-2xl p-3">
-              <label className="block text-[10.5px] font-bold text-[#6C7689]">احتياطي الكوبونات (ج.م)</label>
-              <input
-                type="number"
-                dir="ltr"
-                min={0}
-                max={100}
-                value={pricingSettings.couponBufferEgp}
-                onChange={(e) =>
-                  updatePricingConfig({ couponBufferEgp: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })
-                }
-                className="font-mono-num mt-1.5 w-full rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-center text-xs font-black dark:border-white/12 dark:bg-[#11151D]"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2.5">
-            {pricingRows.map((row) => (
-              <div key={row.packageId} className="rp-admin-subcard rounded-2xl p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-display text-xs font-black">{row.labelAr}</span>
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
-                        row.positionStatus === 'optimal'
-                          ? 'bg-[#15803D] text-white'
-                          : row.positionStatus === 'raise_margin'
-                            ? 'bg-[#B5141C] text-white'
-                            : 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
-                      }`}
-                    >
-                      {row.positionLabelAr}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyRecommendedPrice(row.packageId, row.recommendedPriceEgp, row.labelAr)}
-                    className="tap-press inline-flex items-center gap-1 rounded-xl bg-[#14171F] px-3 py-1 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
-                  >
-                    <Coins className="h-3 w-3" />
-                    <span>اعتماد {formatEgp(row.recommendedPriceEgp)} (+{row.recommendedProfitEgp} ج.م)</span>
-                  </button>
-                </div>
-
-                <div className="mt-2.5 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
-                  <div>
-                    <span className="text-[#6C7689]">
-                      تكلفة Midasbuy{row.midasbuyDiscountPct > 0 ? ` (-${row.midasbuyDiscountPct}%)` : ''}:
-                    </span>
-                    <p className="font-mono-num font-extrabold">
-                      {formatEgp(row.midasbuyCostEgp)}
-                      {row.midasbuyDiscountPct > 0 && (
-                        <span className="mr-1 text-[10px] font-normal text-[#6C7689] line-through">
-                          {row.baseMidasbuyCostEgp}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[#6C7689]">السوق المصري:</span>
-                    <p className="font-mono-num font-extrabold">
-                      {formatEgp(row.competitorMinEgp)}–{formatEgp(row.competitorAvgEgp)}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[#6C7689]">سعرنا الحالي:</span>
-                    <p className="font-mono-num font-extrabold text-[#B5141C]">{formatEgp(row.currentStorePriceEgp)}</p>
-                  </div>
-                  <div>
-                    <span className="text-[#6C7689]">صافي إنستا / محفظة:</span>
-                    <p
-                      className={`font-mono-num font-extrabold ${
-                        row.netProfitInstapayEgp > 0 ? 'text-[#15803D] dark:text-[#86EFAC]' : 'text-[#B5141C]'
-                      }`}
-                    >
-                      {row.netProfitInstapayEgp >= 0 ? '+' : ''}
-                      {row.netProfitInstapayEgp} / {row.netProfitWalletEgp >= 0 ? '+' : ''}
-                      {row.netProfitWalletEgp} ج.م
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <AdminCompetitorsIntelPanel
+          pricingRows={pricingRows}
+          pricingSettings={pricingSettings}
+          competitors={allCompetitors}
+          scanningUrls={scanningUrls}
+          onUpdatePricingConfig={updatePricingConfig}
+          onApplyRecommendedPrice={handleApplyRecommendedPrice}
+          onApplyAllRecommendedPrices={handleApplyAllRecommendedPrices}
+          onAddCompetitors={handleAddCompetitors}
+          onUpdateCompetitorPrice={handleUpdateCompetitorPrice}
+          onDeleteCompetitor={handleDeleteCompetitor}
+          onScanCompetitorUrls={handleScanCompetitorUrls}
+        />
       );
     }
 
@@ -1535,13 +1692,109 @@ export function AdminAiAgentsHub({
       {notice && (
         <div
           role="status"
-          className={`rounded-2xl px-4 py-2.5 text-xs font-bold ${
+          className={`flex items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold ${
             notice.type === 'success'
               ? 'bg-[#15803D]/12 text-[#15803D] dark:bg-[#15803D]/20 dark:text-[#86EFAC]'
               : 'bg-[#B5141C]/12 text-[#8C0C10] dark:bg-[#F28489]/15 dark:text-[#F28489]'
           }`}
         >
-          {notice.text}
+          <span>{notice.text}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="opacity-70 hover:opacity-100"
+            aria-label="إغلاق الإشعار"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* REAL-TIME SMART PRICE & PROFIT NOTIFICATION CENTER */}
+      {visibleAlerts.length > 0 && showAlertsTray && (
+        <div
+          data-testid="ai-smart-alerts-tray"
+          className="rp-admin-surface space-y-2 rounded-2xl border-[#B5141C]/25 p-3.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#B5141C] text-white">
+                <Bell className="h-3.5 w-3.5" />
+              </span>
+              <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                تنبيهات الأسعار والخصومات الذكية ({visibleAlerts.length})
+              </p>
+              <span className="text-[10px] font-bold text-[#6C7689]">
+                تحديث تلقائي عند كل فتح · {allCompetitors.length} منافس + Midasbuy مصر
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAlertsTray(false)}
+              className="text-[10.5px] font-bold text-[#6C7689] hover:text-[#14171F] dark:hover:text-[#F2F4F8]"
+            >
+              إخفاء مؤقتاً
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+            {visibleAlerts.map((alert) => {
+              const badgeCls =
+                alert.severity === 'critical'
+                  ? 'bg-[#B5141C] text-white'
+                  : alert.severity === 'promo'
+                    ? 'bg-[#15803D] text-white'
+                    : alert.severity === 'warning'
+                      ? 'bg-[#9A6E1B] text-white'
+                      : 'bg-[#14171F] text-white dark:bg-[#F2F4F8] dark:text-[#14171F]';
+              return (
+                <div
+                  key={alert.id}
+                  className="rp-admin-subcard flex flex-col justify-between gap-2 rounded-xl p-3"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${badgeCls}`}>
+                        {alert.badgeAr}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setDismissedAlertIds((prev) => [...prev, alert.id])}
+                        className="text-[#6C7689] hover:text-[#14171F]"
+                        aria-label="تجاهل التنبيه"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <p className="font-display mt-1.5 text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                      {alert.titleAr}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
+                      {alert.detailAr}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    {alert.id === 'alert-loss-critical' && (
+                      <button
+                        type="button"
+                        onClick={handleApplyAllRecommendedPrices}
+                        className="tap-press btn-crimson-gradient rounded-lg px-3 py-1 text-[10.5px] font-bold text-white"
+                      >
+                        إصلاح الأسعار فوراً
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setActiveAgentId(alert.targetAgentId)}
+                      className="tap-press rounded-lg border border-[#14171F]/12 bg-white px-3 py-1 text-[10.5px] font-bold text-[#14171F] hover:border-[#B5141C]/40 dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
+                    >
+                      {alert.actionLabelAr}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -1556,7 +1809,7 @@ export function AdminAiAgentsHub({
               </span>
               <div>
                 <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                  شركة Red Power الذكية (CEO + {officeStations.length} موظفين متخصصين)
+                  شركة Red Power الذكية (CEO + {officeStations.length} موظفين · رادار {allCompetitors.length} منافس)
                 </p>
                 <p className="text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
                   اضغط على المدير التنفيذي أو أي موظف لفتح صفحته ومهامه ومهاراته المستقلة
@@ -1564,7 +1817,17 @@ export function AdminAiAgentsHub({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {visibleAlerts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAlertsTray((v) => !v)}
+                  className="tap-press inline-flex items-center gap-1.5 rounded-xl bg-[#B5141C]/12 px-3 py-1.5 text-[11px] font-extrabold text-[#B5141C]"
+                >
+                  <Bell className="h-3.5 w-3.5" />
+                  <span>{visibleAlerts.length} تنبيه</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setShowHireModal(true)}
@@ -1575,12 +1838,12 @@ export function AdminAiAgentsHub({
               </button>
               <button
                 type="button"
-                onClick={() => void refreshCloudTelemetry()}
+                onClick={() => void refreshCloudTelemetry(true)}
                 disabled={loadingCloud}
                 className="tap-press inline-flex items-center gap-1.5 rounded-xl bg-[#F7F8FA] px-3 py-1.5 text-[11px] font-bold text-[#475061] dark:bg-[#1B202D] dark:text-[#B4BCCB]"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingCloud ? 'animate-spin' : ''}`} />
-                <span>تحديث</span>
+                <span>فحص حي</span>
               </button>
             </div>
           </div>

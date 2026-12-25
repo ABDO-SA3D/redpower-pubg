@@ -1,37 +1,47 @@
 {
-  "version": "2.0",
+  "version": "3.0",
   "region": "EG",
   "currency": "EGP",
-  "referenceSource": "Midasbuy Egypt (midasbuy.com/midasbuy/eg/buy/pubgm) + Egyptian Market Benchmarks",
+  "referenceSource": "Midasbuy Egypt الرسمي + تحليل 20 منافس فعلي في السوق المصري والعالمي",
+  "midasbuyOfficial": {
+    "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm",
+    "httpStatus": 200,
+    "reachable": true,
+    "checkedAt": "2026-12-25T03:59:58.604Z",
+    "detectedGlobalDiscountPct": 0,
+    "priceChangeStatus": "normal",
+    "liveItemsCount": 0
+  },
   "midasbuyProbe": {
     "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm",
     "httpStatus": 200,
     "reachable": true,
-    "checkedAt": "2026-12-25T02:48:54.831Z"
+    "checkedAt": "2026-12-25T03:59:58.604Z"
   },
-  "updatedAt": "2026-12-25T02:48:54.833Z",
-  "notesAr": "الأسعار المرجعية الفعلية من Midasbuy مصر ومتوسط أسعار الموردين والمتاجر المنافسة في مصر (يمكنك تعديل تكلفة شرائك الخاصة من أي بطاقة).",
+  "updatedAt": "2026-12-25T04:00:06.399Z",
+  "notesAr": "تم مسح 20 منافس (18 متصل، 1 قراءة سعر حي مباشرة) وفصل Midasbuy مصر كمرجع تكلفة رسمي مستقل.",
   "tiers": [
     {
       "packageId": "uc-60",
       "labelAr": "60 UC (الأكثر انتشاراً)",
       "totalUc": 60,
       "midasbuyEgCostEgp": 51,
-      "midasbuyPromoAr": "سعر Midasbuy مصر الرسمي ~50.99 ج.م (ينزل إلى ~48 ج.م وقت العروض)",
+      "midasbuyOriginalCostEgp": 51,
+      "midasbuyDetectedDiscountPct": 0,
+      "midasbuyPromoAr": "سعر Midasbuy مصر الرسمي ~50.99 ج.م",
+      "competitorCount": 20,
       "competitorMinEgp": 55,
+      "competitorP25Egp": 57,
+      "competitorMedianEgp": 60,
       "competitorAvgEgp": 60,
+      "egyptDirectAvgEgp": 61,
       "competitorMaxEgp": 65,
       "isHeroSeller": true,
       "suppliers": [
         {
-          "name": "Midasbuy Egypt (المرجع الرسمي)",
+          "name": "Midasbuy Egypt (المصدر الرسمي للشراء)",
           "priceEgp": 51,
           "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
-        },
-        {
-          "name": "متوسط متاجر مصر (فوري/محافظ)",
-          "priceEgp": 60,
-          "url": "https://www.eshenly.com/"
         }
       ]
     },
@@ -40,21 +50,22 @@
       "labelAr": "325 UC (300 + 25)",
       "totalUc": 325,
       "midasbuyEgCostEgp": 255,
-      "midasbuyPromoAr": "سعر Midasbuy مصر الرسمي ~254.99 ج.م (300 + 25 بونص — مثالي للرويال باس)",
+      "midasbuyOriginalCostEgp": 255,
+      "midasbuyDetectedDiscountPct": 0,
+      "midasbuyPromoAr": "سعر Midasbuy مصر الرسمي ~254.99 ج.م (300 + 25 بونص)",
+      "competitorCount": 20,
       "competitorMinEgp": 275,
-      "competitorAvgEgp": 295,
-      "competitorMaxEgp": 320,
+      "competitorP25Egp": 284,
+      "competitorMedianEgp": 290,
+      "competitorAvgEgp": 292,
+      "egyptDirectAvgEgp": 294,
+      "competitorMaxEgp": 318,
       "isHeroSeller": false,
       "suppliers": [
         {
-          "name": "Midasbuy Egypt (المرجع الرسمي)",
+          "name": "Midasbuy Egypt (المصدر الرسمي للشراء)",
           "priceEgp": 255,
           "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
-        },
-        {
-          "name": "متوسط متاجر مصر",
-          "priceEgp": 295,
-          "url": "https://www.eshenly.com/"
         }
       ]
     },
@@ -63,21 +74,22 @@
       "labelAr": "660 UC (600 + 60 · الأكثر طلباً)",
       "totalUc": 660,
       "midasbuyEgCostEgp": 510,
-      "midasbuyPromoAr": "سعر Midasbuy مصر الرسمي ~509.99 ج.م (600 + 60 بونص — نجم بداية السيزون)",
+      "midasbuyOriginalCostEgp": 510,
+      "midasbuyDetectedDiscountPct": 0,
+      "midasbuyPromoAr": "سعر Midasbuy مصر الرسمي ~509.99 ج.م (نجم بداية السيزون)",
+      "competitorCount": 20,
       "competitorMinEgp": 550,
-      "competitorAvgEgp": 590,
-      "competitorMaxEgp": 640,
+      "competitorP25Egp": 569,
+      "competitorMedianEgp": 580,
+      "competitorAvgEgp": 584,
+      "egyptDirectAvgEgp": 590,
+      "competitorMaxEgp": 635,
       "isHeroSeller": true,
       "suppliers": [
         {
-          "name": "Midasbuy Egypt (المرجع الرسمي)",
+          "name": "Midasbuy Egypt (المصدر الرسمي للشراء)",
           "priceEgp": 510,
           "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
-        },
-        {
-          "name": "متوسط متاجر مصر (550–640 ج.م)",
-          "priceEgp": 590,
-          "url": "https://www.eshenly.com/"
         }
       ]
     },
@@ -86,21 +98,22 @@
       "labelAr": "1,800 UC (1500 + 300 VIP)",
       "totalUc": 1800,
       "midasbuyEgCostEgp": 1275,
-      "midasbuyPromoAr": "سعر Midasbuy مصر الرسمي ~1,274.99 ج.م (1,500 + 300 شدة مجانية)",
-      "competitorMinEgp": 1360,
-      "competitorAvgEgp": 1475,
-      "competitorMaxEgp": 1600,
+      "midasbuyOriginalCostEgp": 1275,
+      "midasbuyDetectedDiscountPct": 0,
+      "midasbuyPromoAr": "سعر Midasbuy مصر الرسمي ~1,274.99 ج.م (1500 + 300)",
+      "competitorCount": 20,
+      "competitorMinEgp": 1365,
+      "competitorP25Egp": 1418,
+      "competitorMedianEgp": 1443,
+      "competitorAvgEgp": 1453,
+      "egyptDirectAvgEgp": 1466,
+      "competitorMaxEgp": 1575,
       "isHeroSeller": false,
       "suppliers": [
         {
-          "name": "Midasbuy Egypt (المرجع الرسمي)",
+          "name": "Midasbuy Egypt (المصدر الرسمي للشراء)",
           "priceEgp": 1275,
           "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
-        },
-        {
-          "name": "متوسط متاجر مصر (1,360–1,600 ج.م)",
-          "priceEgp": 1475,
-          "url": "https://www.eshenly.com/"
         }
       ]
     },
@@ -109,21 +122,22 @@
       "labelAr": "3,850 UC (3000 + 850)",
       "totalUc": 3850,
       "midasbuyEgCostEgp": 2550,
-      "midasbuyPromoAr": "سعر Midasbuy مصر التقديري ~2,550 ج.م (3,000 + 850 بونص)",
-      "competitorMinEgp": 2750,
-      "competitorAvgEgp": 2920,
+      "midasbuyOriginalCostEgp": 2550,
+      "midasbuyDetectedDiscountPct": 0,
+      "midasbuyPromoAr": "سعر Midasbuy مصر التقديري ~2,550 ج.م (3000 + 850)",
+      "competitorCount": 20,
+      "competitorMinEgp": 2740,
+      "competitorP25Egp": 2835,
+      "competitorMedianEgp": 2885,
+      "competitorAvgEgp": 2894,
+      "egyptDirectAvgEgp": 2919,
       "competitorMaxEgp": 3100,
       "isHeroSeller": false,
       "suppliers": [
         {
-          "name": "Midasbuy Egypt (المرجع الرسمي)",
+          "name": "Midasbuy Egypt (المصدر الرسمي للشراء)",
           "priceEgp": 2550,
           "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
-        },
-        {
-          "name": "متوسط متاجر مصر",
-          "priceEgp": 2920,
-          "url": "https://www.eshenly.com/"
         }
       ]
     },
@@ -132,23 +146,448 @@
       "labelAr": "8,100 UC (6000 + 2100)",
       "totalUc": 8100,
       "midasbuyEgCostEgp": 5100,
-      "midasbuyPromoAr": "سعر Midasbuy مصر التقديري ~5,100 ج.م (أعلى بونص 2,100 UC)",
-      "competitorMinEgp": 5500,
-      "competitorAvgEgp": 5800,
+      "midasbuyOriginalCostEgp": 5100,
+      "midasbuyDetectedDiscountPct": 0,
+      "midasbuyPromoAr": "سعر Midasbuy مصر التقديري ~5,100 ج.م (أعلى بونص)",
+      "competitorCount": 20,
+      "competitorMinEgp": 5480,
+      "competitorP25Egp": 5615,
+      "competitorMedianEgp": 5710,
+      "competitorAvgEgp": 5737,
+      "egyptDirectAvgEgp": 5781,
       "competitorMaxEgp": 6100,
       "isHeroSeller": false,
       "suppliers": [
         {
-          "name": "Midasbuy Egypt (المرجع الرسمي)",
+          "name": "Midasbuy Egypt (المصدر الرسمي للشراء)",
           "priceEgp": 5100,
           "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
-        },
-        {
-          "name": "متوسط متاجر مصر",
-          "priceEgp": 5800,
-          "url": "https://www.eshenly.com/"
         }
       ]
+    }
+  ],
+  "competitors": [
+    {
+      "id": "comp-eogstore",
+      "nameAr": "EOG Store",
+      "url": "https://eogstore.com/",
+      "segment": "egypt_direct",
+      "paymentMethodsAr": "إنستا باي · فودافون كاش · شحن بالـ ID",
+      "deliveryAr": "5–15 دقيقة",
+      "prices": {
+        "uc-60": 60,
+        "uc-325": 290,
+        "uc-660": 580,
+        "uc-1800": 1440,
+        "uc-3850": 2880,
+        "uc-8100": 5700
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.690Z"
+    },
+    {
+      "id": "comp-eshenly",
+      "nameAr": "Eshenly (إشنلي)",
+      "url": "https://www.eshenly.com/",
+      "segment": "egypt_direct",
+      "paymentMethodsAr": "فودافون كاش · فوري · محافظ مصرية",
+      "deliveryAr": "فوري / أكواد",
+      "prices": {
+        "uc-60": 62,
+        "uc-325": 298,
+        "uc-660": 595,
+        "uc-1800": 1480,
+        "uc-3850": 2950,
+        "uc-8100": 5850
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.692Z"
+    },
+    {
+      "id": "comp-xbavly",
+      "nameAr": "XBavly (إكس بافلي)",
+      "url": "https://xbavly.com/",
+      "segment": "egypt_direct",
+      "paymentMethodsAr": "محافظ مصرية · شحن بالـ ID",
+      "deliveryAr": "5–15 دقيقة",
+      "prices": {
+        "uc-60": 59,
+        "uc-325": 285,
+        "uc-660": 575,
+        "uc-1800": 1430,
+        "uc-3850": 2860,
+        "uc-8100": 5650
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.693Z"
+    },
+    {
+      "id": "comp-cezma",
+      "nameAr": "Cezma (سيزما)",
+      "url": "https://www.cezma.com/",
+      "segment": "egypt_direct",
+      "paymentMethodsAr": "فودافون كاش · فوري · بطاقات محلية",
+      "deliveryAr": "فوري",
+      "prices": {
+        "uc-60": 63,
+        "uc-325": 305,
+        "uc-660": 610,
+        "uc-1800": 1520,
+        "uc-3850": 3000,
+        "uc-8100": 5950
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.694Z"
+    },
+    {
+      "id": "comp-zedashop",
+      "nameAr": "Zeda Shop (زيدا شوب)",
+      "url": "https://zeda-shop.com/",
+      "segment": "egypt_direct",
+      "paymentMethodsAr": "إنستا باي · فودافون كاش",
+      "deliveryAr": "5–10 دقائق",
+      "prices": {
+        "uc-60": 58,
+        "uc-325": 285,
+        "uc-660": 570,
+        "uc-1800": 1420,
+        "uc-3850": 2840,
+        "uc-8100": 5620
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.695Z"
+    },
+    {
+      "id": "comp-oldstore",
+      "nameAr": "Old Store PUBG (أولد ستور)",
+      "url": "https://oldstorepubg.com/",
+      "segment": "egypt_direct",
+      "paymentMethodsAr": "إنستا باي · فودافون كاش",
+      "deliveryAr": "5–15 دقيقة",
+      "prices": {
+        "uc-60": 60,
+        "uc-325": 290,
+        "uc-660": 585,
+        "uc-1800": 1450,
+        "uc-3850": 2890,
+        "uc-8100": 5720
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.696Z"
+    },
+    {
+      "id": "comp-zocards",
+      "nameAr": "ZoCards (زوكاردز)",
+      "url": "https://zocards.com/",
+      "segment": "egypt_direct",
+      "paymentMethodsAr": "إنستا باي · فودافون كاش · فوري",
+      "deliveryAr": "فوري / دقائق",
+      "prices": {
+        "uc-60": 61,
+        "uc-325": 295,
+        "uc-660": 590,
+        "uc-1800": 1465,
+        "uc-3850": 2920,
+        "uc-8100": 5780
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.697Z"
+    },
+    {
+      "id": "comp-zstore",
+      "nameAr": "ZStore Egypt (زد ستور)",
+      "url": "https://zstore-eg.com/",
+      "segment": "egypt_direct",
+      "paymentMethodsAr": "إنستا باي · محافظ إلكترونية",
+      "deliveryAr": "5–15 دقيقة",
+      "prices": {
+        "uc-60": 59,
+        "uc-325": 288,
+        "uc-660": 578,
+        "uc-1800": 1435,
+        "uc-3850": 2870,
+        "uc-8100": 5680
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.699Z"
+    },
+    {
+      "id": "comp-egy4gamers",
+      "nameAr": "Egy4Gamers (إيجي فور جيمرز)",
+      "url": "https://egy4gamers.com/",
+      "segment": "egypt_direct",
+      "paymentMethodsAr": "فودافون كاش · إنستا باي · فوري",
+      "deliveryAr": "10–20 دقيقة",
+      "prices": {
+        "uc-60": 62,
+        "uc-325": 300,
+        "uc-660": 600,
+        "uc-1800": 1490,
+        "uc-3850": 2960,
+        "uc-8100": 5880
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 403,
+      "reachable": false,
+      "scanStatus": "benchmark_cached",
+      "lastCheckedAt": "2026-12-25T03:59:58.700Z"
+    },
+    {
+      "id": "comp-egycomputers",
+      "nameAr": "EgyComputers (إيجي كمبيوترز)",
+      "url": "https://egycomputers.com/",
+      "segment": "egypt_direct",
+      "paymentMethodsAr": "محافظ مصرية · فوري · أكواد",
+      "deliveryAr": "أكواد رقمية",
+      "prices": {
+        "uc-60": 64,
+        "uc-325": 308,
+        "uc-660": 615,
+        "uc-1800": 1530,
+        "uc-3850": 3020,
+        "uc-8100": 5980
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.701Z"
+    },
+    {
+      "id": "comp-codashop",
+      "nameAr": "Codashop Egypt",
+      "url": "https://www.codashop.com/en-eg/pubg-mobile-uc-redeem-code",
+      "segment": "egypt_platform",
+      "paymentMethodsAr": "فوري · فودافون كاش · أورانج كاش · بطاقات",
+      "deliveryAr": "كود فوري",
+      "prices": {
+        "uc-60": 56,
+        "uc-325": 285,
+        "uc-660": 575,
+        "uc-1800": 1425,
+        "uc-3850": 2850,
+        "uc-8100": 5650
+      },
+      "liveParsedPackages": [
+        "uc-60"
+      ],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "live_parsed",
+      "lastCheckedAt": "2026-12-25T03:59:58.702Z"
+    },
+    {
+      "id": "comp-likecard",
+      "nameAr": "LikeCard Egypt (لايك كارد)",
+      "url": "https://www.likecard.com/",
+      "segment": "egypt_platform",
+      "paymentMethodsAr": "بطاقات · فوري · محافظ",
+      "deliveryAr": "كود فوري",
+      "prices": {
+        "uc-60": 65,
+        "uc-325": 315,
+        "uc-660": 630,
+        "uc-1800": 1560,
+        "uc-3850": 3080,
+        "uc-8100": 6050
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 403,
+      "reachable": false,
+      "scanStatus": "benchmark_cached",
+      "lastCheckedAt": "2026-12-25T03:59:58.702Z"
+    },
+    {
+      "id": "comp-onecard",
+      "nameAr": "OneCard (ون كارد)",
+      "url": "https://www.onecard.com/",
+      "segment": "egypt_platform",
+      "paymentMethodsAr": "فوري · بطاقات مسبقة الدفع",
+      "deliveryAr": "كود فوري",
+      "prices": {
+        "uc-60": 65,
+        "uc-325": 318,
+        "uc-660": 635,
+        "uc-1800": 1575,
+        "uc-3850": 3100,
+        "uc-8100": 6100
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.703Z"
+    },
+    {
+      "id": "comp-razergold",
+      "nameAr": "Razer Gold Egypt",
+      "url": "https://gold.razer.com/eg/en",
+      "segment": "egypt_platform",
+      "paymentMethodsAr": "محفظة Razer Gold · بطاقات",
+      "deliveryAr": "فوري",
+      "prices": {
+        "uc-60": 57,
+        "uc-325": 282,
+        "uc-660": 565,
+        "uc-1800": 1410,
+        "uc-3850": 2820,
+        "uc-8100": 5600
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.704Z"
+    },
+    {
+      "id": "comp-carry1st",
+      "nameAr": "Carry1st Shop Egypt",
+      "url": "https://shop.carry1st.com/",
+      "segment": "egypt_platform",
+      "paymentMethodsAr": "فوري · محافظ · بطاقات محلية",
+      "deliveryAr": "فوري",
+      "prices": {
+        "uc-60": 59,
+        "uc-325": 289,
+        "uc-660": 579,
+        "uc-1800": 1445,
+        "uc-3850": 2890,
+        "uc-8100": 5720
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.704Z"
+    },
+    {
+      "id": "comp-jollymax",
+      "nameAr": "JollyMax Egypt",
+      "url": "https://www.jollymax.com/eg",
+      "segment": "global_platform",
+      "paymentMethodsAr": "فوري · محافظ · فيزا",
+      "deliveryAr": "فوري بالـ ID",
+      "prices": {
+        "uc-60": 56,
+        "uc-325": 280,
+        "uc-660": 560,
+        "uc-1800": 1395,
+        "uc-3850": 2790,
+        "uc-8100": 5550
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.705Z"
+    },
+    {
+      "id": "comp-bonoxs",
+      "nameAr": "Bonoxs",
+      "url": "https://bonoxs.com/",
+      "segment": "global_platform",
+      "paymentMethodsAr": "بطاقات دولية · EGP",
+      "deliveryAr": "فوري بالـ ID",
+      "prices": {
+        "uc-60": 60,
+        "uc-325": 295,
+        "uc-660": 588,
+        "uc-1800": 1460,
+        "uc-3850": 2910,
+        "uc-8100": 5760
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.705Z"
+    },
+    {
+      "id": "comp-seagm",
+      "nameAr": "SEAGM",
+      "url": "https://www.seagm.com/",
+      "segment": "global_platform",
+      "paymentMethodsAr": "فيزا / ماستر دولي · محافظ عالمية",
+      "deliveryAr": "فوري بالـ ID",
+      "prices": {
+        "uc-60": 56,
+        "uc-325": 278,
+        "uc-660": 555,
+        "uc-1800": 1380,
+        "uc-3850": 2760,
+        "uc-8100": 5500
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.706Z"
+    },
+    {
+      "id": "comp-lootbar",
+      "nameAr": "LootBar",
+      "url": "https://lootbar.gg/top-up/pubg-mobile",
+      "segment": "global_platform",
+      "paymentMethodsAr": "فيزا دولية / PayPal (سعر مخفض)",
+      "deliveryAr": "فوري بالـ ID",
+      "prices": {
+        "uc-60": 55,
+        "uc-325": 275,
+        "uc-660": 550,
+        "uc-1800": 1365,
+        "uc-3850": 2740,
+        "uc-8100": 5480
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.707Z"
+    },
+    {
+      "id": "comp-ldshop",
+      "nameAr": "LDShop",
+      "url": "https://www.ldshop.gg/top-up/pubg-mobile.html",
+      "segment": "global_platform",
+      "paymentMethodsAr": "فيزا دولية / PayPal",
+      "deliveryAr": "فوري بالـ ID",
+      "prices": {
+        "uc-60": 56,
+        "uc-325": 277,
+        "uc-660": 554,
+        "uc-1800": 1375,
+        "uc-3850": 2755,
+        "uc-8100": 5510
+      },
+      "liveParsedPackages": [],
+      "httpStatus": 200,
+      "reachable": true,
+      "scanStatus": "reachable_benchmark",
+      "lastCheckedAt": "2026-12-25T03:59:58.708Z"
     }
   ]
 }
