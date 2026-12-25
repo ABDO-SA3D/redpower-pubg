@@ -5,11 +5,14 @@ import {
   Check,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
   Copy,
   ExternalLink,
+  History,
   Inbox,
   Play,
   RefreshCw,
+  Search,
   Send,
   ShieldCheck,
   Sparkles,
@@ -51,7 +54,7 @@ interface AdminWorkforceAgentViewProps {
   onExecuteTaskSkill: (task: WorkforceTask) => void;
 }
 
-type AgentViewTab = 'workspace' | 'skills' | 'incoming' | 'sent' | 'tasks';
+type AgentViewTab = 'workspace' | 'skills' | 'incoming' | 'sent' | 'tasks' | 'history';
 
 const TIER_BADGE = {
   tier_1_auto: {
@@ -91,6 +94,8 @@ export function AdminWorkforceAgentView({
   const [paramDrafts, setParamDrafts] = useState<Record<string, Record<string, unknown>>>({});
   const [enhanceWithAi, setEnhanceWithAi] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [skillQuery, setSkillQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
   // Handoff composer state
   const [handoffTarget, setHandoffTarget] = useState<WorkforceAgentId>(
@@ -101,15 +106,35 @@ export function AdminWorkforceAgentView({
 
   const RoleIcon = getRoleIcon(agentId);
 
+  const categories = useMemo(
+    () => Array.from(new Set(profile.skills.map((s) => s.categoryAr))),
+    [profile.skills],
+  );
+
   const groupedSkills = useMemo(() => {
+    const q = skillQuery.trim().toLowerCase();
     const groups = new Map<string, AgentSkillDefinition[]>();
     for (const s of profile.skills) {
+      if (selectedCategory !== 'all' && s.categoryAr !== selectedCategory) continue;
+      if (
+        q &&
+        !s.nameAr.toLowerCase().includes(q) &&
+        !s.descriptionAr.toLowerCase().includes(q) &&
+        !s.id.toLowerCase().includes(q)
+      ) {
+        continue;
+      }
       const list = groups.get(s.categoryAr) ?? [];
       list.push(s);
       groups.set(s.categoryAr, list);
     }
     return Array.from(groups.entries());
-  }, [profile.skills]);
+  }, [profile.skills, selectedCategory, skillQuery]);
+
+  const agentExecutionHistory = useMemo(
+    () => state.executionLogs.filter((l) => l.agentId === agentId),
+    [state.executionLogs, agentId],
+  );
 
   const latestLogBySkill = useMemo(() => {
     const map = new Map<string, SkillExecutionLog>();
@@ -309,15 +334,69 @@ export function AdminWorkforceAgentView({
             <ClipboardCheck className="h-3.5 w-3.5" />
             <span>المهام ({openTasksCount}/{agentTasks.length})</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('history')}
+            className={`tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
+              activeTab === 'history'
+                ? 'btn-crimson-gradient text-white'
+                : 'bg-[#F4F6F9] text-[#5A6476] hover:text-[#14171F] dark:bg-[#1B202D] dark:text-[#A4AEBF]'
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            <span>سجل التشغيل ({agentExecutionHistory.length})</span>
+          </button>
         </div>
       </div>
 
       {/* TAB 1: Specialized Workspace (Pricing Studio / Accounts SLA / CEO Mission Board) */}
       {activeTab === 'workspace' && specializedWorkspace && <div>{specializedWorkspace}</div>}
 
-      {/* TAB 2: ALL 8–10 REAL EXECUTABLE SKILLS (Grouped by Category) */}
+      {/* TAB 2: ALL 8–10 REAL EXECUTABLE SKILLS (Grouped by Category + Search/Filter) */}
       {activeTab === 'skills' && (
         <div className="space-y-4">
+          {/* Quick Skill Search & Category Filter */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#14171F]/8 bg-white/85 p-3 backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/85">
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6C7689]" />
+              <input
+                type="text"
+                value={skillQuery}
+                onChange={(e) => setSkillQuery(e.target.value)}
+                placeholder="ابحث داخل مهارات القسم..."
+                className="min-h-[34px] w-full rounded-xl border border-[#14171F]/10 bg-[#F7F8FA] pr-8 pl-3 text-xs font-semibold outline-none focus:border-[#B5141C]/45 dark:border-white/10 dark:bg-[#0E1118]"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('all')}
+                className={`rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold ${
+                  selectedCategory === 'all'
+                    ? 'bg-[#B5141C] text-white'
+                    : 'bg-[#F4F6F9] text-[#5A6476] dark:bg-[#1B202D] dark:text-[#A4AEBF]'
+                }`}
+              >
+                الكل ({profile.skills.length})
+              </button>
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold ${
+                    selectedCategory === cat
+                      ? 'bg-[#B5141C] text-white'
+                      : 'bg-[#F4F6F9] text-[#5A6476] dark:bg-[#1B202D] dark:text-[#A4AEBF]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {groupedSkills.map(([categoryAr, skills]) => (
             <div key={categoryAr} className="space-y-2.5">
               <div className="flex items-center gap-2 px-1">
@@ -756,6 +835,85 @@ export function AdminWorkforceAgentView({
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* TAB 6: FULL SKILL EXECUTION HISTORY TIMELINE */}
+      {activeTab === 'history' && (
+        <div className="rounded-[22px] border border-[#14171F]/10 bg-white/85 p-4 backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/85">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+              سجل تنفيذ المهارات الكامل لهذا القسم ({agentExecutionHistory.length})
+            </h3>
+            <span className="text-[10.5px] font-bold text-[#6C7689]">
+              مرتب من الأحدث للأقدم
+            </span>
+          </div>
+
+          {agentExecutionHistory.length === 0 ? (
+            <p className="mt-3 text-xs text-[#6C7689]">
+              لم تُشغّل أي مهارة لهذا القسم بعد — افتح تبويب «المهارات التنفيذية» وشغّل أي مهارة لتظهر هنا.
+            </p>
+          ) : (
+            <div className="mt-3 space-y-2.5">
+              {agentExecutionHistory.map((log) => (
+                <div
+                  key={log.id}
+                  className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA] p-3.5 dark:border-white/10 dark:bg-[#1B202D]"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                        {log.skillNameAr}
+                      </span>
+                      <span className="rounded-md bg-[#14171F]/[0.07] px-1.5 py-0.5 text-[10px] font-bold text-[#5A6476] dark:bg-white/10 dark:text-[#A4AEBF]">
+                        {log.triggeredBy === 'chain'
+                          ? 'سلسلة مترابطة'
+                          : log.triggeredBy === 'heartbeat'
+                            ? 'نبض تلقائي'
+                            : log.triggeredBy === 'ceo'
+                              ? 'المدير التنفيذي'
+                              : 'تشغيل مباشر'}
+                      </span>
+                      {log.qaVerified && (
+                        <span className="inline-flex items-center gap-0.5 rounded-md bg-[#15803D]/12 px-1.5 py-0.5 text-[10px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
+                          <ShieldCheck className="h-3 w-3" />
+                          <span>مدقق QA</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 text-[10px] font-bold text-[#6C7689]">
+                      <span className="inline-flex items-center gap-1 font-mono-num">
+                        <Clock className="h-3 w-3" />
+                        {new Date(log.executedAt).toLocaleTimeString('ar-EG', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}{' '}
+                        · {log.latencyMs}ms
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busyKey !== null}
+                        onClick={() =>
+                          onExecuteSkill(agentId, log.skillId, log.inputParams, enhanceWithAi)
+                        }
+                        className="tap-press inline-flex items-center gap-1 rounded-lg bg-[#B5141C]/10 px-2 py-1 text-[10px] font-extrabold text-[#B5141C] dark:text-[#F28489]"
+                      >
+                        <Play className="h-2.5 w-2.5" />
+                        <span>إعادة تشغيل</span>
+                      </button>
+                    </div>
+                  </div>
+                  <p className="mt-1.5 text-xs font-bold text-[#14171F] dark:text-white">
+                    {log.output.headlineAr}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-[#5A6476] dark:text-[#A4AEBF]">
+                    {log.output.summaryAr}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

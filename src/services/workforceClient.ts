@@ -18,6 +18,7 @@ import {
 } from '../../shared/workforce/index';
 import { getCurrentFirebaseIdToken } from '../lib/firebase';
 import { isLocalBackendAvailable } from './localApi';
+import { saveWorkforceCloudState } from './workforceCloudSync';
 import type {
   CompetitorStoreListing,
   MarketIntelSnapshot,
@@ -31,9 +32,11 @@ import type {
 } from '../utils/storeData';
 
 const STORAGE_KEY = 'rp_workforce_os_state_v2';
+const AZURE_WORKFORCE_BASE_URL =
+  'https://red-power-lookup.ashybeach-0d13aea3.spaincentral.azurecontainerapps.io';
 let backendCircuitOpen = false;
 
-function resolveWorkforceBaseUrl(): string | null {
+function resolveWorkforceBaseUrl(hasFirebaseToken: boolean): string | null {
   if (backendCircuitOpen) return null;
   if (isLocalBackendAvailable()) {
     const configured = ((import.meta.env?.VITE_API_BASE_URL as string | undefined) ?? '').trim();
@@ -41,6 +44,7 @@ function resolveWorkforceBaseUrl(): string | null {
   }
   const explicit = ((import.meta.env?.VITE_WORKFORCE_API_URL as string | undefined) ?? '').trim();
   if (explicit) return explicit.replace(/\/+$/, '');
+  if (hasFirebaseToken) return AZURE_WORKFORCE_BASE_URL;
   return null;
 }
 
@@ -73,11 +77,11 @@ function loadLocalFallbackState(live: LiveStoreContextSnapshot): SharedWorkspace
     // Ignore storage read failures
   }
   const fresh = createInitialWorkspaceState(live);
-  saveLocalFallbackState(fresh);
+  saveLocalFallbackState(fresh, false);
   return fresh;
 }
 
-function saveLocalFallbackState(state: SharedWorkspaceState): void {
+function saveLocalFallbackState(state: SharedWorkspaceState, syncCloud = true): void {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -85,24 +89,28 @@ function saveLocalFallbackState(state: SharedWorkspaceState): void {
   } catch {
     // Ignore quota errors
   }
+  if (syncCloud) {
+    void saveWorkforceCloudState(state);
+  }
 }
 
 async function callBackendApi<T>(
   path: string,
   init?: RequestInit,
 ): Promise<{ ok: true; data: T } | { ok: false }> {
-  const base = resolveWorkforceBaseUrl();
+  const token = await getCurrentFirebaseIdToken();
+  const base = resolveWorkforceBaseUrl(Boolean(token));
   if (base === null) return { ok: false };
 
   try {
-    const token = await getCurrentFirebaseIdToken();
+    const isCrossOrigin = /^https?:\/\//i.test(base);
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Accept: 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     };
     const res = await fetch(`${base}/api/workforce${path}`, {
-      credentials: base ? 'include' : 'same-origin',
+      credentials: isCrossOrigin ? 'omit' : 'same-origin',
       signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined,
       ...init,
       headers: { ...headers, ...(init?.headers as Record<string, string> | undefined) },
@@ -242,7 +250,7 @@ export async function fetchWorkforceState(
     serverAiReady: boolean;
   }>('/state', { method: 'GET' });
   if (remote.ok) {
-    saveLocalFallbackState(remote.data.state);
+    saveLocalFallbackState(remote.data.state, false);
     return {
       state: remote.data.state,
       backendConnected: true,

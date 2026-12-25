@@ -201,6 +201,16 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Validation Blueprint: WorkforceState (Singletons 'shared_brain', 'heartbeat_status')
+    function isValidWorkforceState(data) {
+      return data.keys().hasAll(['version', 'stateJson', 'updatedAt'])
+        && data.keys().hasOnly(['version', 'stateJson', 'updatedAt', 'updatedBy'])
+        && data.version is int && data.version >= 1 && data.version <= 100
+        && data.stateJson is string && data.stateJson.size() >= 2 && data.stateJson.size() <= 700000
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 120))
+        && data.updatedAt is timestamp;
+    }
+
     // Admin registry (client read-only for own record, write forbidden)
     match /admins/{adminId} {
       allow get: if isValidId(adminId) && isVerifiedUser() && (request.auth.uid == adminId || isAdmin());
@@ -327,6 +337,17 @@ service cloud.firestore {
           (settingId == 'store' && isValidStoreSettings(incoming()) && incoming().updatedAt == request.time)
           || (settingId == 'siteContent' && incoming().updatedAt == request.time)
         );
+      allow delete: if false;
+    }
+
+    // Autonomous Multi-Agent Workforce OS Shared Brain (admin-only singletons)
+    match /workforce/{docId} {
+      allow get: if isAdmin() && docId in ['shared_brain', 'heartbeat_status'];
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && docId in ['shared_brain', 'heartbeat_status']
+        && isValidWorkforceState(incoming())
+        && incoming().updatedAt == request.time;
       allow delete: if false;
     }
   }

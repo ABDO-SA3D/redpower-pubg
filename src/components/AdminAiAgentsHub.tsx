@@ -70,8 +70,14 @@ import {
   type SidebarLogItem,
 } from './AdminAiAlertsLogsSidebar';
 import { AdminCompetitorsIntelPanel } from './AdminCompetitorsIntelPanel';
+import {
+  fetchLatestCloudHeartbeatTelemetry,
+  subscribeWorkforceCloudState,
+  type CloudHeartbeatTelemetry,
+} from '../services/workforceCloudSync';
 import { AdminAccountsSlaPanel } from './workforce/AdminAccountsSlaPanel';
 import { AdminCeoMissionBoard } from './workforce/AdminCeoMissionBoard';
+import { AdminLiveMeshVisualizer } from './workforce/AdminLiveMeshVisualizer';
 import { AdminSideBySidePricingStudio } from './workforce/AdminSideBySidePricingStudio';
 import { AdminWorkforceAgentView } from './workforce/AdminWorkforceAgentView';
 import {
@@ -137,6 +143,14 @@ export function AdminAiAgentsHub({
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [backendConnected, setBackendConnected] = useState(false);
   const [serverAiReady, setServerAiReady] = useState(false);
+  const [firestoreSynced, setFirestoreSynced] = useState(false);
+  const [cloudTelemetry, setCloudTelemetry] = useState<CloudHeartbeatTelemetry | null>(null);
+  const [autoSlaWatchEnabled, setAutoSlaWatchEnabled] = useState(true);
+  const [activeChainProgress, setActiveChainProgress] = useState<{
+    chainId: WorkflowChainId;
+    titleAr: string;
+    steps: ReadonlyArray<{ agentId: WorkforceAgentId; labelAr: string; done: boolean }>;
+  } | null>(null);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Hire Custom Game/Subscription Agent Modal
@@ -272,8 +286,39 @@ export function AdminAiAgentsHub({
 
   useEffect(() => {
     void refreshCloudTelemetry(false);
+    void fetchLatestCloudHeartbeatTelemetry().then((t) => {
+      if (t) setCloudTelemetry(t);
+    });
+    const unsub = subscribeWorkforceCloudState(
+      (cloudState) => {
+        setWorkforceState((prev) =>
+          Date.parse(cloudState.updatedAt) > Date.parse(prev.updatedAt) ? cloudState : prev,
+        );
+      },
+      (connected) => setFirestoreSynced(connected),
+    );
+    return () => unsub();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Auto-SLA 60s Watchdog pulse while War Room is open
+  useEffect(() => {
+    if (!autoSlaWatchEnabled) return;
+    const timer = window.setInterval(() => {
+      const delayed = orders.filter(
+        (o) =>
+          (o.status === 'pending_review' || o.status === 'processing') &&
+          Date.now() - Date.parse(o.createdAtIso) >= 10 * 60_000,
+      );
+      if (delayed.length > 0) {
+        setNotice({
+          type: 'error',
+          text: `مراقب SLA التلقائي: يوجد ${delayed.length} طلب متأخر فوق 10 دقائق — افتح قسم الحسابات لطمأنة العميل.`,
+        });
+      }
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [autoSlaWatchEnabled, orders]);
 
   useEffect(() => {
     if (activeAgentId === 'pricing' && Date.now() - lastLiveScanAtRef.current > 90_000) {
@@ -367,10 +412,56 @@ export function AdminAiAgentsHub({
 
   const handleRunChain = async (chainId: WorkflowChainId) => {
     setBusyKey(`chain-${chainId}`);
+    const stepDefs: Record<
+      WorkflowChainId,
+      { titleAr: string; steps: Array<{ agentId: WorkforceAgentId; labelAr: string }> }
+    > = {
+      midasbuy_promo_to_campaign: {
+        titleAr: 'Chain A: خصم Midasbuy ← حملة كاملة وموافقة المالك',
+        steps: [
+          { agentId: 'news_radar', labelAr: 'رصد خصم Midasbuy' },
+          { agentId: 'pricing', labelAr: 'مصفوفة الربحية' },
+          { agentId: 'qa_security', labelAr: 'تدقيق QA حتمي' },
+          { agentId: 'graphic', labelAr: 'برومبت وألوان ذكية' },
+          { agentId: 'social', labelAr: 'منشور الذروة' },
+          { agentId: 'seo_geo', labelAr: 'تحديث JSON-LD' },
+        ],
+      },
+      delayed_order_rescue: {
+        titleAr: 'Chain B: إنقاذ الطلبات المتأخرة والشراء الذكي',
+        steps: [
+          { agentId: 'accounts', labelAr: 'رصد SLA وطمأنة واتساب' },
+          { agentId: 'accounts', labelAr: 'أرخص مصدر شراء اليوم' },
+          { agentId: 'qa_security', labelAr: 'فحص مراجع التحويل' },
+          { agentId: 'ceo', labelAr: 'تسجيل تقرير الـ SLA' },
+        ],
+      },
+      autonomous_daily_growth_sprint: {
+        titleAr: 'Chain C: سبرنت النمو اليومي الذاتي (22 مهمة)',
+        steps: [
+          { agentId: 'news_radar', labelAr: 'النشرة الصباحية' },
+          { agentId: 'pricing', labelAr: 'حارس الأسعار' },
+          { agentId: 'ceo', labelAr: 'توليد 22 مهمة' },
+          { agentId: 'orchestrator', labelAr: 'ترتيب الاعتماديات' },
+          { agentId: 'qa_security', labelAr: 'اعتماد ما قبل النشر' },
+        ],
+      },
+    };
+    const meta = stepDefs[chainId];
+    setActiveChainProgress({
+      chainId,
+      titleAr: meta.titleAr,
+      steps: meta.steps.map((s) => ({ ...s, done: false })),
+    });
     try {
       const res = await runWorkforceChain(workforceState, liveContext, chainId);
       setWorkforceState(res.state);
       setBackendConnected(res.backendConnected);
+      setActiveChainProgress({
+        chainId,
+        titleAr: res.extra?.titleAr || meta.titleAr,
+        steps: meta.steps.map((s) => ({ ...s, done: true })),
+      });
       setNotice({
         type: 'success',
         text: res.extra
@@ -899,6 +990,22 @@ export function AdminAiAgentsHub({
       );
     }
 
+    if (id === 'orchestrator') {
+      return (
+        <AdminLiveMeshVisualizer
+          state={workforceState}
+          cloudTelemetry={cloudTelemetry}
+          firestoreSynced={firestoreSynced}
+          backendConnected={backendConnected}
+          autoSlaWatchEnabled={autoSlaWatchEnabled}
+          activeChainProgress={activeChainProgress}
+          onToggleAutoSlaWatch={setAutoSlaWatchEnabled}
+          onRunChain={(chainId) => void handleRunChain(chainId)}
+          onOpenAgent={(target) => setActiveAgentId(target)}
+        />
+      );
+    }
+
     if (id === 'accounts') {
       return (
         <AdminAccountsSlaPanel
@@ -957,6 +1064,19 @@ export function AdminAiAgentsHub({
                 onRefresh={() => void refreshCloudTelemetry(true)}
                 onOpenAgent={(id) => setActiveAgentId(id)}
                 onOpenHireModal={() => setShowHireModal(true)}
+              />
+
+              {/* Phase 2: Live Inter-Agent Mesh Visualizer + 24/7 Cloud Heartbeat & Auto-SLA Status */}
+              <AdminLiveMeshVisualizer
+                state={workforceState}
+                cloudTelemetry={cloudTelemetry}
+                firestoreSynced={firestoreSynced}
+                backendConnected={backendConnected}
+                autoSlaWatchEnabled={autoSlaWatchEnabled}
+                activeChainProgress={activeChainProgress}
+                onToggleAutoSlaWatch={setAutoSlaWatchEnabled}
+                onRunChain={(chainId) => void handleRunChain(chainId)}
+                onOpenAgent={(target) => setActiveAgentId(target)}
               />
 
               {/* Autonomous CEO War Room Mission Board (22+ Daily Tasks + 4 Heartbeats + 3 Chains + Owner Approvals) */}

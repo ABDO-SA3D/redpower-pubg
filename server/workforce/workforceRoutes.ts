@@ -1,4 +1,7 @@
 import express from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import {
   DEFAULT_MIDASBUY_TIERS,
   OperationsOrchestrator,
@@ -54,6 +57,28 @@ const VALID_TASK_STATUSES = new Set<TaskStatus>([
   'blocked',
 ]);
 
+let cachedPublicFirebaseApiKey: string | null | undefined;
+
+function resolveFirebaseWebApiKey(): string {
+  const fromEnv = (process.env.FIREBASE_WEB_API_KEY || '').trim();
+  if (fromEnv) return fromEnv;
+  if (cachedPublicFirebaseApiKey !== undefined) return cachedPublicFirebaseApiKey ?? '';
+  try {
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = path.dirname(__filename);
+    const cfgPath = path.resolve(__dirname, '../../firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf-8')) as { apiKey?: string };
+      cachedPublicFirebaseApiKey = (parsed.apiKey || '').trim() || null;
+      return cachedPublicFirebaseApiKey ?? '';
+    }
+  } catch {
+    // Ignore missing config file
+  }
+  cachedPublicFirebaseApiKey = null;
+  return '';
+}
+
 /**
  * Shared Firebase ID Token verifier for Express backends that authenticate the
  * admin via `Authorization: Bearer <firebaseIdToken>`.
@@ -71,7 +96,7 @@ export async function verifyFirebaseAdminBearerToken(
     return { ok: false, errorAr: 'رمز الجلسة غير صالح.' };
   }
 
-  const firebaseApiKey = (process.env.FIREBASE_WEB_API_KEY || '').trim();
+  const firebaseApiKey = resolveFirebaseWebApiKey();
   if (!firebaseApiKey) {
     return { ok: false, errorAr: 'مصادقة Firebase غير مهيأة على هذا الخادم.' };
   }

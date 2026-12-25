@@ -1,0 +1,51 @@
+name: Autonomous Workforce OS Heartbeat (24/7 Cairo)
+
+on:
+  schedule:
+    # 4× Daily Cairo Autonomous Pulses (UTC+2 baseline)
+    - cron: '0 7 * * *'    # 09:00 AM Cairo — Morning Executive Standup
+    - cron: '0 12 * * *'   # 02:00 PM Cairo — Midday Optimization Pulse
+    - cron: '30 18 * * *'  # 08:30 PM Cairo — Egypt Peak Gaming Push
+    - cron: '30 21 * * *'  # 11:30 PM Cairo — Nightly Executive Wrap-Up
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: 'Heartbeat phase override (optional)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run Autonomous Workforce Heartbeat Pulse
+        env:
+          WORKFORCE_PHASE: ${{ github.event.inputs.phase }}
+        run: npx tsx scripts/workforce-heartbeat-runner.mjs
+
+      - name: Commit updated 24/7 Heartbeat Telemetry
+        run: |
+          git config user.name "redpower-workforce-bot"
+          git config user.email "bot@redpowe.app"
+          if ! git diff --quiet public/workforce-heartbeat.json; then
+            git add public/workforce-heartbeat.json
+            git commit -m "chore(workforce): automated 24/7 Cairo heartbeat pulse"
+            git push
+          else
+            echo "No telemetry changes."
+          fi
