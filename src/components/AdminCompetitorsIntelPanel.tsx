@@ -1,17 +1,25 @@
 import { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDownUp,
+  Award,
   BarChart3,
   Calculator,
+  CheckCircle2,
   Coins,
   ExternalLink,
   Globe,
+  Lightbulb,
   Plus,
   RefreshCw,
   Search,
+  ShoppingBag,
   Sparkles,
+  Store,
+  Target,
   Trash2,
   TrendingUp,
+  Wallet,
 } from 'lucide-react';
 import {
   formatEgpExact,
@@ -287,97 +295,164 @@ export function AdminCompetitorsIntelPanel({
 
       {/* TAB 1: BUSINESS INTELLIGENCE & SMART PRICING MATRIX */}
       {subTab === 'logic' && (
-        <div className="space-y-3.5">
-          {/* Executive Market Position Summary */}
+        <div className="space-y-4">
+          {/* Executive Market Position Summary (4 Structured Icon Cards) */}
           {pack660Row && pack60Row && (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
-              <div className="rp-admin-subcard rounded-2xl p-3">
-                <p className="text-[10.5px] font-bold text-[#6C7689]">نطاق الرصد النشط</p>
-                <p className="font-mono-num mt-1 text-base font-black text-[#14171F] dark:text-[#F2F4F8]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-2xl border border-[#14171F]/10 bg-[#F7F8FA] p-4 dark:border-white/10 dark:bg-[#1A1F2B]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11.5px] font-bold text-[#5A6476] dark:text-[#94A0B4]">
+                    نطاق الرصد النشط
+                  </p>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#B5141C]/10 text-[#B5141C]">
+                    <Globe className="h-4 w-4" strokeWidth={2.1} />
+                  </span>
+                </div>
+                <p className="font-mono-num mt-2 text-xl font-black text-[#14171F] dark:text-[#F2F4F8]">
                   {competitors.length} منافس
                 </p>
-                <p className="text-[10px] font-semibold text-[#15803D]">
+                <p className="mt-1 text-[11px] font-semibold text-[#15803D] dark:text-[#86EFAC]">
                   منهم {egyptDirectCount} متجر مصري مباشر
                 </p>
               </div>
-              <div className="rp-admin-subcard rounded-2xl p-3">
-                <p className="text-[10.5px] font-bold text-[#6C7689]">ترتيبك في 660 UC</p>
-                <p className="font-mono-num mt-1 text-base font-black text-[#B5141C]">
+
+              <div className="rounded-2xl border border-[#14171F]/10 bg-[#F7F8FA] p-4 dark:border-white/10 dark:bg-[#1A1F2B]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11.5px] font-bold text-[#5A6476] dark:text-[#94A0B4]">
+                    ترتيبك في 660 UC
+                  </p>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#9A6E1B]/12 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]">
+                    <Award className="h-4 w-4" strokeWidth={2.1} />
+                  </span>
+                </div>
+                <p className="font-mono-num mt-2 text-xl font-black text-[#B5141C]">
                   #{pack660Row.redPowerMarketRank} من {pack660Row.competitorCount}
                 </p>
-                <p className="text-[10px] font-semibold text-[#6C7689]">
+                <p className="mt-1 text-[11px] font-semibold text-[#5A6476] dark:text-[#94A0B4]">
                   أرخص من {pack660Row.cheaperThanPct}% من السوق
                 </p>
               </div>
-              <div className="rp-admin-subcard rounded-2xl p-3">
-                <p className="text-[10.5px] font-bold text-[#6C7689]">الربع الذهبي (P25) · 660 UC</p>
-                <p className="font-mono-num mt-1 text-base font-black text-[#9A6E1B] dark:text-[#DFB962]">
+
+              <div className="rounded-2xl border border-[#14171F]/10 bg-[#F7F8FA] p-4 dark:border-white/10 dark:bg-[#1A1F2B]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11.5px] font-bold text-[#5A6476] dark:text-[#94A0B4]">
+                    الربع الذهبي (P25) · 660
+                  </p>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#14171F]/[0.07] text-[#14171F] dark:bg-white/10 dark:text-[#F2F4F8]">
+                    <Target className="h-4 w-4" strokeWidth={2.1} />
+                  </span>
+                </div>
+                <p className="font-mono-num mt-2 text-xl font-black text-[#9A6E1B] dark:text-[#DFB962]">
                   {formatEgp(pack660Row.competitorP25Egp)}
                 </p>
-                <p className="text-[10px] font-semibold text-[#6C7689]">
+                <p className="mt-1 text-[11px] font-semibold text-[#5A6476] dark:text-[#94A0B4]">
                   الوسيط {formatEgp(pack660Row.competitorMedianEgp)} · مصر {formatEgp(pack660Row.egyptDirectAvgEgp)}
                 </p>
               </div>
-              <div className="rp-admin-subcard rounded-2xl p-3">
-                <p className="text-[10.5px] font-bold text-[#6C7689]">ترتيبك في 60 UC</p>
-                <p className="font-mono-num mt-1 text-base font-black text-[#15803D] dark:text-[#86EFAC]">
+
+              <div className="rounded-2xl border border-[#14171F]/10 bg-[#F7F8FA] p-4 dark:border-white/10 dark:bg-[#1A1F2B]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11.5px] font-bold text-[#5A6476] dark:text-[#94A0B4]">
+                    ترتيبك في 60 UC
+                  </p>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#15803D]/12 text-[#15803D] dark:bg-[#15803D]/22 dark:text-[#86EFAC]">
+                    <TrendingUp className="h-4 w-4" strokeWidth={2.1} />
+                  </span>
+                </div>
+                <p className="font-mono-num mt-2 text-xl font-black text-[#15803D] dark:text-[#86EFAC]">
                   #{pack60Row.redPowerMarketRank} من {pack60Row.competitorCount}
                 </p>
-                <p className="text-[10px] font-semibold text-[#6C7689]">
+                <p className="mt-1 text-[11px] font-semibold text-[#5A6476] dark:text-[#94A0B4]">
                   أرخص من {pack60Row.cheaperThanPct}% · وسيط {formatEgp(pack60Row.competitorMedianEgp)}
                 </p>
               </div>
             </div>
           )}
 
-          {/* Package-by-Package Statistical Pricing Rows */}
-          <div className="space-y-2.5">
+          {/* Package-by-Package Structured Pricing Cards */}
+          <div className="space-y-4">
             {pricingRows.map((row) => {
               const packImg = PACK_ARTWORK[row.packageId];
+              const isDanger = row.positionStatus === 'raise_margin';
+              const isOptimal = row.positionStatus === 'optimal';
+              const profitGainDelta = row.recommendedProfitEgp - row.netProfitInstapayEgp;
+              const isHealthyProfit = row.netProfitInstapayEgp > 0 && row.netProfitWalletEgp > 0 && !isDanger;
+
+              // Visual Price Positioning Gauge (Cost -> Egypt Direct Avg)
+              const minScale = row.midasbuyCostEgp;
+              const maxScale = Math.max(
+                row.egyptDirectAvgEgp,
+                row.competitorMedianEgp,
+                row.currentStorePriceEgp,
+                row.recommendedPriceEgp,
+                minScale + 10,
+              );
+              const span = Math.max(1, maxScale - minScale);
+              const clampPct = (val: number) =>
+                Math.max(2, Math.min(98, Math.round(((val - minScale) / span) * 100)));
+              const currentPct = clampPct(row.currentStorePriceEgp);
+              const recommendedPct = clampPct(row.recommendedPriceEgp);
+              const cheapestPct = clampPct(row.cheapestCompetitorPriceEgp);
+
               return (
-                <div
+                <article
                   key={row.packageId}
-                  className={`rounded-2xl border border-[#14171F]/10 bg-[#F7F8FA] p-3.5 dark:border-white/[0.08] dark:bg-[#131824] ${
-                    row.positionStatus === 'raise_margin'
-                      ? 'border-[#B5141C]/50 ring-1 ring-[#B5141C]/25'
-                      : row.isHeroSeller
-                        ? 'ring-1 ring-[#DFB962]/25'
-                        : ''
+                  className={`overflow-hidden rounded-[22px] border bg-white shadow-2xs transition-all dark:bg-[#141822] ${
+                    isDanger
+                      ? 'border-[#B5141C]/35'
+                      : isOptimal
+                        ? 'border-[#15803D]/25'
+                        : 'border-[#9A6E1B]/30'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2.5">
+                  {/* SECTION 1: CLEAN HEADER BAR */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#14171F]/8 bg-[#F7F8FA] px-4 py-3.5 dark:border-white/10 dark:bg-[#1A1F2B]">
+                    <div className="flex min-w-0 items-center gap-3">
                       {packImg && (
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#14171F]/8 bg-white p-1 dark:border-white/10 dark:bg-[#0D1018]">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#14171F]/10 bg-white p-1.5 shadow-2xs dark:border-white/10 dark:bg-[#141822]">
                           <img
                             src={packImg}
                             alt={row.labelAr}
                             loading="lazy"
-                            className="h-8 w-8 object-contain drop-shadow"
+                            className="h-9 w-9 object-contain"
                           />
                         </div>
                       )}
-                      <span className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                        {row.labelAr}
-                      </span>
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
-                          row.positionStatus === 'optimal'
-                            ? 'border border-[#15803D]/25 bg-[#15803D]/12 text-[#15803D] dark:text-[#86EFAC]'
-                            : row.positionStatus === 'raise_margin'
-                              ? 'bg-[#B5141C] text-white'
-                              : 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
-                        }`}
-                      >
-                        {row.positionLabelAr}
-                      </span>
-                      <span className="rounded-md bg-[#14171F]/8 px-2 py-0.5 text-[10px] font-extrabold text-[#14171F] dark:bg-white/10 dark:text-[#F2F4F8]">
-                        المركز #{row.redPowerMarketRank} / {row.competitorCount} (أرخص من {row.cheaperThanPct}%)
-                      </span>
+                      <div className="min-w-0">
+                        <h4 className="font-display text-sm font-black text-[#14171F] sm:text-[15px] dark:text-[#F2F4F8]">
+                          {row.labelAr}
+                        </h4>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-[10.5px] font-extrabold ${
+                              isOptimal
+                                ? 'bg-[#15803D]/12 text-[#15803D] dark:bg-[#15803D]/25 dark:text-[#86EFAC]'
+                                : isDanger
+                                  ? 'bg-[#B5141C]/12 text-[#B5141C] dark:bg-[#B5141C]/25 dark:text-[#F28489]'
+                                  : 'bg-[#9A6E1B]/14 text-[#9A6E1B] dark:bg-[#DFB962]/18 dark:text-[#DFB962]'
+                            }`}
+                          >
+                            {isOptimal ? (
+                              <CheckCircle2 className="h-3 w-3" />
+                            ) : (
+                              <AlertTriangle className="h-3 w-3" />
+                            )}
+                            <span>{row.positionLabelAr}</span>
+                          </span>
+
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-[#14171F]/10 bg-white px-2.5 py-0.5 text-[10.5px] font-bold text-[#475061] dark:border-white/10 dark:bg-[#141822] dark:text-[#B4BCCB]">
+                            <Award className="h-3 w-3 text-[#9A6E1B] dark:text-[#DFB962]" />
+                            <span>
+                              المركز #{row.redPowerMarketRank} / {row.competitorCount} · أرخص من {row.cheaperThanPct}%
+                            </span>
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <label className="inline-flex items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-2 py-1 text-[10px] font-bold text-[#6C7689] dark:border-white/12 dark:bg-[#0D1018]">
+                    {/* Quick Price Edit + Competitors Link + Apply Recommended CTA */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-white px-3 text-xs font-bold text-[#5A6476] focus-within:border-[#B5141C] dark:border-white/12 dark:bg-[#141822] dark:text-[#94A0B4]">
                         <span>سعرك:</span>
                         <input
                           type="number"
@@ -391,28 +466,39 @@ export function AdminCompetitorsIntelPanel({
                             }
                           }}
                           aria-label={`تعديل سعر ${row.labelAr}`}
-                          className="font-mono-num w-16 bg-transparent text-center text-xs font-black text-[#B5141C] focus:outline-none dark:text-[#DFB962]"
+                          className="font-mono-num w-16 bg-transparent text-center text-sm font-black text-[#B5141C] focus:outline-none dark:text-[#DFB962]"
                         />
-                        <span>ج.م</span>
+                        <span className="text-[11px]">ج.م</span>
                       </label>
+
                       <button
                         type="button"
                         onClick={() => {
                           setSelectedPackId(row.packageId);
                           setSubTab('competitors');
                         }}
-                        className="tap-press rounded-xl border border-[#14171F]/12 bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-[#14171F] hover:border-[#B5141C]/40 dark:border-white/12 dark:bg-[#0D1018] dark:text-[#F2F4F8]"
+                        className="tap-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-white px-3 text-xs font-bold text-[#14171F] transition hover:border-[#B5141C]/40 hover:text-[#B5141C] dark:border-white/12 dark:bg-[#141822] dark:text-[#F2F4F8]"
                       >
-                        الـ {row.competitorCount} منافس
+                        <Globe className="h-3.5 w-3.5 text-[#5A6476]" />
+                        <span>الـ {row.competitorCount} منافس</span>
                       </button>
+
                       <button
                         type="button"
                         onClick={() =>
                           onApplyRecommendedPrice(row.packageId, row.recommendedPriceEgp, row.labelAr)
                         }
-                        className="tap-press inline-flex items-center gap-1 rounded-xl bg-[#14171F] px-3 py-1.5 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
+                        className={`tap-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
+                          row.recommendedPriceEgp === row.currentStorePriceEgp
+                            ? 'border border-[#15803D]/30 bg-[#15803D]/12 text-[#15803D] dark:bg-[#15803D]/25 dark:text-[#86EFAC]'
+                            : 'btn-crimson-gradient text-white shadow-xs'
+                        }`}
                       >
-                        <Coins className="h-3 w-3" />
+                        {row.recommendedPriceEgp === row.currentStorePriceEgp ? (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        ) : (
+                          <Coins className="h-3.5 w-3.5" />
+                        )}
                         <span>
                           اعتماد {formatEgp(row.recommendedPriceEgp)} (+{row.recommendedProfitEgp} ج.م)
                         </span>
@@ -420,70 +506,236 @@ export function AdminCompetitorsIntelPanel({
                     </div>
                   </div>
 
-                {/* Statistical Market Breakdown Grid */}
-                <div className="mt-2.5 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-6">
-                  <div>
-                    <span className="text-[#6C7689]">
-                      تكلفة Midasbuy{row.midasbuyDiscountPct > 0 ? ` (-${row.midasbuyDiscountPct}%)` : ''}:
-                    </span>
-                    <p className="font-mono-num font-extrabold">
-                      {formatEgpExact(row.midasbuyCostEgp)}
-                      {row.midasbuyDiscountPct > 0 && (
-                        <span className="mr-1 text-[10px] font-normal text-[#6C7689] line-through">
-                          {row.baseMidasbuyCostEgp}
+                  {/* SECTION 2: 4 STRUCTURED BOXED STAT CARDS WITH CLEAR ICONS & TYPOGRAPHY */}
+                  <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {/* Box 1: Midasbuy Real Purchase Cost */}
+                    <div className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA] p-3.5 dark:border-white/10 dark:bg-[#1A1F2B]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#5A6476] dark:text-[#94A0B4]">
+                          <ShoppingBag className="h-3.5 w-3.5 text-[#B5141C]" />
+                          <span>تكلفة Midasbuy</span>
                         </span>
-                      )}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[#6C7689]">أرخص منافس:</span>
-                    <p className="font-mono-num font-extrabold">
-                      {formatEgp(row.cheapestCompetitorPriceEgp)}
-                    </p>
-                    <span className="block truncate text-[9.5px] text-[#6C7689]">
-                      {row.cheapestCompetitorNameAr}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[#6C7689]">الربع الذهبي (P25):</span>
-                    <p className="font-mono-num font-extrabold text-[#9A6E1B] dark:text-[#DFB962]">
-                      {formatEgp(row.competitorP25Egp)}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[#6C7689]">الوسيط / متاجر مصر:</span>
-                    <p className="font-mono-num font-extrabold">
-                      {formatEgp(row.competitorMedianEgp)} / {formatEgp(row.egyptDirectAvgEgp)}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[#6C7689]">سعر Red Power:</span>
-                    <p className="font-mono-num font-extrabold text-[#B5141C]">
-                      {formatEgp(row.currentStorePriceEgp)}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[#6C7689]">صافي إنستا / محفظة:</span>
-                    <p
-                      className={`font-mono-num font-extrabold ${
-                        row.netProfitInstapayEgp > 0 && row.netProfitWalletEgp > 0
-                          ? 'text-[#15803D] dark:text-[#86EFAC]'
-                          : 'text-[#B5141C]'
+                        {row.midasbuyDiscountPct > 0 && (
+                          <span className="rounded-md bg-[#15803D]/12 px-1.5 py-0.5 text-[10px] font-extrabold text-[#15803D] dark:bg-[#15803D]/25 dark:text-[#86EFAC]">
+                            -{row.midasbuyDiscountPct}%
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-2 flex items-baseline gap-2">
+                        <p className="font-mono-num text-lg font-black text-[#14171F] dark:text-[#F2F4F8]">
+                          {formatEgpExact(row.midasbuyCostEgp)}
+                        </p>
+                        {row.midasbuyDiscountPct > 0 && (
+                          <span className="font-mono-num text-xs font-semibold text-[#6C7689] line-through">
+                            {formatEgpExact(row.baseMidasbuyCostEgp)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-[10.5px] font-medium text-[#6C7689] dark:text-[#848FA3]">
+                        سعر الشراء الفعلي بالخصم التلقائي
+                      </p>
+                    </div>
+
+                    {/* Box 2: Market & Competitors Benchmarks */}
+                    <div className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA] p-3.5 dark:border-white/10 dark:bg-[#1A1F2B]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#5A6476] dark:text-[#94A0B4]">
+                          <Store className="h-3.5 w-3.5 text-[#475061] dark:text-[#B4BCCB]" />
+                          <span>أرخص منافس</span>
+                        </span>
+                        <span className="max-w-[96px] truncate rounded-md bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#475061] dark:bg-[#141822] dark:text-[#B4BCCB]">
+                          {row.cheapestCompetitorNameAr}
+                        </span>
+                      </div>
+                      <p className="font-mono-num mt-2 text-lg font-black text-[#14171F] dark:text-[#F2F4F8]">
+                        {formatEgp(row.cheapestCompetitorPriceEgp)}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold text-[#5A6476] dark:text-[#94A0B4]">
+                        <span className="rounded-md bg-white px-1.5 py-0.5 dark:bg-[#141822]">
+                          P25: <strong className="font-mono-num text-[#9A6E1B] dark:text-[#DFB962]">{row.competitorP25Egp}</strong>
+                        </span>
+                        <span className="rounded-md bg-white px-1.5 py-0.5 dark:bg-[#141822]">
+                          الوسيط: <strong className="font-mono-num text-[#14171F] dark:text-[#F2F4F8]">{row.competitorMedianEgp}</strong>
+                        </span>
+                        <span className="rounded-md bg-white px-1.5 py-0.5 dark:bg-[#141822]">
+                          مصر: <strong className="font-mono-num text-[#14171F] dark:text-[#F2F4F8]">{row.egyptDirectAvgEgp}</strong>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Box 3: Recommended Smart Target Price */}
+                    <div className="rounded-2xl border border-[#9A6E1B]/22 bg-[#9A6E1B]/[0.05] p-3.5 dark:border-[#DFB962]/20 dark:bg-[#DFB962]/[0.06]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#9A6E1B] dark:text-[#DFB962]">
+                          <Target className="h-3.5 w-3.5" />
+                          <span>السعر الذكي المقترح</span>
+                        </span>
+                        {profitGainDelta > 0 && (
+                          <span className="font-mono-num rounded-md bg-[#15803D]/12 px-1.5 py-0.5 text-[10px] font-extrabold text-[#15803D] dark:bg-[#15803D]/25 dark:text-[#86EFAC]">
+                            +{profitGainDelta} ربح
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-mono-num mt-2 text-lg font-black text-[#14171F] dark:text-[#F2F4F8]">
+                        {formatEgp(row.recommendedPriceEgp)}
+                      </p>
+                      <p className="mt-1 text-[10.5px] font-bold text-[#15803D] dark:text-[#86EFAC]">
+                        صافي مقترح: +{formatEgp(row.recommendedProfitEgp)} لكل طلب
+                      </p>
+                    </div>
+
+                    {/* Box 4: Current Net Profit (InstaPay vs Wallets) */}
+                    <div
+                      className={`rounded-2xl border p-3.5 ${
+                        isHealthyProfit
+                          ? 'border-[#15803D]/22 bg-[#15803D]/[0.05] dark:border-[#15803D]/30 dark:bg-[#15803D]/[0.09]'
+                          : 'border-[#B5141C]/22 bg-[#B5141C]/[0.04] dark:border-[#B5141C]/30 dark:bg-[#B5141C]/[0.09]'
                       }`}
                     >
-                      {row.netProfitInstapayEgp >= 0 ? '+' : ''}
-                      {row.netProfitInstapayEgp} / {row.netProfitWalletEgp >= 0 ? '+' : ''}
-                      {row.netProfitWalletEgp} ج.م
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-[11.5px] font-bold ${
+                            isHealthyProfit
+                              ? 'text-[#15803D] dark:text-[#86EFAC]'
+                              : 'text-[#B5141C] dark:text-[#F28489]'
+                          }`}
+                        >
+                          <Wallet className="h-3.5 w-3.5" />
+                          <span>صافي ربحك الحالي</span>
+                        </span>
+                        <span className="font-mono-num text-[10.5px] font-bold text-[#6C7689]">
+                          بسعر {row.currentStorePriceEgp} ج.م
+                        </span>
+                      </div>
+
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        <div className="rounded-xl bg-white px-2.5 py-1.5 text-center dark:bg-[#141822]">
+                          <span className="block text-[10px] font-bold text-[#6C7689]">إنستا باي</span>
+                          <span
+                            className={`font-mono-num text-sm font-black ${
+                              row.netProfitInstapayEgp > 0
+                                ? 'text-[#15803D] dark:text-[#86EFAC]'
+                                : 'text-[#B5141C]'
+                            }`}
+                          >
+                            {row.netProfitInstapayEgp >= 0 ? '+' : ''}
+                            {row.netProfitInstapayEgp} ج.م
+                          </span>
+                        </div>
+                        <div className="rounded-xl bg-white px-2.5 py-1.5 text-center dark:bg-[#141822]">
+                          <span className="block text-[10px] font-bold text-[#6C7689]">محافظ</span>
+                          <span
+                            className={`font-mono-num text-sm font-black ${
+                              row.netProfitWalletEgp > 0
+                                ? 'text-[#15803D] dark:text-[#86EFAC]'
+                                : 'text-[#B5141C]'
+                            }`}
+                          >
+                            {row.netProfitWalletEgp >= 0 ? '+' : ''}
+                            {row.netProfitWalletEgp} ج.م
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SECTION 3: VISUAL MARKET PRICE SPECTRUM METER */}
+                  <div className="px-4 pb-3.5">
+                    <div className="rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA] px-3.5 py-2.5 dark:border-white/10 dark:bg-[#1A1F2B]">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-bold text-[#5A6476] dark:text-[#94A0B4]">
+                        <span>مقياس موقعك السعري في السوق</span>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <span className="inline-flex items-center gap-1">
+                            <span className="h-2 w-2 rounded-full bg-[#B5141C]" />
+                            <span>سعرك ({row.currentStorePriceEgp})</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <span className="h-2 w-2 rounded-full bg-[#15803D]" />
+                            <span>المقترح ({row.recommendedPriceEgp})</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <span className="h-2 w-2 rounded-full bg-[#9A6E1B] dark:bg-[#DFB962]" />
+                            <span>أرخص منافس ({row.cheapestCompetitorPriceEgp})</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div dir="ltr" className="relative h-2.5 w-full rounded-full bg-[#14171F]/10 dark:bg-white/10">
+                        {/* Recommended Profit Headroom Fill */}
+                        <div
+                          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#B5141C]/45 to-[#15803D]/65"
+                          style={{ width: `${recommendedPct}%` }}
+                        />
+                        {/* Cheapest Competitor Marker */}
+                        <span
+                          title={`أرخص منافس: ${row.cheapestCompetitorPriceEgp} ج.م`}
+                          style={{ left: `${cheapestPct}%` }}
+                          className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#9A6E1B] shadow-xs dark:border-[#141822] dark:bg-[#DFB962]"
+                        />
+                        {/* Smart Target Marker */}
+                        <span
+                          title={`السعر المقترح: ${row.recommendedPriceEgp} ج.م`}
+                          style={{ left: `${recommendedPct}%` }}
+                          className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#15803D] shadow-xs dark:border-[#141822]"
+                        />
+                        {/* Red Power Current Marker */}
+                        <span
+                          title={`سعرك الحالي: ${row.currentStorePriceEgp} ج.م`}
+                          style={{ left: `${currentPct}%` }}
+                          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#B5141C] shadow-sm dark:border-[#141822]"
+                        />
+                      </div>
+
+                      <div dir="ltr" className="font-mono-num mt-1.5 flex items-center justify-between text-[10px] font-bold text-[#6C7689]">
+                        <span>التكلفة {formatEgpExact(minScale)}</span>
+                        <span>متوسط مصر {formatEgp(maxScale)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SECTION 4: DECISION CALLOUT STRIP */}
+                  <div
+                    className={`mx-4 mb-4 flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 ${
+                      isOptimal
+                        ? 'border-[#15803D]/20 bg-[#15803D]/[0.05] dark:border-[#15803D]/25 dark:bg-[#15803D]/[0.08]'
+                        : isDanger
+                          ? 'border-[#B5141C]/20 bg-[#B5141C]/[0.04] dark:border-[#B5141C]/25 dark:bg-[#B5141C]/[0.08]'
+                          : 'border-[#9A6E1B]/20 bg-[#9A6E1B]/[0.05] dark:border-[#DFB962]/20 dark:bg-[#DFB962]/[0.07]'
+                    }`}
+                  >
+                    <span
+                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
+                        isOptimal
+                          ? 'bg-[#15803D]/15 text-[#15803D] dark:text-[#86EFAC]'
+                          : isDanger
+                            ? 'bg-[#B5141C]/15 text-[#B5141C] dark:text-[#F28489]'
+                            : 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:text-[#DFB962]'
+                      }`}
+                    >
+                      {isOptimal ? (
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      ) : isDanger ? (
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                      ) : (
+                        <Lightbulb className="h-3.5 w-3.5" />
+                      )}
+                    </span>
+                    <p className="text-xs leading-relaxed font-semibold text-[#2D3545] dark:text-[#D5DCE8]">
+                      <span
+                        className={`font-black ${
+                          isOptimal
+                            ? 'text-[#15803D] dark:text-[#86EFAC]'
+                            : isDanger
+                              ? 'text-[#B5141C] dark:text-[#F28489]'
+                              : 'text-[#9A6E1B] dark:text-[#DFB962]'
+                        }`}
+                      >
+                        قرار التحليل:{' '}
+                      </span>
+                      {row.businessInsightAr}
                     </p>
                   </div>
-                </div>
-
-                {/* Real Business Insight */}
-                <p className="mt-2 rounded-xl bg-white px-3 py-1.5 text-[11px] font-semibold text-[#475061] dark:bg-[#0D1018] dark:text-[#B4BCCB]">
-                  <span className="font-black text-[#B5141C] dark:text-[#DFB962]">قرار التحليل: </span>
-                  {row.businessInsightAr}
-                </p>
-              </div>
+                </article>
               );
             })}
           </div>
