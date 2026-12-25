@@ -15,7 +15,6 @@ import {
   ShieldCheck,
   Sparkles,
   Tag,
-  Terminal,
   Wrench,
 } from 'lucide-react';
 import {
@@ -71,7 +70,7 @@ export function AdminAiAgentsHub({
   );
 
   const [geminiKey, setGeminiKey] = useState(() => loadAdminGeminiKey());
-  const [showKeyModal, setShowKeyModal] = useState(false);
+  const [showKeyBox, setShowKeyBox] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -126,20 +125,19 @@ export function AdminAiAgentsHub({
   const latestDeployRun = githubRuns.find((r) => r.name.toLowerCase().includes('pages'));
   const latestQaRun = githubRuns.find((r) => r.name.toLowerCase().includes('qa'));
 
-  // Interactive live sweep: visibly steps through all 4 stations and refreshes real GitHub telemetry
   const handleRunLiveSweep = async () => {
     const sequence: AgentId[] = ['auditor', 'marketing', 'seo', 'qa'];
     setNotice(null);
     const cloudPromise = refreshCloudTelemetry();
     for (const agent of sequence) {
       setScanningStage(agent);
-      await new Promise((r) => setTimeout(r, 420));
+      await new Promise((r) => setTimeout(r, 380));
     }
     await cloudPromise;
     setScanningStage(null);
     setNotice({
       type: 'success',
-      text: `اكتملت جولة الفحص الحي: ${orderAudits.length} طلب مفتوح · صحة المتجر ${health.score}% · إعدادات SEO للمتجر مفعّلة.`,
+      text: `تم تحديث حالة الوكلاء — ${orderAudits.length} طلب مفتوح · مؤشر صحة المتجر ${health.score}%.`,
     });
   };
 
@@ -189,340 +187,272 @@ export function AdminAiAgentsHub({
         type: 'error',
         text: err instanceof Error ? err.message : 'تعذر فحص الإيصال بـ Gemini.',
       });
-      setShowKeyModal(true);
+      setShowKeyBox(true);
     } finally {
       setBusyAction(null);
     }
   };
 
-  const stations: ReadonlyArray<{
+  const agentCards: ReadonlyArray<{
     id: AgentId;
-    nameAr: string;
-    roleAr: string;
-    liveTaskAr: string;
-    metricAr: string;
-    statusTone: 'live' | 'warn' | 'busy';
+    labelAr: string;
+    valueAr: string;
+    detailAr: string;
     icon: typeof Bot;
+    isBusy: boolean;
   }> = [
     {
       id: 'auditor',
-      nameAr: 'وكيل الإيصالات والطلبات',
-      roleAr: 'مراقبة Firebase الفورية',
-      liveTaskAr:
+      labelAr: 'وكيل الإيصالات',
+      valueAr: highRiskCount > 0 ? `${highRiskCount} تنبيه` : `${orderAudits.length} مفتوح`,
+      detailAr:
         scanningStage === 'auditor'
-          ? 'جاري مطابقة أرقام المراجع والصور الآن...'
-          : highRiskCount > 0
-            ? `رصد ${highRiskCount} طلب يحتاج مراجعة عاجلة`
-            : orderAudits.length > 0
-              ? `يراقب ${orderAudits.length} طلب قيد التنفيذ`
-              : 'يراقب طابور الطلبات — الكل سليم',
-      metricAr: `${orders.length} إجمالي الطلبات`,
-      statusTone: scanningStage === 'auditor' ? 'busy' : highRiskCount > 0 ? 'warn' : 'live',
+          ? 'يفحص الإيصالات الآن...'
+          : orderAudits.length === 0
+            ? 'طابور الطلبات نظيف'
+            : 'مراقبة فورية لـ Firebase',
       icon: ShieldCheck,
+      isBusy: scanningStage === 'auditor',
     },
     {
       id: 'marketing',
-      nameAr: 'وكيل التسويق والعروض',
-      roleAr: 'تحليل المبيعات والكوبونات',
-      liveTaskAr:
+      labelAr: 'وكيل التسويق',
+      valueAr: `${marketing.instapaySharePct}%`,
+      detailAr:
         scanningStage === 'marketing'
-          ? 'جاري تحليل أعلى الباقات مبيعاً...'
-          : `أعلى باقة: ${marketing.topPackageLabelAr}`,
-      metricAr: `إنستا باي ${marketing.instapaySharePct}%`,
-      statusTone: scanningStage === 'marketing' ? 'busy' : 'live',
+          ? 'يحلل الطلبات الآن...'
+          : `الأعلى: ${marketing.topPackageLabelAr}`,
       icon: Megaphone,
+      isBusy: scanningStage === 'marketing',
     },
     {
       id: 'seo',
-      nameAr: 'وكيل تصدر بحث جوجل',
-      roleAr: 'SEO & Sitemap سحابي',
-      liveTaskAr:
+      labelAr: 'وكيل بحث جوجل',
+      valueAr: `${STOREFRONT_SEO_TARGETS.length} ملفات`,
+      detailAr:
         scanningStage === 'seo'
-          ? 'جاري فحص أرشفة صفحة المتجر الرئيسية...'
+          ? 'يراجع ملفات الأرشفة...'
           : latestDeployRun?.conclusion === 'success'
-            ? `آخر نشر ناجح (${latestDeployRun.headShaShort})`
-            : 'يراقب أرشفة المتجر وـ Schema.org',
-      metricAr: `${STOREFRONT_SEO_TARGETS.length} ملفات SEO`,
-      statusTone: scanningStage === 'seo' ? 'busy' : 'live',
+            ? `آخر نشر: ${latestDeployRun.headShaShort}`
+            : 'Meta & Schema.org نشطة',
       icon: Globe,
+      isBusy: scanningStage === 'seo',
     },
     {
       id: 'qa',
-      nameAr: 'وكيل الجودة والأخطاء',
-      roleAr: 'فحص الكود وGitHub Actions',
-      liveTaskAr:
+      labelAr: 'وكيل الجودة QA',
+      valueAr: `${health.score}%`,
+      detailAr:
         scanningStage === 'qa'
-          ? 'جاري فحص الإعدادات والاختبارات...'
-          : latestQaRun
-            ? `آخر فحص سحابي: ${latestQaRun.conclusion === 'success' ? 'ناجح 100%' : latestQaRun.status}`
-            : `مؤشر صحة المتجر ${health.score}%`,
-      metricAr: `الصحة ${health.score}%`,
-      statusTone: scanningStage === 'qa' ? 'busy' : health.score < 80 ? 'warn' : 'live',
+          ? 'يفحص صحة المتجر...'
+          : latestQaRun?.conclusion === 'success'
+            ? 'GitHub QA ناجح 100%'
+            : 'فحص تلقائي يومي',
       icon: Wrench,
+      isBusy: scanningStage === 'qa',
     },
   ];
 
   return (
-    <section data-testid="admin-ai-agents-hub" className="space-y-4">
-      {/* Live Control Room Header Bar */}
-      <div className="rp-admin-surface overflow-hidden rounded-[22px]">
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-l from-[#8C0C10]/12 via-transparent to-transparent px-4 py-3.5 sm:px-5">
-          <div className="flex items-center gap-3">
-            <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-[#14171F] text-white dark:bg-[#B5141C]">
-              <Activity className="h-5 w-5" />
-              <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" />
-              </span>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="font-display text-sm font-black text-[#14171F] sm:text-base dark:text-white">
-                  غرفة عمليات الوكلاء المباشرة
-                </h2>
-                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400">
-                  LIVE · {lastSyncAt}
-                </span>
-              </div>
-              <p className="text-[11.5px] font-semibold text-[#5C667A] dark:text-[#9CA6B8]">
-                مراقبة حية لعمل الـ 4 وكلاء على Firebase وGitHub Actions لحظة بلحظة
-              </p>
-            </div>
-          </div>
+    <div data-testid="admin-ai-agents-hub" className="space-y-5">
+      {/* Compact native action row — matches Overview toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="inline-flex items-center gap-2 text-xs font-bold text-[#6C7689] dark:text-[#848FA3]">
+          <Activity className="h-4 w-4 text-[#B5141C]" />
+          <span>مزامنة حية مع Firebase وGitHub</span>
+          <span className="tabular-nums opacity-75">· {lastSyncAt}</span>
+        </div>
 
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={scanningStage !== null || loadingCloud}
+            onClick={() => void handleRunLiveSweep()}
+            className="tap-press btn-crimson-gradient inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white disabled:opacity-60"
+          >
+            {scanningStage !== null || loadingCloud ? (
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Play className="h-3.5 w-3.5" />
+            )}
+            <span>{scanningStage ? 'جاري الفحص...' : 'تشغيل فحص شامل'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowKeyBox((v) => !v)}
+            className="rp-admin-surface tap-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#14171F] dark:text-[#F2F4F8]"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-[#B5141C]" />
+            <span>{geminiKey ? 'Gemini متصل' : 'مفتاح Gemini'}</span>
+          </button>
+        </div>
+      </div>
+
+      {showKeyBox && (
+        <div className="rp-admin-surface rounded-[20px] p-4">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <span className="text-xs font-bold text-[#14171F] dark:text-[#F2F4F8]">
+              مفتاح Gemini API (محفوظ في متصفحك فقط):
+            </span>
+            <input
+              type="password"
+              dir="ltr"
+              value={geminiKey}
+              onChange={(e) => setGeminiKey(e.target.value)}
+              placeholder="AIzaSy..."
+              className="font-mono-num min-h-[38px] flex-1 rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-left text-xs font-bold text-[#14171F] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+            />
             <button
               type="button"
-              disabled={scanningStage !== null || loadingCloud}
-              onClick={() => void handleRunLiveSweep()}
-              className="tap-press btn-crimson-gradient inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white disabled:opacity-60"
+              onClick={() => {
+                saveAdminGeminiKey(geminiKey);
+                setShowKeyBox(false);
+                setNotice({ type: 'success', text: 'تم حفظ مفتاح Gemini بنجاح.' });
+              }}
+              className="tap-press btn-crimson-gradient min-h-[38px] rounded-xl px-4 text-xs font-bold text-white"
             >
-              {scanningStage !== null || loadingCloud ? (
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Play className="h-3.5 w-3.5" />
-              )}
-              <span>{scanningStage ? 'جاري الفحص...' : 'تشغيل جولة فحص'}</span>
-            </button>
-            <button
-              type="button"
-              title="إعداد مفتاح Gemini API"
-              onClick={() => setShowKeyModal((v) => !v)}
-              className={`tap-press inline-flex h-9 w-9 items-center justify-center rounded-xl border text-xs font-bold ${
-                geminiKey
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                  : 'border-[#14171F]/12 bg-[#F7F8FA] text-[#475061] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#B4BCCB]'
-              }`}
-            >
-              <KeyRound className="h-4 w-4" />
+              حفظ
             </button>
           </div>
         </div>
+      )}
 
-        {showKeyModal && (
-          <div className="border-t border-[#14171F]/8 bg-[#F7F8FA] px-4 py-3 dark:border-white/10 dark:bg-[#11151E]">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <span className="text-xs font-bold text-[#14171F] dark:text-white">
-                مفتاح Gemini Vision (محلي للأدمن):
-              </span>
-              <input
-                type="password"
-                dir="ltr"
-                value={geminiKey}
-                onChange={(e) => setGeminiKey(e.target.value)}
-                placeholder="AIzaSy..."
-                className="min-h-[36px] flex-1 rounded-xl border border-[#14171F]/12 bg-white px-3 font-mono text-xs text-[#14171F] focus:border-[#B5141C] focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  saveAdminGeminiKey(geminiKey);
-                  setShowKeyModal(false);
-                  setNotice({ type: 'success', text: 'تم حفظ مفتاح Gemini بنجاح.' });
-                }}
-                className="tap-press btn-crimson-gradient min-h-[36px] rounded-xl px-4 text-xs font-bold text-white"
-              >
-                حفظ
-              </button>
-            </div>
-          </div>
-        )}
+      {notice && (
+        <div
+          role="status"
+          className={`rounded-2xl px-4 py-2.5 text-xs font-bold ${
+            notice.type === 'success'
+              ? 'bg-[#15803D]/12 text-[#15803D] dark:bg-[#15803D]/20 dark:text-[#86EFAC]'
+              : 'bg-[#B5141C]/12 text-[#8C0C10] dark:bg-[#F28489]/15 dark:text-[#F28489]'
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
 
-        {notice && (
-          <div
-            role="status"
-            className={`border-t px-4 py-2.5 text-xs font-bold ${
-              notice.type === 'success'
-                ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
-                : 'border-[#B5141C]/20 bg-[#B5141C]/10 text-[#8C0C10] dark:text-[#F28489]'
-            }`}
-          >
-            {notice.text}
-          </div>
-        )}
-      </div>
-
-      {/* Live Visual Agent Floor (4 Real-Time Stations) */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {stations.map((station) => {
-          const Icon = station.icon;
-          const isSelected = selectedAgent === station.id;
-          const isBusy = station.statusTone === 'busy';
-          const isWarn = station.statusTone === 'warn';
-
+      {/* 4 Native KPI Agent Cards — identical style to AdminDashboardView Overview */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {agentCards.map((card) => {
+          const Icon = card.icon;
+          const active = selectedAgent === card.id;
           return (
             <button
-              key={station.id}
+              key={card.id}
               type="button"
-              onClick={() => setSelectedAgent(station.id)}
-              className={`tap-press relative overflow-hidden rounded-[20px] border p-4 text-right transition-all ${
-                isSelected
-                  ? 'border-[#B5141C] bg-[#14171F] text-white shadow-lg dark:bg-[#181C27]'
-                  : 'rp-admin-surface border-[#14171F]/8 text-[#14171F] hover:border-[#B5141C]/40 dark:border-white/10 dark:text-white'
+              onClick={() => setSelectedAgent(card.id)}
+              className={`tap-press rounded-[20px] p-5 text-right transition-all ${
+                active
+                  ? 'rp-red-glass-card text-white'
+                  : 'rp-admin-surface text-[#14171F] hover:border-[#B5141C]/35 dark:text-[#F2F4F8]'
               }`}
             >
-              {/* Animated Top Activity Strip */}
-              <div className="absolute inset-x-0 top-0 h-1 bg-white/5">
-                <div
-                  className={`h-full transition-all duration-500 ${
-                    isBusy
-                      ? 'w-full animate-pulse bg-[#EF4444]'
-                      : isWarn
-                        ? 'w-3/4 bg-amber-500'
-                        : 'w-full bg-emerald-500/80'
-                  }`}
-                />
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between">
                 <span
                   className={`flex h-9 w-9 items-center justify-center rounded-xl ${
-                    isSelected
-                      ? 'bg-[#B5141C] text-white'
-                      : 'bg-[#B5141C]/10 text-[#B5141C] dark:bg-[#B5141C]/20 dark:text-[#F28489]'
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#14171F] text-white dark:bg-[#F2F4F8] dark:text-[#14171F]'
                   }`}
                 >
-                  <Icon className="h-4.5 w-4.5" />
+                  <Icon className={`h-4.5 w-4.5 ${card.isBusy ? 'animate-spin' : ''}`} strokeWidth={2} />
                 </span>
-
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-0.5 text-[10px] font-extrabold dark:bg-white/10">
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      isBusy
-                        ? 'animate-ping bg-[#EF4444]'
-                        : isWarn
-                          ? 'bg-amber-400'
-                          : 'bg-emerald-400'
-                    }`}
-                  />
-                  <span className={isSelected ? 'text-white/90' : ''}>
-                    {isBusy ? 'يعمل الآن' : isWarn ? 'تنبيه' : 'متصل'}
-                  </span>
+                <span
+                  className={`text-[11px] font-bold ${
+                    active ? 'text-white/85' : 'text-[#6C7689] dark:text-[#848FA3]'
+                  }`}
+                >
+                  {card.labelAr}
                 </span>
               </div>
 
-              <p className="font-display mt-3 text-sm font-black">{station.nameAr}</p>
-              <p
-                className={`mt-0.5 text-[11px] font-semibold ${
-                  isSelected ? 'text-white/65' : 'text-[#6C7689] dark:text-[#9CA6B8]'
-                }`}
-              >
-                {station.roleAr}
+              <p className="font-display tabular-nums mt-4 text-2xl font-extrabold">
+                {card.valueAr}
               </p>
-
-              {/* Current Live Task Pill */}
-              <div
-                className={`mt-3 rounded-xl px-2.5 py-2 text-[11px] font-bold leading-snug ${
-                  isSelected
-                    ? 'bg-white/8 text-white/95'
-                    : 'bg-[#F4F6F9] text-[#2D3545] dark:bg-[#11151E] dark:text-[#CBD3E1]'
+              <p
+                className={`mt-1 truncate text-[11px] font-semibold ${
+                  active ? 'text-white/80' : 'text-[#6C7689] dark:text-[#848FA3]'
                 }`}
               >
-                {station.liveTaskAr}
-              </div>
-
-              <div className="mt-2.5 flex items-center justify-between text-[10.5px] font-extrabold opacity-75">
-                <span>{station.metricAr}</span>
-                <span>{isSelected ? 'معروض الآن ▾' : 'فتح المحطة ←'}</span>
-              </div>
+                {card.detailAr}
+              </p>
             </button>
           );
         })}
-      </div>
+      </section>
 
-      {/* Main Split Workspace: Focused Agent Desk (7 cols) + Real-Time Operations Feed (5 cols) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left/Main: Focused Selected Agent Console */}
-        <div className="rp-admin-surface rounded-[22px] p-4 sm:p-5 lg:col-span-7">
+      {/* Main 2-Column Native Workspace */}
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Selected Agent Desk */}
+        <div className="rp-admin-surface rounded-[22px] p-5 lg:col-span-7">
           {selectedAgent === 'auditor' && (
             <div>
               <div className="flex items-center justify-between border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                <h3 className="font-display text-sm font-black text-[#14171F] dark:text-white">
-                  مكتب وكيل الإيصالات ({orderAudits.length} طلب مفتوح)
+                <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                  طلبات تحت المراجعة ({orderAudits.length})
                 </h3>
-                <span className="text-[11px] font-bold text-[#6C7689]">مربوط بـ Firestore مباشرة</span>
+                <span className="text-[11px] font-bold text-[#6C7689] dark:text-[#848FA3]">
+                  كشف التكرار والتأخير تلقائياً
+                </span>
               </div>
 
               {orderAudits.length === 0 ? (
-                <div className="mt-4 flex flex-col items-center rounded-2xl bg-[#F7F8FA] py-8 text-center dark:bg-[#141822]">
-                  <CheckCircle2 className="h-8 w-8 text-emerald-500" />
-                  <p className="font-display mt-2 text-sm font-black text-[#14171F] dark:text-white">
-                    جميع الطلبات مراجعة ومكتملة
+                <div className="rp-admin-subcard mt-4 flex flex-col items-center rounded-2xl py-8 text-center">
+                  <CheckCircle2 className="h-8 w-8 text-[#15803D]" />
+                  <p className="font-display mt-2 text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                    لا توجد طلبات معلّقة الآن
                   </p>
-                  <p className="mt-1 text-xs font-semibold text-[#6C7689]">
-                    الوكيل في وضع المراقبة الحية لأي طلب جديد.
+                  <p className="mt-1 text-xs text-[#6C7689] dark:text-[#848FA3]">
+                    أي طلب جديد يظهر هنا فوراً مع نتيجة فحص الإيصال.
                   </p>
                 </div>
               ) : (
-                <div className="mt-3 space-y-2.5">
+                <div className="mt-3.5 space-y-3">
                   {orderAudits.map((audit) => {
                     const rawOrder = orders.find((o) => o.orderNumber === audit.orderNumber);
                     return (
-                      <div
-                        key={audit.orderNumber}
-                        className="rp-admin-subcard rounded-2xl p-3.5"
-                      >
+                      <div key={audit.orderNumber} className="rp-admin-subcard rounded-2xl p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span dir="ltr" className="font-mono-num text-xs font-black text-[#14171F] dark:text-white">
+                            <span dir="ltr" className="font-mono-num text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
                               {audit.orderNumber}
                             </span>
-                            <span className="text-xs font-bold text-[#5C667A] dark:text-[#B4BCCB]">
+                            <span className="text-xs font-semibold text-[#6C7689] dark:text-[#848FA3]">
                               {audit.playerName} · {formatUc(audit.totalUc)} UC · {formatEgp(audit.totalEgp)}
                             </span>
                           </div>
                           <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                            className={`rounded-md px-2 py-0.5 text-[10.5px] font-extrabold ${
                               audit.riskLevel === 'high'
                                 ? 'bg-[#B5141C] text-white'
                                 : audit.riskLevel === 'medium'
-                                  ? 'bg-amber-500 text-white'
-                                  : 'bg-emerald-600 text-white'
+                                  ? 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
+                                  : 'bg-[#15803D] text-white'
                             }`}
                           >
-                            {audit.riskLevel === 'high' ? 'خطر عالٍ' : audit.riskLevel === 'medium' ? 'متابعة' : 'سليم'}
+                            {audit.riskLevel === 'high' ? 'تنبيه عالٍ' : audit.riskLevel === 'medium' ? 'متابعة' : 'سليم'}
                           </span>
                         </div>
 
                         {audit.flagsAr.length > 0 && (
-                          <div className="mt-2 flex items-center gap-1.5 text-[11.5px] font-bold text-[#B5141C] dark:text-[#F28489]">
+                          <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#8C0C10] dark:text-[#F28489]">
                             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                             <span>{audit.flagsAr.join(' · ')}</span>
-                          </div>
+                          </p>
                         )}
 
                         {visionReports[audit.orderNumber] && (
-                          <div className="mt-2 whitespace-pre-line rounded-xl bg-white p-2.5 text-[11.5px] font-semibold text-[#14171F] dark:bg-[#0B0D12] dark:text-[#F2F4F8]">
+                          <div className="mt-2.5 whitespace-pre-line rounded-xl border border-[#14171F]/8 bg-white p-3 text-xs leading-relaxed text-[#14171F] dark:border-white/10 dark:bg-[#11151D] dark:text-[#F2F4F8]">
                             {visionReports[audit.orderNumber]}
                           </div>
                         )}
 
-                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        <div className="mt-3 flex flex-wrap gap-2">
                           {rawOrder && (
                             <button
                               type="button"
                               onClick={() => onJumpToOrder(rawOrder)}
-                              className="tap-press rounded-lg bg-[#14171F] px-2.5 py-1.5 text-[11px] font-bold text-white dark:bg-white/14"
+                              className="tap-press rounded-xl bg-[#14171F] px-3 py-1.5 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
                             >
                               فتح الطلب
                             </button>
@@ -530,19 +460,19 @@ export function AdminAiAgentsHub({
                           <button
                             type="button"
                             onClick={() => handleCopy(`wa-${audit.orderNumber}`, audit.suggestedWhatsAppReplyAr)}
-                            className="tap-press inline-flex items-center gap-1 rounded-lg border border-[#14171F]/12 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#14171F] dark:border-white/12 dark:bg-[#1B202D] dark:text-white"
+                            className="tap-press inline-flex items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-[11px] font-bold text-[#14171F] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
                           >
-                            {copiedId === `wa-${audit.orderNumber}` ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
-                            <span>{copiedId === `wa-${audit.orderNumber}` ? 'تم النسخ' : 'رد واتساب'}</span>
+                            {copiedId === `wa-${audit.orderNumber}` ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
+                            <span>{copiedId === `wa-${audit.orderNumber}` ? 'تم النسخ' : 'نسخ رد واتساب'}</span>
                           </button>
                           <button
                             type="button"
                             disabled={busyAction === `vision-${audit.orderNumber}`}
                             onClick={() => void handleVisionCheck(audit.orderNumber)}
-                            className="tap-press btn-crimson-gradient inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-white disabled:opacity-60"
+                            className="tap-press btn-crimson-gradient inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-60"
                           >
                             <Sparkles className="h-3 w-3" />
-                            <span>{busyAction === `vision-${audit.orderNumber}` ? 'يفحص...' : 'فحص الإيصال AI'}</span>
+                            <span>{busyAction === `vision-${audit.orderNumber}` ? 'جاري الفحص...' : 'فحص الإيصال بـ Gemini'}</span>
                           </button>
                         </div>
                       </div>
@@ -554,70 +484,70 @@ export function AdminAiAgentsHub({
           )}
 
           {selectedAgent === 'marketing' && (
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               <div className="flex items-center justify-between border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                <h3 className="font-display text-sm font-black text-[#14171F] dark:text-white">
-                  مكتب وكيل التسويق والعروض
+                <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                  أدوات التسويق والعروض السريعة
                 </h3>
-                <span className="text-[11px] font-bold text-[#6C7689]">
+                <span className="text-[11px] font-bold text-[#6C7689] dark:text-[#848FA3]">
                   متوسط الطلب: {formatEgp(marketing.avgOrderEgp)}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div className="rp-admin-subcard rounded-2xl p-3.5">
-                  <p className="text-[11px] font-extrabold text-[#B5141C]">شريط إعلاني جاهز للمتجر</p>
-                  <p className="mt-1.5 text-xs font-bold leading-relaxed text-[#14171F] dark:text-white">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rp-admin-subcard rounded-2xl p-4">
+                  <p className="text-[11px] font-bold text-[#B5141C]">الشريط الإعلاني المقترح</p>
+                  <p className="mt-1.5 text-xs font-bold leading-relaxed text-[#14171F] dark:text-[#F2F4F8]">
                     {marketing.recommendedAnnouncementAr}
                   </p>
                   <button
                     type="button"
                     onClick={handleApplyBanner}
-                    className="tap-press btn-crimson-gradient mt-2.5 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-bold text-white"
+                    className="tap-press btn-crimson-gradient mt-3 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold text-white"
                   >
                     <Megaphone className="h-3.5 w-3.5" />
-                    <span>تفعيل في الموقع الآن</span>
+                    <span>تفعيل في المتجر</span>
                   </button>
                 </div>
 
-                <div className="rp-admin-subcard rounded-2xl p-3.5">
-                  <p className="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400">
-                    كوبون ذكي مقترح
+                <div className="rp-admin-subcard rounded-2xl p-4">
+                  <p className="text-[11px] font-bold text-[#9A6E1B] dark:text-[#DFB962]">
+                    كوبون خصم مقترح
                   </p>
-                  <p className="mt-1.5 text-xs font-bold text-[#14171F] dark:text-white">
-                    <span dir="ltr" className="font-mono font-black">{marketing.suggestedCoupon.code}</span> · خصم{' '}
+                  <p className="mt-1.5 text-xs font-bold text-[#14171F] dark:text-[#F2F4F8]">
+                    <span dir="ltr" className="font-mono-num font-black">{marketing.suggestedCoupon.code}</span> — خصم{' '}
                     {formatEgp(marketing.suggestedCoupon.discountEgp)}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#6C7689]">
-                    حد أدنى للطلب: {formatEgp(marketing.suggestedCoupon.minOrderEgp)}
+                  <p className="mt-0.5 text-[11px] text-[#6C7689] dark:text-[#848FA3]">
+                    حد أدنى: {formatEgp(marketing.suggestedCoupon.minOrderEgp)}
                   </p>
                   <button
                     type="button"
                     disabled={busyAction === 'coupon'}
                     onClick={() => void handleCreateCoupon()}
-                    className="tap-press mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                    className="tap-press mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#14171F] px-3.5 py-2 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
                   >
                     <Tag className="h-3.5 w-3.5" />
-                    <span>{busyAction === 'coupon' ? 'جاري الحفظ...' : 'إضافة الكوبون في Firebase'}</span>
+                    <span>{busyAction === 'coupon' ? 'جاري الحفظ...' : 'إضافة في Firebase'}</span>
                   </button>
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {marketing.socialPosts.map((post, i) => (
-                  <div key={i} className="rp-admin-subcard flex items-start justify-between gap-2 rounded-2xl p-3">
+                  <div key={i} className="rp-admin-subcard flex items-start justify-between gap-3 rounded-2xl p-3.5">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-extrabold text-[#B5141C]">{post.channelAr}</p>
-                      <p className="mt-1 line-clamp-2 text-xs font-semibold text-[#2D3545] dark:text-[#CBD3E1]">
+                      <p className="text-[11px] font-bold text-[#B5141C]">{post.channelAr}</p>
+                      <p className="mt-1 line-clamp-2 text-xs text-[#475061] dark:text-[#B4BCCB]">
                         {post.bodyAr}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleCopy(`mkt-${i}`, post.bodyAr)}
-                      className="tap-press shrink-0 rounded-lg bg-[#14171F]/8 px-2.5 py-1.5 text-[11px] font-bold text-[#14171F] dark:bg-white/10 dark:text-white"
+                      className="tap-press shrink-0 rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-[11px] font-bold text-[#14171F] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
                     >
-                      {copiedId === `mkt-${i}` ? 'نُسخ ✓' : 'نسخ'}
+                      {copiedId === `mkt-${i}` ? 'تم النسخ' : 'نسخ'}
                     </button>
                   </div>
                 ))}
@@ -628,8 +558,8 @@ export function AdminAiAgentsHub({
           {selectedAgent === 'seo' && (
             <div>
               <div className="flex items-center justify-between border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                <h3 className="font-display text-sm font-black text-[#14171F] dark:text-white">
-                  ملفات تصدر البحث لصفحة المتجر الرئيسية
+                <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                  ملفات أرشفة الصفحة الرئيسية للمتجر
                 </h3>
                 <a
                   href="https://redpowe.app/sitemap.xml"
@@ -641,20 +571,18 @@ export function AdminAiAgentsHub({
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
-              <div className="mt-3 space-y-2">
+              <div className="mt-3.5 space-y-2.5">
                 {STOREFRONT_SEO_TARGETS.map((item) => (
                   <a
                     key={item.id}
                     href={item.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="rp-admin-subcard flex items-center justify-between gap-3 rounded-2xl p-3 transition-colors hover:border-[#B5141C]/40"
+                    className="rp-admin-subcard flex items-center justify-between gap-3 rounded-2xl p-3.5 transition-colors hover:border-[#B5141C]/35"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-black text-[#14171F] dark:text-white">{item.labelAr}</p>
-                      <p className="mt-0.5 text-[11px] font-semibold text-[#6C7689]">
-                        الهدف: <span className="text-[#B5141C]">{item.targetKeywordAr}</span>
-                      </p>
+                      <p className="truncate text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">{item.labelAr}</p>
+                      <p className="mt-0.5 text-[11px] text-[#6C7689] dark:text-[#848FA3]">{item.targetKeywordAr}</p>
                     </div>
                     <ExternalLink className="h-4 w-4 shrink-0 text-[#6C7689]" />
                   </a>
@@ -666,8 +594,8 @@ export function AdminAiAgentsHub({
           {selectedAgent === 'qa' && (
             <div>
               <div className="flex items-center justify-between border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                <h3 className="font-display text-sm font-black text-[#14171F] dark:text-white">
-                  فحص صحة المتجر ({health.score}%)
+                <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                  تقرير فحص المتجر ({health.score}%)
                 </h3>
                 <a
                   href="https://github.com/ABDO-SA3D/redpower-pubg/actions"
@@ -675,26 +603,26 @@ export function AdminAiAgentsHub({
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-xs font-bold text-[#B5141C] hover:underline"
                 >
-                  <span>GitHub Actions</span>
+                  <span>سجل GitHub Actions</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
-              <div className="mt-3 space-y-2">
+              <div className="mt-3.5 space-y-2.5">
                 {health.checks.map((c) => (
                   <div
                     key={c.id}
-                    className="rp-admin-subcard flex items-center justify-between gap-3 rounded-2xl p-3"
+                    className="rp-admin-subcard flex items-center justify-between gap-3 rounded-2xl p-3.5"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-black text-[#14171F] dark:text-white">{c.titleAr}</p>
-                      <p className="mt-0.5 text-[11px] font-semibold text-[#6C7689]">{c.detailAr}</p>
+                      <p className="text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">{c.titleAr}</p>
+                      <p className="mt-0.5 text-[11px] text-[#6C7689] dark:text-[#848FA3]">{c.detailAr}</p>
                     </div>
                     <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                      className={`shrink-0 rounded-md px-2.5 py-0.5 text-[10.5px] font-extrabold ${
                         c.status === 'pass'
-                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                          ? 'bg-[#15803D] text-white'
                           : c.status === 'warn'
-                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                            ? 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
                             : 'bg-[#B5141C] text-white'
                       }`}
                     >
@@ -707,63 +635,48 @@ export function AdminAiAgentsHub({
           )}
         </div>
 
-        {/* Right: Live Real-Time Operations Monitor / Terminal Feed */}
-        <aside className="flex flex-col overflow-hidden rounded-[22px] border border-[#14171F]/12 bg-[#0E1118] text-[#E6EBF5] shadow-sm lg:col-span-5 dark:border-white/10">
-          <div className="flex items-center justify-between border-b border-white/10 bg-[#141925] px-4 py-3">
-            <div className="flex items-center gap-2">
-              <Terminal className="h-4 w-4 text-[#EF4444]" />
-              <span className="font-display text-xs font-black text-white">
-                شاشة النشاط الحي للوكلاء
-              </span>
-            </div>
-            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-emerald-400">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-              متصل بالسحابة
+        {/* Native Live Activity Feed — seamlessly matches light & dark Red Power surfaces */}
+        <aside className="rp-admin-surface overflow-hidden rounded-[22px] lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-[#14171F]/8 bg-[#F7F8FA]/85 px-4 py-3 dark:border-white/10 dark:bg-[#11151D]">
+            <p className="font-display text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+              سجل نشاط الوكلاء المباشر
+            </p>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#15803D] dark:text-[#86EFAC]">
+              <span className="h-2 w-2 rounded-full bg-[#15803D] dark:bg-[#86EFAC]" />
+              متصل
             </span>
           </div>
 
-          <div className="flex-1 space-y-2.5 overflow-y-auto p-3.5 text-xs">
-            {activityFeed.map((ev) => {
-              const dotClass =
-                ev.level === 'alert'
-                  ? 'bg-[#EF4444]'
-                  : ev.level === 'warn'
-                    ? 'bg-amber-400'
-                    : ev.level === 'success'
-                      ? 'bg-emerald-400'
-                      : 'bg-sky-400';
-              return (
-                <div
-                  key={ev.id}
-                  className="rounded-xl border border-white/8 bg-white/[0.03] p-2.5 transition-colors hover:bg-white/[0.06]"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-white">
-                      <span className={`h-2 w-2 rounded-full ${dotClass}`} />
-                      {ev.agentNameAr}
-                    </span>
-                    <span className="text-[10px] font-semibold text-[#8E99AD]">{ev.timeLabelAr}</span>
-                  </div>
-                  <p className="mt-1 text-[11.5px] leading-relaxed text-[#CBD3E1]">
-                    {ev.messageAr}
-                  </p>
-                  {ev.url && (
-                    <a
-                      href={ev.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-bold text-[#F28489] hover:underline"
-                    >
-                      <span>عرض السجل على GitHub</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
+          <div className="space-y-2.5 p-4">
+            {activityFeed.map((ev) => (
+              <div key={ev.id} className="rp-admin-subcard rounded-2xl p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                    {ev.agentNameAr}
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+                    {ev.timeLabelAr}
+                  </span>
                 </div>
-              );
-            })}
+                <p className="mt-1 text-xs leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
+                  {ev.messageAr}
+                </p>
+                {ev.url && (
+                  <a
+                    href={ev.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#B5141C] hover:underline"
+                  >
+                    <span>عرض التنفيذ على GitHub</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+            ))}
           </div>
         </aside>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

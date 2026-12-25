@@ -17,6 +17,7 @@
 
 ## Policies & Machine-Readable Discovery
 
+- **Official Support Email**: saadabdo380@gmail.com
 - [Privacy Policy](https://redpowe.app/privacy.html): Data protection and privacy details for Red Power Egypt customers.
 - [Refund Policy](https://redpowe.app/#policy-refund): Order guarantee and refund conditions.
 - [Terms & Conditions](https://redpowe.app/#policy-terms): Store usage and fulfillment terms.
