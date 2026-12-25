@@ -10,23 +10,36 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../data');
-const WORKFORCE_FILE = path.join(DATA_DIR, 'workforce.json');
+const DEFAULT_DATA_DIR = path.resolve(__dirname, '../data');
+const DEFAULT_WORKFORCE_FILE = path.join(DEFAULT_DATA_DIR, 'workforce.json');
 
 let cachedState: SharedWorkspaceState | null = null;
+let cachedFilePath: string | null = null;
 
-function ensureDataDir(): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+function resolveWorkforceFilePath(): string {
+  const override = (process.env.WORKFORCE_DATA_FILE || '').trim();
+  return override ? path.resolve(override) : DEFAULT_WORKFORCE_FILE;
+}
+
+function ensureDataDir(filePath: string): void {
+  const dir = path.dirname(filePath);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
   }
 }
 
+export function resetWorkforceStoreCacheForTest(): void {
+  cachedState = null;
+  cachedFilePath = null;
+}
+
 export function loadWorkforceState(live?: LiveStoreContextSnapshot): SharedWorkspaceState {
-  if (cachedState) return cachedState;
+  const targetFile = resolveWorkforceFilePath();
+  if (cachedState && cachedFilePath === targetFile) return cachedState;
 
   try {
-    if (fs.existsSync(WORKFORCE_FILE)) {
-      const raw = fs.readFileSync(WORKFORCE_FILE, 'utf-8');
+    if (fs.existsSync(targetFile)) {
+      const raw = fs.readFileSync(targetFile, 'utf-8');
       const parsed = JSON.parse(raw) as Partial<SharedWorkspaceState>;
       if (
         parsed &&
@@ -51,6 +64,7 @@ export function loadWorkforceState(live?: LiveStoreContextSnapshot): SharedWorks
           pendingApprovals: Array.isArray(parsed.pendingApprovals) ? parsed.pendingApprovals : [],
           spawnedSquads: Array.isArray(parsed.spawnedSquads) ? parsed.spawnedSquads : [],
         };
+        cachedFilePath = targetFile;
         return cachedState;
       }
     }
@@ -59,17 +73,20 @@ export function loadWorkforceState(live?: LiveStoreContextSnapshot): SharedWorks
   }
 
   cachedState = createInitialWorkspaceState(live ?? createDefaultLiveStoreContext());
+  cachedFilePath = targetFile;
   saveWorkforceState(cachedState);
   return cachedState;
 }
 
 export function saveWorkforceState(state: SharedWorkspaceState): SharedWorkspaceState {
+  const targetFile = resolveWorkforceFilePath();
   cachedState = state;
+  cachedFilePath = targetFile;
   try {
-    ensureDataDir();
-    const tmpFile = `${WORKFORCE_FILE}.tmp`;
+    ensureDataDir(targetFile);
+    const tmpFile = `${targetFile}.tmp`;
     fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2), 'utf-8');
-    fs.renameSync(tmpFile, WORKFORCE_FILE);
+    fs.renameSync(tmpFile, targetFile);
   } catch {
     // Keep in-memory state intact even on read-only filesystems
   }
