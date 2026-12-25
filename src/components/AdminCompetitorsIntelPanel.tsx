@@ -29,6 +29,12 @@ import {
   type PricingStrategySettings,
 } from '../services/aiAgentsService';
 import {
+  PUBG_FROST_MODE_ASSET,
+  PUBG_HERO_ERANGEL_ASSET,
+  PUBG_OFFICIAL_BATTLEGROUNDS_ASSET,
+  PUBG_OFFICIAL_PHARAOH_ASSET,
+  PUBG_OFFICIAL_SQUAD_ASSET,
+  PUBG_OFFICIAL_SUBZERO_ASSET,
   UC_1800_ASSET,
   UC_300_ASSET,
   UC_3850_ASSET,
@@ -45,6 +51,15 @@ const PACK_ARTWORK: Readonly<Record<string, string>> = {
   'uc-1800': UC_1800_ASSET,
   'uc-3850': UC_3850_ASSET,
   'uc-8100': UC_8100_ASSET,
+};
+
+const PACK_BG_ARTWORK: Readonly<Record<string, string>> = {
+  'uc-60': PUBG_HERO_ERANGEL_ASSET,
+  'uc-325': PUBG_OFFICIAL_SQUAD_ASSET,
+  'uc-660': PUBG_OFFICIAL_PHARAOH_ASSET,
+  'uc-1800': PUBG_FROST_MODE_ASSET,
+  'uc-3850': PUBG_OFFICIAL_SUBZERO_ASSET,
+  'uc-8100': PUBG_OFFICIAL_BATTLEGROUNDS_ASSET,
 };
 
 interface AdminCompetitorsIntelPanelProps {
@@ -360,272 +375,272 @@ export function AdminCompetitorsIntelPanel({
             </div>
           )}
 
-          {/* Package-by-Package Calm Structured Pricing Cards */}
-          <div className="space-y-4">
+          {/* Package-by-Package Separated Luxury Pricing Cards with PUBG Artwork Backdrop */}
+          <div className="space-y-5">
             {pricingRows.map((row) => {
               const packImg = PACK_ARTWORK[row.packageId];
+              const bgArt = PACK_BG_ARTWORK[row.packageId] ?? PUBG_HERO_ERANGEL_ASSET;
               const isAlreadyApplied = row.recommendedPriceEgp === row.currentStorePriceEgp;
-
-              // Subtle Price Positioning Scale (Cost -> Egypt Direct Avg)
-              const minScale = row.midasbuyCostEgp;
-              const maxScale = Math.max(
-                row.egyptDirectAvgEgp,
-                row.competitorMedianEgp,
-                row.currentStorePriceEgp,
-                row.recommendedPriceEgp,
-                minScale + 10,
+              const profitGainDelta = row.recommendedProfitEgp - row.netProfitInstapayEgp;
+              const savedVsMidasBase = Math.max(
+                0,
+                Math.round((row.baseMidasbuyCostEgp - row.midasbuyCostEgp) * 100) / 100,
               );
-              const span = Math.max(1, maxScale - minScale);
-              const clampPct = (val: number) =>
-                Math.max(2, Math.min(98, Math.round(((val - minScale) / span) * 100)));
-              const currentPct = clampPct(row.currentStorePriceEgp);
-              const recommendedPct = clampPct(row.recommendedPriceEgp);
-              const cheapestPct = clampPct(row.cheapestCompetitorPriceEgp);
 
               return (
                 <article
                   key={row.packageId}
-                  className="overflow-hidden rounded-[22px] border border-[#14171F]/10 bg-white shadow-2xs dark:border-white/10 dark:bg-[#141822]"
+                  className="relative overflow-hidden rounded-[24px] border border-[#14171F]/10 bg-white shadow-[0_10px_30px_-20px_rgba(15,19,28,0.18)] dark:border-white/10 dark:bg-[#141822]"
                 >
-                  {/* HEADER: Clean Package Identity + Calm Rank + Competitors Button Only */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#14171F]/6 bg-[#F7F8FA]/75 px-4 py-3 dark:border-white/8 dark:bg-[#1A1F2B]/70">
-                    <div className="flex min-w-0 items-center gap-3">
-                      {packImg && (
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#14171F]/8 bg-white p-1.5 dark:border-white/10 dark:bg-[#141822]">
-                          <img
-                            src={packImg}
-                            alt={row.labelAr}
-                            loading="lazy"
-                            className="h-8 w-8 object-contain"
-                          />
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <h4 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                          {row.labelAr}
-                        </h4>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#647084] dark:text-[#94A0B4]">
-                          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[10.5px] font-bold text-[#475061] dark:bg-[#141822] dark:text-[#B4BCCB]">
-                            <Award className="h-3 w-3 text-[#647084]" />
-                            <span>
-                              المركز #{row.redPowerMarketRank} / {row.competitorCount} · أرخص من {row.cheaperThanPct}%
-                            </span>
-                          </span>
-                          <span className="text-[10.5px] font-semibold text-[#647084] dark:text-[#848FA3]">
-                            · {row.positionLabelAr}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
+                  {/* Subtle Atmospheric PUBG Artwork Background (Light/Dark Eye-Friendly Scrim) */}
+                  <img
+                    src={bgArt}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-[0.08] grayscale-[20%] dark:opacity-[0.16]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-l from-white/95 via-white/90 to-white/84 dark:from-[#141822]/94 dark:via-[#141822]/88 dark:to-[#141822]/84"
+                  />
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedPackId(row.packageId);
-                        setSubTab('competitors');
-                      }}
-                      className="tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#14171F]/10 bg-white px-3.5 text-xs font-bold text-[#475061] transition hover:border-[#14171F]/25 hover:text-[#14171F] dark:border-white/10 dark:bg-[#141822] dark:text-[#B4BCCB] dark:hover:text-white"
-                    >
-                      <Globe className="h-3.5 w-3.5" />
-                      <span>المنافسين ({row.competitorCount})</span>
-                    </button>
-                  </div>
-
-                  {/* BODY: 5 BALANCED CENTERED CARDS (Midasbuy · Your Price · Cheapest · Suggested + Apply Square · Net Profit) */}
-                  <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 xl:grid-cols-5">
-                    {/* 1) Midasbuy Purchase Cost */}
-                    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA] p-3.5 text-center dark:border-white/8 dark:bg-[#1A1F2B]">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#647084] dark:text-[#94A0B4]">
-                        <ShoppingBag className="h-3.5 w-3.5" />
-                        <span>Midasbuy</span>
-                      </span>
-                      <p className="font-display tabular-nums mt-2 text-base font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                        {formatEgpExact(row.midasbuyCostEgp)}
-                      </p>
-                      <p className="tabular-nums mt-1 text-[10.5px] font-medium text-[#647084] dark:text-[#848FA3]">
-                        {row.midasbuyDiscountPct > 0 ? (
-                          <>
-                            <span className="line-through">{formatEgpExact(row.baseMidasbuyCostEgp)}</span>
-                            <span className="mr-1 font-semibold text-[#15803D] dark:text-[#86EFAC]">
-                              (-{row.midasbuyDiscountPct}%)
-                            </span>
-                          </>
-                        ) : (
-                          <span>سعر الشراء الرسمي</span>
+                  {/* Main 3-Zone Structured Grid */}
+                  <div className="relative grid grid-cols-1 items-stretch gap-4 p-4 sm:p-5 lg:grid-cols-12">
+                    {/* RIGHT ZONE (lg:col-span-4): LARGE UC ARTWORK + GOLD PRICES + INLINE EDIT */}
+                    <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#14171F]/8 bg-white/80 p-4 backdrop-blur-xs lg:col-span-4 dark:border-white/10 dark:bg-[#1A1F2B]/80">
+                      <div className="flex items-center gap-3.5">
+                        {packImg && (
+                          <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-[#C6932B]/25 bg-gradient-to-b from-[#FAF6EC] to-white p-2 shadow-xs sm:h-26 sm:w-26 dark:border-[#DFB962]/25 dark:from-[#231E15] dark:to-[#141822]">
+                            <img
+                              src={packImg}
+                              alt={row.labelAr}
+                              loading="lazy"
+                              className="h-20 w-20 object-contain drop-shadow-[0_8px_12px_rgba(15,19,28,0.22)] sm:h-22 sm:w-22"
+                            />
+                          </div>
                         )}
-                      </p>
+
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-[#F4F6F9] px-2 py-0.5 text-[10px] font-bold text-[#5A6476] dark:bg-[#141822] dark:text-[#94A0B4]">
+                            <Award className="h-3 w-3 text-[#B6862C] dark:text-[#E6C26E]" />
+                            <span>
+                              المركز #{row.redPowerMarketRank} / {row.competitorCount}
+                            </span>
+                          </span>
+
+                          <h4 className="font-display text-sm font-black leading-snug text-[#14171F] sm:text-base dark:text-[#F2F4F8]">
+                            {row.labelAr}
+                          </h4>
+
+                          {/* Gold Prices Showcase */}
+                          <div className="space-y-0.5 pt-0.5">
+                            <p className="font-display tabular-nums text-xl font-black text-[#A87A1E] sm:text-2xl dark:text-[#E6C26E]">
+                              {formatEgp(row.currentStorePriceEgp)}
+                            </p>
+                            <p className="tabular-nums flex items-center gap-1.5 text-[11px] font-bold text-[#647084] dark:text-[#94A0B4]">
+                              <ShoppingBag className="h-3 w-3 text-[#B6862C] dark:text-[#E6C26E]" />
+                              <span>Midasbuy:</span>
+                              <span className="font-extrabold text-[#A87A1E] dark:text-[#E6C26E]">
+                                {formatEgpExact(row.midasbuyCostEgp)}
+                              </span>
+                              {row.midasbuyDiscountPct > 0 && (
+                                <span className="text-[10px] line-through opacity-70">
+                                  {formatEgpExact(row.baseMidasbuyCostEgp)}
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Quick Store Price Edit Strip */}
+                      <div className="flex items-center justify-between gap-2 border-t border-[#14171F]/8 pt-2.5 dark:border-white/10">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5A6476] dark:text-[#94A0B4]">
+                          <Tag className="h-3.5 w-3.5 text-[#B6862C] dark:text-[#E6C26E]" />
+                          <span>تعديل سعرك:</span>
+                        </span>
+                        <label className="inline-flex items-center gap-1 rounded-xl border border-[#C6932B]/35 bg-white px-2.5 py-1 focus-within:border-[#A87A1E] dark:border-[#DFB962]/30 dark:bg-[#141822]">
+                          <input
+                            type="number"
+                            dir="ltr"
+                            min={10}
+                            value={row.currentStorePriceEgp}
+                            onChange={(e) => {
+                              const val = Math.round(Number(e.target.value));
+                              if (Number.isFinite(val) && val >= 10) {
+                                onApplyRecommendedPrice(row.packageId, val, row.labelAr);
+                              }
+                            }}
+                            aria-label={`تعديل سعر ${row.labelAr}`}
+                            className="font-display tabular-nums w-16 bg-transparent text-center text-sm font-black text-[#A87A1E] focus:outline-none dark:text-[#E6C26E]"
+                          />
+                          <span className="text-[10.5px] font-bold text-[#647084]">ج.م</span>
+                        </label>
+                      </div>
                     </div>
 
-                    {/* 2) Your Current Store Price (Editable cleanly right here) */}
-                    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA] p-3.5 text-center dark:border-white/8 dark:bg-[#1A1F2B]">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#647084] dark:text-[#94A0B4]">
-                        <Tag className="h-3.5 w-3.5" />
-                        <span>سعرك الحالي</span>
-                      </span>
-                      <label className="mt-2 inline-flex items-center justify-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-2.5 py-1 focus-within:border-[#14171F]/35 dark:border-white/12 dark:bg-[#141822]">
-                        <input
-                          type="number"
-                          dir="ltr"
-                          min={10}
-                          value={row.currentStorePriceEgp}
-                          onChange={(e) => {
-                            const val = Math.round(Number(e.target.value));
-                            if (Number.isFinite(val) && val >= 10) {
-                              onApplyRecommendedPrice(row.packageId, val, row.labelAr);
+                    {/* CENTER ZONE (lg:col-span-5): STACKED 2-ROW GRID — COMPETITOR TOP + SUGGESTED BOTTOM */}
+                    <div className="flex flex-col justify-between gap-3 lg:col-span-5">
+                      {/* TOP STACKED CARD: COMPETITOR PRICE & MARKET BENCHMARKS */}
+                      <div className="flex flex-1 flex-col justify-between rounded-2xl border border-[#14171F]/8 bg-white/80 p-3.5 backdrop-blur-xs dark:border-white/10 dark:bg-[#1A1F2B]/80">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#475061] dark:text-[#B4BCCB]">
+                            <Store className="h-3.5 w-3.5 text-[#B6862C] dark:text-[#E6C26E]" />
+                            <span>أسعار المنافسين بالسوق</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedPackId(row.packageId);
+                              setSubTab('competitors');
+                            }}
+                            className="tap-press inline-flex items-center gap-1 rounded-lg border border-[#14171F]/10 bg-[#F7F8FA] px-2.5 py-1 text-[10.5px] font-bold text-[#475061] transition hover:text-[#14171F] dark:border-white/10 dark:bg-[#141822] dark:text-[#B4BCCB]"
+                          >
+                            <Globe className="h-3 w-3" />
+                            <span>الـ {row.competitorCount} منافس</span>
+                          </button>
+                        </div>
+
+                        <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+                          <div className="rounded-xl bg-[#F7F8FA] px-2 py-2 dark:bg-[#141822]">
+                            <span className="block text-[10px] font-semibold text-[#647084]">أرخص منافس</span>
+                            <span className="font-display tabular-nums mt-0.5 block text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
+                              {formatEgp(row.cheapestCompetitorPriceEgp)}
+                            </span>
+                            <span className="block truncate text-[9.5px] font-medium text-[#647084]">
+                              {row.cheapestCompetitorNameAr}
+                            </span>
+                          </div>
+
+                          <div className="rounded-xl bg-[#F7F8FA] px-2 py-2 dark:bg-[#141822]">
+                            <span className="block text-[10px] font-semibold text-[#647084]">الربع الذهبي P25</span>
+                            <span className="font-display tabular-nums mt-0.5 block text-sm font-black text-[#A87A1E] dark:text-[#E6C26E]">
+                              {formatEgp(row.competitorP25Egp)}
+                            </span>
+                            <span className="block text-[9.5px] font-medium text-[#647084]">
+                              الوسيط {row.competitorMedianEgp}
+                            </span>
+                          </div>
+
+                          <div className="rounded-xl bg-[#F7F8FA] px-2 py-2 dark:bg-[#141822]">
+                            <span className="block text-[10px] font-semibold text-[#647084]">متوسط مصر</span>
+                            <span className="font-display tabular-nums mt-0.5 block text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
+                              {formatEgp(row.egyptDirectAvgEgp)}
+                            </span>
+                            <span className="block text-[9.5px] font-medium text-[#647084]">
+                              أرخص من {row.cheaperThanPct}%
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* BOTTOM STACKED CARD: EXPECTED PROFIT ON RIGHT + SUGGESTED PRICE & RED CHECKMARK ON LEFT */}
+                      <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#14171F]/8 bg-white/80 px-4 py-3.5 backdrop-blur-xs dark:border-white/10 dark:bg-[#1A1F2B]/80">
+                        {/* RIGHT SIDE: الربح المقترح ومقداره */}
+                        <div className="text-right">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#647084] dark:text-[#94A0B4]">
+                            <TrendingUp className="h-3.5 w-3.5 text-[#15803D] dark:text-[#86EFAC]" />
+                            <span>الربح المقترح</span>
+                          </span>
+                          <p className="font-display tabular-nums mt-0.5 text-lg font-black text-[#15803D] dark:text-[#86EFAC]">
+                            +{formatEgp(row.recommendedProfitEgp)}
+                          </p>
+                          <p className="text-[10.5px] font-semibold text-[#647084] dark:text-[#848FA3]">
+                            {profitGainDelta > 0
+                              ? `زيادة +${profitGainDelta} ج.م في كل طلب`
+                              : 'أفضل هامش متوازن للسوق'}
+                          </p>
+                        </div>
+
+                        {/* LEFT SIDE: السعر المقترح + علامة صح باللون الأحمر */}
+                        <div className="flex items-center gap-2.5 text-left">
+                          <div>
+                            <span className="block text-[11px] font-bold text-[#647084] dark:text-[#94A0B4]">
+                              السعر المقترح
+                            </span>
+                            <p className="font-display tabular-nums mt-0.5 text-lg font-black text-[#A87A1E] dark:text-[#E6C26E]">
+                              {formatEgp(row.recommendedPriceEgp)}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onApplyRecommendedPrice(row.packageId, row.recommendedPriceEgp, row.labelAr)
                             }
-                          }}
-                          aria-label={`تعديل سعر ${row.labelAr}`}
-                          className="font-display tabular-nums w-16 bg-transparent text-center text-base font-extrabold text-[#14171F] focus:outline-none dark:text-[#F2F4F8]"
-                        />
-                        <span className="text-[11px] font-semibold text-[#647084]">ج.م</span>
-                      </label>
-                      <p className="mt-1 text-[10.5px] font-medium text-[#647084] dark:text-[#848FA3]">
-                        تعديل فوري للمتجر
-                      </p>
-                    </div>
-
-                    {/* 3) Cheapest Competitor & Market Averages */}
-                    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA] p-3.5 text-center dark:border-white/8 dark:bg-[#1A1F2B]">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#647084] dark:text-[#94A0B4]">
-                        <Store className="h-3.5 w-3.5" />
-                        <span>أرخص منافس</span>
-                      </span>
-                      <p className="font-display tabular-nums mt-2 text-base font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                        {formatEgp(row.cheapestCompetitorPriceEgp)}
-                      </p>
-                      <p className="mt-1 max-w-full truncate text-[10.5px] font-medium text-[#647084] dark:text-[#848FA3]">
-                        {row.cheapestCompetitorNameAr} · مصر {row.egyptDirectAvgEgp}
-                      </p>
-                    </div>
-
-                    {/* 4) Suggested Smart Price + Compact Square Apply Icon Button Inside */}
-                    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#14171F]/10 bg-[#F7F8FA] p-3.5 text-center dark:border-white/10 dark:bg-[#1A1F2B]">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#647084] dark:text-[#94A0B4]">
-                        <Target className="h-3.5 w-3.5" />
-                        <span>السعر المقترح</span>
-                      </span>
-
-                      <div className="mt-2 flex items-center justify-center gap-2">
-                        <p className="font-display tabular-nums text-base font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                          {formatEgp(row.recommendedPriceEgp)}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onApplyRecommendedPrice(row.packageId, row.recommendedPriceEgp, row.labelAr)
-                          }
-                          title={isAlreadyApplied ? 'السعر معتمد بالفعل' : `اعتماد ${formatEgp(row.recommendedPriceEgp)}`}
-                          aria-label={`اعتماد السعر المقترح ${formatEgp(row.recommendedPriceEgp)} لباقة ${row.labelAr}`}
-                          className={`tap-press flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${
-                            isAlreadyApplied
-                              ? 'border border-[#14171F]/10 bg-white text-[#15803D] dark:border-white/10 dark:bg-[#141822] dark:text-[#86EFAC]'
-                              : 'bg-[#14171F] text-white hover:opacity-85 dark:bg-[#F2F4F8] dark:text-[#14171F]'
-                          }`}
-                        >
-                          {isAlreadyApplied ? (
-                            <CheckCircle2 className="h-4 w-4" strokeWidth={2.1} />
-                          ) : (
-                            <Check className="h-4 w-4" strokeWidth={2.4} />
-                          )}
-                        </button>
-                      </div>
-
-                      <p className="tabular-nums mt-1 text-[10.5px] font-semibold text-[#15803D] dark:text-[#86EFAC]">
-                        ربح مقترح +{row.recommendedProfitEgp} ج.م
-                      </p>
-                    </div>
-
-                    {/* 5) Current Net Profit (InstaPay vs Wallets) */}
-                    <div className="col-span-2 flex flex-col items-center justify-center rounded-2xl border border-[#14171F]/8 bg-[#F7F8FA] p-3.5 text-center sm:col-span-1 dark:border-white/8 dark:bg-[#1A1F2B]">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#647084] dark:text-[#94A0B4]">
-                        <Wallet className="h-3.5 w-3.5" />
-                        <span>صافي ربحك</span>
-                      </span>
-                      <div className="mt-2 flex items-center justify-center gap-3">
-                        <div>
-                          <span className="block text-[10px] font-medium text-[#647084]">إنستا باي</span>
-                          <span
-                            className={`font-display tabular-nums text-sm font-extrabold ${
-                              row.netProfitInstapayEgp > 0
-                                ? 'text-[#15803D] dark:text-[#86EFAC]'
-                                : 'text-[#647084]'
+                            title={
+                              isAlreadyApplied
+                                ? 'السعر معتمد بالفعل'
+                                : `اعتماد السعر المقترح ${formatEgp(row.recommendedPriceEgp)}`
+                            }
+                            aria-label={`اعتماد السعر المقترح ${formatEgp(row.recommendedPriceEgp)} لباقة ${row.labelAr}`}
+                            className={`tap-press flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
+                              isAlreadyApplied
+                                ? 'border border-[#B5141C]/25 bg-[#B5141C]/10 text-[#B5141C] dark:bg-[#B5141C]/20 dark:text-[#F28489]'
+                                : 'bg-[#B5141C] text-white shadow-sm hover:bg-[#991017]'
                             }`}
                           >
-                            {row.netProfitInstapayEgp >= 0 ? '+' : ''}
-                            {row.netProfitInstapayEgp} ج.م
-                          </span>
-                        </div>
-                        <span className="h-6 w-px bg-[#14171F]/10 dark:bg-white/10" aria-hidden="true" />
-                        <div>
-                          <span className="block text-[10px] font-medium text-[#647084]">محافظ</span>
-                          <span
-                            className={`font-display tabular-nums text-sm font-extrabold ${
-                              row.netProfitWalletEgp > 0
-                                ? 'text-[#15803D] dark:text-[#86EFAC]'
-                                : 'text-[#647084]'
-                            }`}
-                          >
-                            {row.netProfitWalletEgp >= 0 ? '+' : ''}
-                            {row.netProfitWalletEgp} ج.م
-                          </span>
+                            {isAlreadyApplied ? (
+                              <CheckCircle2 className="h-5 w-5" strokeWidth={2.2} />
+                            ) : (
+                              <Check className="h-5 w-5" strokeWidth={2.6} />
+                            )}
+                          </button>
                         </div>
                       </div>
-                      <p className="mt-1 text-[10.5px] font-medium text-[#647084] dark:text-[#848FA3]">
-                        الوسيط {row.competitorMedianEgp} · P25 {row.competitorP25Egp}
-                      </p>
                     </div>
-                  </div>
 
-                  {/* SUBTLE CALM PRICE SPECTRUM BAR */}
-                  <div className="px-4 pb-3">
-                    <div className="rounded-xl bg-[#F7F8FA]/80 px-3.5 py-2 dark:bg-[#1A1F2B]/70">
-                      <div dir="ltr" className="relative h-1.5 w-full rounded-full bg-[#14171F]/[0.08] dark:bg-white/10">
-                        <div
-                          className="absolute inset-y-0 left-0 rounded-full bg-[#475061]/30 dark:bg-white/25"
-                          style={{ width: `${recommendedPct}%` }}
-                        />
-                        <span
-                          title={`أرخص منافس: ${row.cheapestCompetitorPriceEgp} ج.م`}
-                          style={{ left: `${cheapestPct}%` }}
-                          className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white bg-[#848FA3] dark:border-[#141822]"
-                        />
-                        <span
-                          title={`السعر المقترح: ${row.recommendedPriceEgp} ج.م`}
-                          style={{ left: `${recommendedPct}%` }}
-                          className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white bg-[#15803D] dark:border-[#141822]"
-                        />
-                        <span
-                          title={`سعرك الحالي: ${row.currentStorePriceEgp} ج.م`}
-                          style={{ left: `${currentPct}%` }}
-                          className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#14171F] dark:border-[#141822] dark:bg-[#F2F4F8]"
-                        />
+                    {/* FAR-LEFT ZONE (lg:col-span-3): NET PROFIT ON TOP + OUR PRICE CIRCLE + DISCOUNT UNDERNEATH */}
+                    <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-[#14171F]/8 bg-white/80 p-3.5 text-center backdrop-blur-xs lg:col-span-3 dark:border-white/10 dark:bg-[#1A1F2B]/80">
+                      {/* TOP: Net Profit (صافي الربح على الشمال خالص) */}
+                      <div className="w-full">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#647084] dark:text-[#94A0B4]">
+                          <Wallet className="h-3.5 w-3.5 text-[#15803D] dark:text-[#86EFAC]" />
+                          <span>صافي الربح</span>
+                        </span>
+
+                        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                          <div className="rounded-xl bg-[#F7F8FA] px-2 py-1.5 dark:bg-[#141822]">
+                            <span className="block text-[9.5px] font-semibold text-[#647084]">إنستا باي</span>
+                            <span className="font-display tabular-nums text-xs font-black text-[#15803D] dark:text-[#86EFAC]">
+                              {row.netProfitInstapayEgp >= 0 ? '+' : ''}
+                              {row.netProfitInstapayEgp} ج.م
+                            </span>
+                          </div>
+                          <div className="rounded-xl bg-[#F7F8FA] px-2 py-1.5 dark:bg-[#141822]">
+                            <span className="block text-[9.5px] font-semibold text-[#647084]">محافظ</span>
+                            <span className="font-display tabular-nums text-xs font-black text-[#15803D] dark:text-[#86EFAC]">
+                              {row.netProfitWalletEgp >= 0 ? '+' : ''}
+                              {row.netProfitWalletEgp} ج.م
+                            </span>
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="tabular-nums mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-medium text-[#647084] dark:text-[#848FA3]">
-                        <span>التكلفة {formatEgpExact(minScale)}</span>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <span className="inline-flex items-center gap-1">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#14171F] dark:bg-[#F2F4F8]" />
-                            <span>سعرك {row.currentStorePriceEgp}</span>
+                      {/* BOTTOM: Circular Our-Price Ring + Discount Tag Underneath */}
+                      <div className="flex flex-col items-center">
+                        <div className="flex h-20 w-20 flex-col items-center justify-center rounded-full border-2 border-[#C6932B]/50 bg-gradient-to-b from-[#FAF6EC] to-white shadow-xs dark:border-[#E6C26E]/45 dark:from-[#241F16] dark:to-[#141822]">
+                          <span className="text-[9px] font-bold text-[#647084] dark:text-[#94A0B4]">سعرنا</span>
+                          <span className="font-display tabular-nums text-base font-black leading-none text-[#A87A1E] dark:text-[#E6C26E]">
+                            {row.currentStorePriceEgp}
                           </span>
-                          <span className="inline-flex items-center gap-1">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
-                            <span>المقترح {row.recommendedPriceEgp}</span>
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#848FA3]" />
-                            <span>أرخص منافس {row.cheapestCompetitorPriceEgp}</span>
-                          </span>
+                          <span className="mt-0.5 text-[9px] font-bold text-[#647084] dark:text-[#94A0B4]">ج.م</span>
                         </div>
-                        <span>متوسط مصر {formatEgp(maxScale)}</span>
+
+                        <span className="tabular-nums mt-2 inline-flex items-center gap-1 rounded-full border border-[#C6932B]/30 bg-[#FAF6EC] px-2.5 py-0.5 text-[10px] font-extrabold text-[#9A6E1B] dark:border-[#DFB962]/25 dark:bg-[#231E15] dark:text-[#E6C26E]">
+                          {row.midasbuyDiscountPct > 0
+                            ? `خصم -${row.midasbuyDiscountPct}% · وفر ${formatEgpExact(savedVsMidasBase)}`
+                            : `أرخص من ${row.cheaperThanPct}% من السوق`}
+                        </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* PURE CENTERED ANALYTICAL TEXT — NO COLORED BOX BEHIND IT */}
-                  <div className="border-t border-[#14171F]/6 px-5 py-3 text-center dark:border-white/8">
-                    <p className="text-xs leading-relaxed font-medium text-[#475061] dark:text-[#B4BCCB]">
-                      <span className="font-bold text-[#15803D] dark:text-[#86EFAC]">التحليل: </span>
+                  {/* PURE CENTERED ANALYTICAL FOOTER — CLEAN TEXT ONLY */}
+                  <div className="relative border-t border-[#14171F]/8 bg-white/75 px-5 py-3 text-center backdrop-blur-xs dark:border-white/8 dark:bg-[#141822]/75">
+                    <p className="text-xs leading-relaxed font-semibold text-[#475061] dark:text-[#B4BCCB]">
+                      <span className="font-extrabold text-[#15803D] dark:text-[#86EFAC]">التحليل: </span>
                       {row.businessInsightAr}
                     </p>
                   </div>
