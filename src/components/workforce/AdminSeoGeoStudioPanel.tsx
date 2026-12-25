@@ -100,21 +100,19 @@ export function AdminSeoGeoStudioPanel({
   ];
 
   return (
-    <div data-testid="seo-geo-studio-panel" className="space-y-4">
+    <div data-testid="seo-geo-studio-panel" className="mx-auto max-w-5xl space-y-4">
       {/* Live SEO & GEO Readiness Scorecard */}
-      <div className="rounded-[22px] border border-[#14171F]/10 bg-white/85 p-4 backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/85">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+      <div className="rounded-[24px] border border-[#14171F]/10 bg-white/95 p-4 shadow-xs backdrop-blur-md sm:p-5 dark:border-white/10 dark:bg-[#141822]/92">
+        <div className="flex flex-col items-center gap-2.5 text-center">
+          <div className="flex items-center justify-center gap-2">
             <Globe className="h-4.5 w-4.5 text-[#0369A1] dark:text-[#7DD3FC]" />
-            <div>
-              <h3 className="font-display text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
-                لوحة تصدر البحث وثقة الذكاء الاصطناعي (SEO + GEO)
-              </h3>
-              <p className="text-[11px] text-[#5A6476] dark:text-[#94A0B4]">
-                تغطية Google Search Console · ProductGroup · Gemini / ChatGPT / AI Overviews
-              </p>
-            </div>
+            <h3 className="font-display text-sm font-black text-[#0F172A] dark:text-[#F2F4F8]">
+              لوحة تصدر البحث وثقة الذكاء الاصطناعي (SEO + GEO)
+            </h3>
           </div>
+          <p className="text-[11px] text-[#5B6478] dark:text-[#94A0B4]">
+            تغطية Google Search Console · ProductGroup · Gemini / ChatGPT / AI Overviews
+          </p>
 
           <a
             href="https://github.com/ABDO-SA3D/redpower-pubg/settings/pages"

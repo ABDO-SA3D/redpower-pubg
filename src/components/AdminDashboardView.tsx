@@ -1,5 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import QRCode from 'qrcode';
+import Chip from '@mui/material/Chip';
 import {
   AlertCircle,
   ArrowUpLeft,
@@ -31,6 +33,7 @@ import {
   Package,
   Phone,
   PieChart,
+  QrCode,
   RotateCcw,
   Search,
   Send,
@@ -58,6 +61,11 @@ import { RedPowerRibbonLogo } from './RedPowerLogo';
 import { AdminCouponsStudio } from './AdminCouponsStudio';
 import { AdminAccountsPanel, AdminPricesPanel } from './AdminSiteCmsPanels';
 import { AdminWebStudio } from './AdminWebStudio';
+import { BorderBeam } from './magicui/border-beam';
+import { MagicCard } from './magicui/magic-card';
+import { NumberTicker } from './magicui/number-ticker';
+import { ShimmerButton } from './magicui/shimmer-button';
+import { WorkforceMuiProvider } from './workforce/WorkforceMuiProvider';
 
 const LazyAdminAiAgentsHub = lazy(() =>
   import('./AdminAiAgentsHub').then((m) => ({ default: m.AdminAiAgentsHub })),
@@ -544,6 +552,7 @@ export function AdminDashboardView({
   const [ewalletDraft, setEwalletDraft] = useState<string>(storeSettings.ewalletNumber);
   const [ewalletRecDraft, setEwalletRecDraft] = useState<string>(storeSettings.ewalletRecipient);
   const [settingsSaving, setSettingsSaving] = useState<boolean>(false);
+  const [storeQrDataUrl, setStoreQrDataUrl] = useState<string>('');
   const [settingsFeedback, setSettingsFeedback] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -552,6 +561,22 @@ export function AdminDashboardView({
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void QRCode.toDataURL('https://redpowe.app/', {
+      width: 320,
+      margin: 1,
+      color: { dark: '#0F172A', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (active) setStoreQrDataUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     setWhatsappDraft(storeSettings.whatsappNumber);
@@ -1301,9 +1326,10 @@ export function AdminDashboardView({
   const activeOrderRank = activeOrder ? queueRankMap.get(activeOrder.orderNumber) : undefined;
 
   return (
+    <WorkforceMuiProvider>
     <div
       data-testid="admin-dashboard-view"
-      className="relative flex min-h-screen overflow-x-clip bg-[#F3F5F8] text-[#14171F] dark:bg-[#0B0D12] dark:text-[#F2F4F8]"
+      className="relative flex min-h-screen overflow-x-clip bg-[#F4F6FA] text-[#0F172A] dark:bg-[#0B0D12] dark:text-[#F2F4F8]"
     >
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <img
@@ -1418,29 +1444,16 @@ export function AdminDashboardView({
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3 text-right">
-              <div className="flex items-center gap-3">
+            <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-12">
+              <div className="flex items-center gap-2 md:col-span-3">
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
                   aria-label="فتح القائمة الجانبية"
-                  className="rp-admin-surface tap-press flex h-10 w-10 items-center justify-center rounded-xl text-[#14171F] lg:hidden dark:text-[#F2F4F8]"
+                  className="rp-admin-surface tap-press flex h-10 w-10 items-center justify-center rounded-xl text-[#0F172A] lg:hidden dark:text-[#F2F4F8]"
                 >
                   <Menu className="h-5 w-5" />
                 </button>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="font-display text-lg font-extrabold text-[#14171F] sm:text-xl dark:text-[#F2F4F8]">
-                      {activeMeta.title}
-                    </h1>
-                  </div>
-                  <p className="mt-0.5 text-[11.5px] text-[#6C7689] dark:text-[#848FA3]">
-                    {activeMeta.subtitle}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
                 {adminTab === 'overview' && (
                   <div className="rp-admin-surface inline-flex rounded-xl p-0.5 text-xs font-bold">
                     {(
@@ -1457,8 +1470,8 @@ export function AdminDashboardView({
                         onClick={() => setTimeRange(rng.id)}
                         className={`rounded-lg px-2.5 py-1.5 transition-colors ${
                           timeRange === rng.id
-                            ? 'bg-[#14171F] text-white dark:bg-[#F2F4F8] dark:text-[#14171F]'
-                            : 'text-[#6C7689] hover:text-[#14171F] dark:text-[#848FA3]'
+                            ? 'bg-[#0F172A] text-white dark:bg-[#F2F4F8] dark:text-[#0F172A]'
+                            : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#848FA3]'
                         }`}
                       >
                         {rng.label}
@@ -1466,7 +1479,18 @@ export function AdminDashboardView({
                     ))}
                   </div>
                 )}
+              </div>
 
+              <div className="text-center md:col-span-6">
+                <h1 className="font-display text-lg font-black text-[#0F172A] sm:text-xl dark:text-[#F2F4F8]">
+                  {activeMeta.title}
+                </h1>
+                <p className="mt-0.5 text-[11.5px] font-semibold text-[#5B6478] dark:text-[#848FA3]">
+                  {activeMeta.subtitle}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 md:col-span-3">
                 {analytics.allPending > 0 && (
                   <button
                     type="button"
@@ -1474,10 +1498,10 @@ export function AdminDashboardView({
                       setStatusFilter('pending_review');
                       setAdminTab('orders');
                     }}
-                    className="rp-red-glass-card tap-press inline-flex min-h-[38px] items-center gap-2 rounded-xl px-4 text-xs font-bold text-white"
+                    className="rp-red-glass-card tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white"
                   >
                     <Flame className="h-3.5 w-3.5" />
-                    <span>{analytics.allPending} طلب مطلوب شحنه أولاً</span>
+                    <span>{analytics.allPending} طلب للشحن</span>
                   </button>
                 )}
 
@@ -1487,10 +1511,10 @@ export function AdminDashboardView({
                     onClick={handleExportCsv}
                     disabled={visibleOrders.length === 0}
                     data-testid="admin-export-csv-btn"
-                    className="rp-admin-surface tap-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#14171F] disabled:opacity-45 dark:text-[#F2F4F8]"
+                    className="rp-admin-surface tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#0F172A] disabled:opacity-45 dark:text-[#F2F4F8]"
                   >
-                    <Download className="h-3.5 w-3.5 text-[#B5141C]" />
-                    <span>تصدير CSV</span>
+                    <Download className="h-3.5 w-3.5 text-[#990F17]" />
+                    <span>CSV</span>
                   </button>
                 )}
               </div>
@@ -1500,40 +1524,45 @@ export function AdminDashboardView({
           {adminTab === 'overview' && (
             <div className="space-y-5">
               <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rp-admin-surface rounded-[20px] p-5 text-right">
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#14171F] text-white dark:bg-[#F2F4F8] dark:text-[#14171F]">
-                      <TrendingUp className="h-4.5 w-4.5" strokeWidth={2} />
-                    </span>
-                    <span className="text-[11px] font-bold text-[#6C7689] dark:text-[#848FA3]">
-                      الإيرادات المعتمدة
-                    </span>
+                <MagicCard>
+                  <div className="p-5 text-right">
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F172A] text-white dark:bg-[#F2F4F8] dark:text-[#0F172A]">
+                        <TrendingUp className="h-4.5 w-4.5" strokeWidth={2} />
+                      </span>
+                      <span className="text-[11px] font-bold text-[#64748B] dark:text-[#848FA3]">
+                        الإيرادات المعتمدة
+                      </span>
+                    </div>
+                    <p className="font-display tabular-nums mt-4 text-2xl font-black text-[#0F172A] dark:text-[#F2F4F8]">
+                      <NumberTicker value={analytics.totalRevenue} />{' '}
+                      <span className="text-xs font-bold text-[#64748B]">ج.م</span>
+                    </p>
+                    <p className="mt-1 text-[11px] text-[#64748B] dark:text-[#848FA3]">
+                      متوسط الطلب: {formatEgp(analytics.avgOrderEgp)}
+                    </p>
                   </div>
-                  <p className="font-display tabular-nums mt-4 text-2xl font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    {formatEgp(analytics.totalRevenue)}
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                    متوسط الطلب: {formatEgp(analytics.avgOrderEgp)}
-                  </p>
-                </div>
+                </MagicCard>
 
-                <div className="rp-admin-surface rounded-[20px] p-5 text-right">
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#14171F]/[0.07] text-[#9A6E1B] dark:bg-white/10 dark:text-[#DFB962]">
-                      <Coins className="h-4.5 w-4.5" strokeWidth={2} />
-                    </span>
-                    <span className="text-[11px] font-bold text-[#6C7689] dark:text-[#848FA3]">
-                      إجمالي الشدات
-                    </span>
+                <MagicCard gradientFrom="#9E741F" gradientTo="#E3BE68">
+                  <div className="p-5 text-right">
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#9E741F]/12 text-[#9E741F] dark:bg-[#E3BE68]/15 dark:text-[#E3BE68]">
+                        <Coins className="h-4.5 w-4.5" strokeWidth={2} />
+                      </span>
+                      <span className="text-[11px] font-bold text-[#64748B] dark:text-[#848FA3]">
+                        إجمالي الشدات
+                      </span>
+                    </div>
+                    <p className="font-display tabular-nums mt-4 text-2xl font-black text-[#9E741F] dark:text-[#E3BE68]">
+                      <NumberTicker value={analytics.totalUc} />{' '}
+                      <span className="text-xs font-bold text-[#64748B]">UC</span>
+                    </p>
+                    <p className="mt-1 text-[11px] text-[#64748B] dark:text-[#848FA3]">
+                      عبر {analytics.rangedCount} طلب في الفترة المختارة
+                    </p>
                   </div>
-                  <p className="font-display tabular-nums mt-4 text-2xl font-extrabold text-[#9A6E1B] dark:text-[#DFB962]">
-                    {formatUc(analytics.totalUc)}{' '}
-                    <span className="text-xs font-bold text-[#6C7689]">UC</span>
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                    عبر {analytics.rangedCount} طلب في الفترة المختارة
-                  </p>
-                </div>
+                </MagicCard>
 
                 <button
                   type="button"
@@ -1541,8 +1570,9 @@ export function AdminDashboardView({
                     setStatusFilter('pending_review');
                     setAdminTab('orders');
                   }}
-                  className="rp-red-glass-card tap-press rounded-[20px] p-5 text-right text-white transition-transform hover:-translate-y-0.5"
+                  className="rp-red-glass-card tap-press relative overflow-hidden rounded-[22px] p-5 text-right text-white transition-transform hover:-translate-y-0.5"
                 >
+                  <BorderBeam size={90} duration={9} colorFrom="#FFFFFF" colorTo="#F28489" borderWidth={1.3} />
                   <div className="flex items-center justify-between">
                     <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/18 text-white backdrop-blur-sm">
                       <Flame className="h-4.5 w-4.5" strokeWidth={2} />
@@ -1551,33 +1581,35 @@ export function AdminDashboardView({
                       مطلوب شحنها أولاً
                     </span>
                   </div>
-                  <p className="font-display tabular-nums mt-4 text-2xl font-extrabold text-white">
-                    {analytics.allPending}
+                  <p className="font-display tabular-nums mt-4 text-2xl font-black text-white">
+                    <NumberTicker value={analytics.allPending} />
                   </p>
-                  <p className="mt-1 text-[11px] text-white/80">
+                  <p className="mt-1 text-[11px] text-white/85">
                     جاري العمل عليها حالياً: {analytics.allProcessing}
                   </p>
                 </button>
 
-                <div className="rp-admin-surface rounded-[20px] p-5 text-right">
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#14171F]/[0.07] text-[#14171F] dark:bg-white/10 dark:text-[#F2F4F8]">
-                      <CheckCircle2 className="h-4.5 w-4.5" strokeWidth={2} />
-                    </span>
-                    <span className="text-[11px] font-bold text-[#6C7689] dark:text-[#848FA3]">
-                      الإتمام وسرعة الشحن
-                    </span>
+                <MagicCard gradientFrom="#15803D" gradientTo="#38BDF8">
+                  <div className="p-5 text-right">
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#15803D]/12 text-[#15803D] dark:bg-[#4ADE80]/15 dark:text-[#86EFAC]">
+                        <CheckCircle2 className="h-4.5 w-4.5" strokeWidth={2} />
+                      </span>
+                      <span className="text-[11px] font-bold text-[#64748B] dark:text-[#848FA3]">
+                        الإتمام وسرعة الشحن
+                      </span>
+                    </div>
+                    <p className="font-display tabular-nums mt-4 text-2xl font-black text-[#15803D] dark:text-[#86EFAC]">
+                      <NumberTicker value={analytics.completionRate} suffix="%" />
+                    </p>
+                    <p className="mt-1 text-[11px] text-[#64748B] dark:text-[#848FA3]">
+                      تم الشحن: {analytics.rangedCompleted}
+                      {analytics.avgFulfillmentMin > 0
+                        ? ` · متوسط ${analytics.avgFulfillmentMin} د`
+                        : ` · مرفوض: ${analytics.allRejected}`}
+                    </p>
                   </div>
-                  <p className="font-display tabular-nums mt-4 text-2xl font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    {analytics.completionRate}%
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                    تم الشحن: {analytics.rangedCompleted}
-                    {analytics.avgFulfillmentMin > 0
-                      ? ` · متوسط ${analytics.avgFulfillmentMin} د`
-                      : ` · مرفوض: ${analytics.allRejected}`}
-                  </p>
-                </div>
+                </MagicCard>
               </section>
 
               <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -2560,35 +2592,41 @@ export function AdminDashboardView({
           )}
 
           {adminTab === 'reviews' && (
-            <section className="space-y-4 text-right">
+            <section className="mx-auto max-w-5xl space-y-4 text-right">
               <div className="grid grid-cols-3 gap-3.5">
-                <div className="rp-admin-surface rounded-[18px] p-4">
-                  <p className="text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
-                    إجمالي التقييمات
-                  </p>
-                  <p className="font-display tabular-nums mt-1 text-2xl font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    {reviews.length}
-                  </p>
-                </div>
-                <div className="rp-admin-surface rounded-[18px] p-4">
-                  <p className="text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
-                    متوسط التقييم
-                  </p>
-                  <p className="font-display tabular-nums mt-1 text-2xl font-extrabold text-[#9A6E1B] dark:text-[#DFB962]">
-                    {reviews.length > 0
-                      ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
-                      : '5.0'}{' '}
-                    ★
-                  </p>
-                </div>
-                <div className="rp-admin-surface rounded-[18px] p-4">
-                  <p className="text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
-                    تقييمات 5 نجوم
-                  </p>
-                  <p className="font-display tabular-nums mt-1 text-2xl font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    {reviews.filter((r) => r.rating === 5).length}
-                  </p>
-                </div>
+                <MagicCard>
+                  <div className="p-4 text-center">
+                    <p className="text-[11px] font-bold text-[#64748B] dark:text-[#848FA3]">
+                      إجمالي التقييمات
+                    </p>
+                    <p className="font-display tabular-nums mt-1 text-2xl font-black text-[#0F172A] dark:text-[#F2F4F8]">
+                      <NumberTicker value={reviews.length} />
+                    </p>
+                  </div>
+                </MagicCard>
+                <MagicCard gradientFrom="#9E741F" gradientTo="#E3BE68">
+                  <div className="p-4 text-center">
+                    <p className="text-[11px] font-bold text-[#64748B] dark:text-[#848FA3]">
+                      متوسط التقييم
+                    </p>
+                    <p className="font-display tabular-nums mt-1 text-2xl font-black text-[#9E741F] dark:text-[#E3BE68]">
+                      {reviews.length > 0
+                        ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
+                        : '5.0'}{' '}
+                      ★
+                    </p>
+                  </div>
+                </MagicCard>
+                <MagicCard gradientFrom="#15803D" gradientTo="#4ADE80">
+                  <div className="p-4 text-center">
+                    <p className="text-[11px] font-bold text-[#64748B] dark:text-[#848FA3]">
+                      تقييمات 5 نجوم
+                    </p>
+                    <p className="font-display tabular-nums mt-1 text-2xl font-black text-[#15803D] dark:text-[#86EFAC]">
+                      <NumberTicker value={reviews.filter((r) => r.rating === 5).length} />
+                    </p>
+                  </div>
+                </MagicCard>
               </div>
 
               {reviewFeedback && (
@@ -2687,211 +2725,254 @@ export function AdminDashboardView({
           )}
 
           {adminTab === 'settings' && (
-            <section className="grid grid-cols-1 items-start gap-5 text-right lg:grid-cols-12">
+            <section className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-5 text-right lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-7">
-                <div className="rp-admin-surface rounded-[22px] p-5">
-                  <div className="flex items-center justify-between border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-9 w-16 items-center justify-center rounded-xl bg-white p-1.5 shadow-2xs">
-                        <img src={instapayLogo} alt="InstaPay" className="max-h-full max-w-full object-contain" />
-                      </span>
-                      <div>
-                        <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                          إعدادات إنستا باي (InstaPay)
-                        </h3>
-                        <p className="text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                          العنوان الفوري الذي يحوّل عليه العملاء بدون عمولة
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#475061] dark:text-[#B4BCCB]">
-                        عنوان إنستا باي (IPA) *
-                      </label>
-                      <input
-                        type="text"
-                        dir="ltr"
-                        value={instapayDraft}
-                        onChange={(e) => setInstapayDraft(e.target.value)}
-                        placeholder="name@instapay"
-                        className="font-mono-num mt-1 min-h-[42px] w-full rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 text-left text-xs font-bold text-[#14171F] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#475061] dark:text-[#B4BCCB]">
-                        اسم المستلم الظاهر للعميل *
-                      </label>
-                      <input
-                        type="text"
-                        value={instapayRecDraft}
-                        onChange={(e) => setInstapayRecDraft(e.target.value)}
-                        className="mt-1 min-h-[42px] w-full rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 text-xs font-bold text-[#14171F] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rp-admin-surface rounded-[22px] p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                    <div>
-                      <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                        المحافظ الإلكترونية المصرية
-                      </h3>
-                      <p className="text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                        فودافون كاش · أورانج كاش · اتصالات e& · WE Pay
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {[vodafoneLogo, orangeLogo, eandLogo, weLogo].map((logo, i) => (
-                        <span
-                          key={i}
-                          className="flex h-7 w-10 items-center justify-center rounded-lg bg-white p-1 shadow-2xs"
-                        >
-                          <img src={logo} alt="" className="max-h-full max-w-full object-contain" />
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#475061] dark:text-[#B4BCCB]">
-                        رقم المحفظة وإنستا باي بالهاتف *
-                      </label>
-                      <input
-                        type="text"
-                        dir="ltr"
-                        value={ewalletDraft}
-                        onChange={(e) => setEwalletDraft(e.target.value)}
-                        placeholder="010xxxxxxxx"
-                        className="font-mono-num mt-1 min-h-[42px] w-full rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 text-left text-xs font-bold text-[#14171F] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#475061] dark:text-[#B4BCCB]">
-                        اسم مستلم المحافظ *
-                      </label>
-                      <input
-                        type="text"
-                        value={ewalletRecDraft}
-                        onChange={(e) => setEwalletRecDraft(e.target.value)}
-                        className="mt-1 min-h-[42px] w-full rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 text-xs font-bold text-[#14171F] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rp-admin-surface rounded-[22px] p-5">
-                  <div className="flex items-center gap-2.5 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-                    <span className="btn-crimson-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white">
-                      <MessageCircle className="h-4.5 w-4.5" />
-                    </span>
-                    <div>
-                      <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                        رقم واتساب المتجر والدعم الفني
-                      </h3>
-                      <p className="text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                        يظهر للعملاء في الهيرو وخطوة تأكيد الطلب (اتركه فارغاً لإخفائه)
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4">
-                    <input
-                      type="text"
-                      dir="ltr"
-                      value={whatsappDraft}
-                      onChange={(e) => setWhatsappDraft(e.target.value)}
-                      placeholder="2010xxxxxxxx"
-                      className="font-display min-h-[42px] w-full rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 text-left text-sm font-bold tracking-wide text-[#14171F] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-                    />
-                  </div>
-
-                  {settingsFeedback && (
-                    <p
-                      role={settingsFeedback.type === 'error' ? 'alert' : 'status'}
-                      className={`mt-3.5 rounded-xl px-3.5 py-2.5 text-xs font-bold ${
-                        settingsFeedback.type === 'success'
-                          ? 'bg-[#14171F] text-white dark:bg-[#F2F4F8] dark:text-[#14171F]'
-                          : 'btn-crimson-gradient text-white'
-                      }`}
-                    >
-                      {settingsFeedback.text}
-                    </p>
-                  )}
-
-                  <button
-                    type="button"
-                    disabled={settingsSaving}
-                    onClick={() => void handleSaveSettingsClick()}
-                    data-testid="admin-save-settings-btn"
-                    className="rp-red-glass-card tap-press mt-4 inline-flex min-h-[46px] w-full items-center justify-center rounded-xl px-5 text-sm font-extrabold text-white disabled:opacity-60"
-                  >
-                    {settingsSaving ? 'جاري الحفظ...' : 'حفظ ونشر إعدادات الدفع والواتساب'}
-                  </button>
-                </div>
-              </div>
-
-              <aside className="lg:sticky lg:top-5 lg:col-span-5">
-                <div className="rp-admin-surface overflow-hidden rounded-[22px]">
-                  <div className="border-b border-[#14171F]/8 bg-[#F7F8FA]/85 px-4 py-3 dark:border-white/10 dark:bg-[#11151D]">
-                    <p className="font-display text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                      معاينة بيانات الدفع كما يراها العميل
-                    </p>
-                  </div>
-
-                  <div className="space-y-3 p-4">
-                    <div className="rp-admin-subcard rounded-2xl p-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-[#6C7689]">إنستا باي</span>
-                        <span className="flex h-6 w-14 items-center justify-center rounded-md bg-white px-1">
+                <MagicCard>
+                  <div className="p-5">
+                    <div className="flex items-center justify-between border-b border-[#14171F]/8 pb-3 dark:border-white/10">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-10 w-18 items-center justify-center rounded-xl border border-[#14171F]/8 bg-white p-1.5 shadow-2xs">
                           <img src={instapayLogo} alt="InstaPay" className="max-h-full max-w-full object-contain" />
                         </span>
-                      </div>
-                      <p dir="ltr" className="font-mono-num mt-2 text-right text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
-                        {instapayDraft || '—'}
-                      </p>
-                      <p className="mt-0.5 text-[11px] font-semibold text-[#475061] dark:text-[#B4BCCB]">
-                        المستلم: {instapayRecDraft || '—'}
-                      </p>
-                    </div>
-
-                    <div className="rp-admin-subcard rounded-2xl p-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-[#6C7689]">المحافظ المصرية</span>
-                        <div className="flex items-center gap-1">
-                          {[vodafoneLogo, orangeLogo, eandLogo, weLogo].map((logo, idx) => (
-                            <span key={idx} className="flex h-5 w-7 items-center justify-center rounded bg-white p-0.5">
-                              <img src={logo} alt="" className="max-h-full max-w-full object-contain" />
-                            </span>
-                          ))}
+                        <div>
+                          <h3 className="font-display text-sm font-black text-[#0F172A] dark:text-[#F2F4F8]">
+                            إعدادات إنستا باي (InstaPay)
+                          </h3>
+                          <p className="text-[11px] text-[#64748B] dark:text-[#848FA3]">
+                            العنوان الفوري الذي يحوّل عليه العملاء بدون عمولة (0%)
+                          </p>
                         </div>
                       </div>
-                      <p dir="ltr" className="font-mono-num mt-2 text-right text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
-                        {ewalletDraft || '—'}
-                      </p>
-                      <p className="mt-0.5 text-[11px] font-semibold text-[#475061] dark:text-[#B4BCCB]">
-                        المستلم: {ewalletRecDraft || '—'}
-                      </p>
+                      <Chip size="small" color="success" variant="outlined" label="0 عمولة" sx={{ height: 22 }} />
                     </div>
 
-                    <div className="rp-admin-subcard rounded-2xl p-4">
-                      <p className="text-[11px] font-bold text-[#6C7689]">واتساب الدعم</p>
-                      {whatsappDraft.replace(/\D/g, '').length >= 10 ? (
-                        <p dir="ltr" className="font-display mt-1.5 text-right text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
-                          +{whatsappDraft.replace(/\D/g, '')}
-                        </p>
-                      ) : (
-                        <p className="mt-1.5 text-xs font-semibold text-[#6C7689]">
-                          مخفي حالياً — أدخل رقم الواتساب لتفعيل الزر في المتجر
-                        </p>
-                      )}
+                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#475569] dark:text-[#B4BCCB]">
+                          عنوان إنستا باي (IPA) *
+                        </label>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={instapayDraft}
+                          onChange={(e) => setInstapayDraft(e.target.value)}
+                          placeholder="name@instapay"
+                          className="font-mono-num mt-1 min-h-[42px] w-full rounded-xl border border-[#14171F]/12 bg-[#F4F6FA] px-3.5 text-left text-xs font-bold text-[#0F172A] focus-visible:border-[#990F17] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#475569] dark:text-[#B4BCCB]">
+                          اسم المستلم الظاهر للعميل *
+                        </label>
+                        <input
+                          type="text"
+                          value={instapayRecDraft}
+                          onChange={(e) => setInstapayRecDraft(e.target.value)}
+                          className="mt-1 min-h-[42px] w-full rounded-xl border border-[#14171F]/12 bg-[#F4F6FA] px-3.5 text-xs font-bold text-[#0F172A] focus-visible:border-[#990F17] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
+                </MagicCard>
+
+                <MagicCard>
+                  <div className="p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
+                      <div>
+                        <h3 className="font-display text-sm font-black text-[#0F172A] dark:text-[#F2F4F8]">
+                          المحافظ الإلكترونية المصرية
+                        </h3>
+                        <p className="text-[11px] text-[#64748B] dark:text-[#848FA3]">
+                          فودافون كاش · أورانج كاش · اتصالات e& · WE Pay
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 rounded-xl border border-[#14171F]/8 bg-white px-2 py-1 shadow-2xs">
+                        {[vodafoneLogo, orangeLogo, eandLogo, weLogo].map((logo, i) => (
+                          <span key={i} className="flex h-6 w-9 items-center justify-center p-0.5">
+                            <img src={logo} alt="" className="max-h-full max-w-full object-contain" />
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#475569] dark:text-[#B4BCCB]">
+                          رقم المحفظة وإنستا باي بالهاتف *
+                        </label>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={ewalletDraft}
+                          onChange={(e) => setEwalletDraft(e.target.value)}
+                          placeholder="010xxxxxxxx"
+                          className="font-mono-num mt-1 min-h-[42px] w-full rounded-xl border border-[#14171F]/12 bg-[#F4F6FA] px-3.5 text-left text-xs font-bold text-[#0F172A] focus-visible:border-[#990F17] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#475569] dark:text-[#B4BCCB]">
+                          اسم مستلم المحافظ *
+                        </label>
+                        <input
+                          type="text"
+                          value={ewalletRecDraft}
+                          onChange={(e) => setEwalletRecDraft(e.target.value)}
+                          className="mt-1 min-h-[42px] w-full rounded-xl border border-[#14171F]/12 bg-[#F4F6FA] px-3.5 text-xs font-bold text-[#0F172A] focus-visible:border-[#990F17] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </MagicCard>
+
+                <MagicCard>
+                  <div className="p-5">
+                    <div className="flex items-center gap-2.5 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
+                      <span className="btn-crimson-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white">
+                        <MessageCircle className="h-4.5 w-4.5" />
+                      </span>
+                      <div>
+                        <h3 className="font-display text-sm font-black text-[#0F172A] dark:text-[#F2F4F8]">
+                          رقم واتساب المتجر والدعم الفني
+                        </h3>
+                        <p className="text-[11px] text-[#64748B] dark:text-[#848FA3]">
+                          يظهر للعملاء في الهيرو وخطوة تأكيد الطلب (اتركه فارغاً لإخفائه)
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={whatsappDraft}
+                        onChange={(e) => setWhatsappDraft(e.target.value)}
+                        placeholder="2010xxxxxxxx"
+                        className="font-display min-h-[42px] w-full rounded-xl border border-[#14171F]/12 bg-[#F4F6FA] px-3.5 text-left text-sm font-bold tracking-wide text-[#0F172A] focus-visible:border-[#990F17] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+                      />
+                    </div>
+
+                    {settingsFeedback && (
+                      <p
+                        role={settingsFeedback.type === 'error' ? 'alert' : 'status'}
+                        className={`mt-3.5 rounded-xl px-3.5 py-2.5 text-xs font-bold ${
+                          settingsFeedback.type === 'success'
+                            ? 'bg-[#15803D]/12 text-[#15803D] dark:bg-[#15803D]/20 dark:text-[#86EFAC]'
+                            : 'btn-crimson-gradient text-white'
+                        }`}
+                      >
+                        {settingsFeedback.text}
+                      </p>
+                    )}
+
+                    <ShimmerButton
+                      type="button"
+                      disabled={settingsSaving}
+                      onClick={() => void handleSaveSettingsClick()}
+                      data-testid="admin-save-settings-btn"
+                      className="mt-4 min-h-[46px] w-full text-sm"
+                    >
+                      {settingsSaving ? 'جاري الحفظ...' : 'حفظ ونشر إعدادات الدفع والواتساب'}
+                    </ShimmerButton>
+                  </div>
+                </MagicCard>
+              </div>
+
+              {/* LIVE CUSTOMER CHECKOUT & SIGNATURE RED POWER QR CARD PREVIEW */}
+              <aside className="space-y-4 lg:sticky lg:top-5 lg:col-span-5">
+                <MagicCard gradientFrom="#990F17" gradientTo="#9E741F">
+                  <BorderBeam size={110} duration={10} colorFrom="#990F17" colorTo="#E3BE68" borderWidth={1.5} />
+                  <div className="p-5">
+                    <div className="flex items-center justify-between border-b border-[#14171F]/8 pb-3 dark:border-white/10">
+                      <span className="inline-flex items-center gap-1.5 font-display text-xs font-black text-[#0F172A] dark:text-[#F2F4F8]">
+                        <QrCode className="h-4 w-4 text-[#990F17]" />
+                        <span>بطاقة الدفع والمسح السريع للعميل</span>
+                      </span>
+                      <Chip size="small" color="primary" label="معاينة حية" sx={{ height: 20, fontSize: '0.62rem' }} />
+                    </div>
+
+                    {/* Signature Red Power QR Quick-Scan Box (Inspired by Uploaded Image 4!) */}
+                    <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#14171F]/8 bg-[#F4F6FA] p-3.5 dark:border-white/10 dark:bg-[#0E1118]">
+                      <div className="min-w-0 text-right">
+                        <p className="font-display text-sm font-black text-[#0F172A] dark:text-white">
+                          امسح الكود واشحن فوراً
+                        </p>
+                        <p className="mt-0.5 text-[11px] font-semibold text-[#64748B]">
+                          الدخول السريع للمتجر من موبايلك
+                        </p>
+                        <p className="mt-1 text-[11px] font-black text-[#990F17] dark:text-[#F28489]">
+                          Red Power Egypt
+                        </p>
+                      </div>
+                      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-[#14171F]/10 bg-white p-1 shadow-xs">
+                        {storeQrDataUrl ? (
+                          <img src={storeQrDataUrl} alt="QR Code Red Power" className="h-full w-full object-contain" />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-[#64748B]">
+                            <QrCode className="h-7 w-7" />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Payment Brand Logos Pill Strip */}
+                    <div className="mt-3 flex items-center justify-around rounded-2xl border border-[#14171F]/8 bg-white px-3 py-2.5 shadow-2xs">
+                      {[weLogo, eandLogo, orangeLogo, vodafoneLogo, instapayLogo].map((logo, idx) => (
+                        <img
+                          key={idx}
+                          src={logo}
+                          alt=""
+                          className="h-5 max-w-[54px] object-contain"
+                        />
+                      ))}
+                    </div>
+
+                    {/* Live Payment Details Cards */}
+                    <div className="mt-3 space-y-2.5">
+                      <div className="rounded-2xl bg-[#F4F6FA] p-3.5 dark:bg-[#1B202D]">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-[#64748B]">إنستا باي</span>
+                          <span className="flex h-5 w-12 items-center justify-center rounded bg-white px-1">
+                            <img src={instapayLogo} alt="InstaPay" className="max-h-full max-w-full object-contain" />
+                          </span>
+                        </div>
+                        <p dir="ltr" className="font-mono-num mt-1.5 text-right text-sm font-black text-[#0F172A] dark:text-[#F2F4F8]">
+                          {instapayDraft || '—'}
+                        </p>
+                        <p className="mt-0.5 text-[11px] font-semibold text-[#5B6478] dark:text-[#B4BCCB]">
+                          المستلم: {instapayRecDraft || '—'}
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl bg-[#F4F6FA] p-3.5 dark:bg-[#1B202D]">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-[#64748B]">المحافظ المصرية</span>
+                          <span className="text-[10px] font-bold text-[#990F17] dark:text-[#F28489]">
+                            تحويل فوري
+                          </span>
+                        </div>
+                        <p dir="ltr" className="font-mono-num mt-1.5 text-right text-sm font-black text-[#0F172A] dark:text-[#F2F4F8]">
+                          {ewalletDraft || '—'}
+                        </p>
+                        <p className="mt-0.5 text-[11px] font-semibold text-[#5B6478] dark:text-[#B4BCCB]">
+                          المستلم: {ewalletRecDraft || '—'}
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl bg-[#F4F6FA] p-3.5 dark:bg-[#1B202D]">
+                        <p className="text-[11px] font-bold text-[#64748B]">واتساب الدعم</p>
+                        {whatsappDraft.replace(/\D/g, '').length >= 10 ? (
+                          <p dir="ltr" className="font-display mt-1 text-right text-sm font-black text-[#15803D] dark:text-[#86EFAC]">
+                            +{whatsappDraft.replace(/\D/g, '')}
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-xs font-semibold text-[#64748B]">
+                            مخفي حالياً — أدخل رقم الواتساب لتفعيل الزر في المتجر
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </MagicCard>
               </aside>
             </section>
           )}
@@ -3012,5 +3093,6 @@ export function AdminDashboardView({
         </div>
       )}
     </div>
+    </WorkforceMuiProvider>
   );
 }

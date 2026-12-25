@@ -253,17 +253,17 @@ export function AdminCompetitorsIntelPanel({
   };
 
   return (
-    <div className="space-y-5">
-      {/* Calm Segmented 3-Tab Switcher + Restrained Action Button */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#14171F]/8 pb-3.5 dark:border-white/10">
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#F4F6F9] p-1 dark:bg-[#0E1118]">
+    <div className="mx-auto max-w-5xl space-y-5">
+      {/* Centered Calm Segmented 3-Tab Switcher + Action Button */}
+      <div className="flex flex-col items-center justify-between gap-3 rounded-[22px] border border-[#14171F]/10 bg-white/95 p-3 shadow-2xs backdrop-blur-md sm:flex-row dark:border-white/10 dark:bg-[#141822]/90">
+        <div className="inline-flex flex-wrap items-center justify-center gap-1 rounded-xl bg-[#F4F6FA] p-1 dark:bg-[#0E1118]">
           <button
             type="button"
             onClick={() => setSubTab('logic')}
             className={`tap-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
               subTab === 'logic'
-                ? 'bg-white text-[#14171F] shadow-2xs dark:bg-[#1B202D] dark:text-[#F2F4F8]'
-                : 'text-[#5A6476] hover:text-[#14171F] dark:text-[#94A0B4] dark:hover:text-[#F2F4F8]'
+                ? 'bg-white text-[#0F172A] shadow-2xs dark:bg-[#1B202D] dark:text-[#F2F4F8]'
+                : 'text-[#5B6478] hover:text-[#0F172A] dark:text-[#94A0B4] dark:hover:text-[#F2F4F8]'
             }`}
           >
             <BarChart3 className="h-3.5 w-3.5" />
@@ -275,8 +275,8 @@ export function AdminCompetitorsIntelPanel({
             onClick={() => setSubTab('competitors')}
             className={`tap-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
               subTab === 'competitors'
-                ? 'bg-white text-[#14171F] shadow-2xs dark:bg-[#1B202D] dark:text-[#F2F4F8]'
-                : 'text-[#5A6476] hover:text-[#14171F] dark:text-[#94A0B4] dark:hover:text-[#F2F4F8]'
+                ? 'bg-white text-[#0F172A] shadow-2xs dark:bg-[#1B202D] dark:text-[#F2F4F8]'
+                : 'text-[#5B6478] hover:text-[#0F172A] dark:text-[#94A0B4] dark:hover:text-[#F2F4F8]'
             }`}
           >
             <Globe className="h-3.5 w-3.5" />
@@ -288,8 +288,8 @@ export function AdminCompetitorsIntelPanel({
             onClick={() => setSubTab('simulator')}
             className={`tap-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
               subTab === 'simulator'
-                ? 'bg-white text-[#14171F] shadow-2xs dark:bg-[#1B202D] dark:text-[#F2F4F8]'
-                : 'text-[#5A6476] hover:text-[#14171F] dark:text-[#94A0B4] dark:hover:text-[#F2F4F8]'
+                ? 'bg-white text-[#0F172A] shadow-2xs dark:bg-[#1B202D] dark:text-[#F2F4F8]'
+                : 'text-[#5B6478] hover:text-[#0F172A] dark:text-[#94A0B4] dark:hover:text-[#F2F4F8]'
             }`}
           >
             <Calculator className="h-3.5 w-3.5" />

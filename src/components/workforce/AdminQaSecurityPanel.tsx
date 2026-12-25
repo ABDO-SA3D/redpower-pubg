@@ -81,23 +81,19 @@ export function AdminQaSecurityPanel({
   );
 
   return (
-    <div data-testid="qa-security-studio-panel" className="space-y-4">
+    <div data-testid="qa-security-studio-panel" className="mx-auto max-w-5xl space-y-4">
       {/* Top Security & Math Integrity Scorecard */}
-      <div className="rounded-[22px] border border-[#14171F]/10 bg-white/85 p-4 backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/85">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#15803D]/12 text-[#15803D] dark:text-[#86EFAC]">
-              <ShieldCheck className="h-5 w-5" />
-            </span>
-            <div>
-              <h3 className="font-display text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
-                مركز فحص الجودة والأسعار ومكافحة الاحتيال (QA & Security)
-              </h3>
-              <p className="text-[11px] text-[#5A6476] dark:text-[#94A0B4]">
-                تقييم السلامة اللحظي: <strong className="font-mono-num text-[#15803D] dark:text-[#86EFAC]">{score}/100</strong> · فحص {matrix.length} باقات و{orders.length} طلب
-              </p>
-            </div>
+      <div className="rounded-[24px] border border-[#14171F]/10 bg-white/95 p-4 shadow-xs backdrop-blur-md sm:p-5 dark:border-white/10 dark:bg-[#141822]/92">
+        <div className="flex flex-col items-center gap-2.5 text-center">
+          <div className="flex items-center justify-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-[#15803D] dark:text-[#86EFAC]" />
+            <h3 className="font-display text-sm font-black text-[#0F172A] dark:text-[#F2F4F8]">
+              مركز فحص الجودة والأسعار ومكافحة الاحتيال (QA & Security)
+            </h3>
           </div>
+          <p className="text-[11px] text-[#5B6478] dark:text-[#94A0B4]">
+            تقييم السلامة اللحظي: <strong className="font-mono-num text-[#15803D] dark:text-[#86EFAC]">{score}/100</strong> · فحص {matrix.length} باقات و{orders.length} طلب
+          </p>
 
           {(losingRows.length > 0 || thinRows.length > 0) && (
             <button

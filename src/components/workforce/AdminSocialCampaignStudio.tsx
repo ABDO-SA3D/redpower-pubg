@@ -109,23 +109,21 @@ export function AdminSocialCampaignStudio({
   };
 
   return (
-    <div data-testid="social-campaign-studio" className="space-y-4">
+    <div data-testid="social-campaign-studio" className="mx-auto max-w-5xl space-y-4">
       {/* Multi-Platform Instant Generator */}
-      <div className="rounded-[22px] border border-[#14171F]/10 bg-white/85 p-4 backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/85">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-          <div className="flex items-center gap-2">
-            <Megaphone className="h-4.5 w-4.5 text-[#B5141C]" />
-            <div>
-              <h3 className="font-display text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
-                استوديو الحملات والنشر الفوري (متزامن مع PricingEngine)
-              </h3>
-              <p className="text-[11px] text-[#5A6476] dark:text-[#94A0B4]">
-                ذروة النشر في مصر: فيسبوك 5:30 م · Reels & TikTok 9:30 م · واتساب 10:00 م بتوقيت القاهرة.
-              </p>
-            </div>
+      <div className="rounded-[24px] border border-[#14171F]/10 bg-white/95 p-4 shadow-xs backdrop-blur-md sm:p-5 dark:border-white/10 dark:bg-[#141822]/92">
+        <div className="flex flex-col items-center gap-3 border-b border-[#14171F]/8 pb-3.5 text-center dark:border-white/10">
+          <div className="flex items-center justify-center gap-2">
+            <Megaphone className="h-4.5 w-4.5 text-[#990F17]" />
+            <h3 className="font-display text-sm font-black text-[#0F172A] dark:text-[#F2F4F8]">
+              استوديو الحملات والنشر الفوري (متزامن مع PricingEngine)
+            </h3>
           </div>
+          <p className="text-[11px] text-[#5B6478] dark:text-[#94A0B4]">
+            ذروة النشر في مصر: فيسبوك 5:30 م · Reels & TikTok 9:30 م · واتساب 10:00 م بتوقيت القاهرة.
+          </p>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <select
               value={packId}
               onChange={(e) => setPackId(e.target.value)}

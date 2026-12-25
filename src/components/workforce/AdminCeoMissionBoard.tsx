@@ -95,23 +95,21 @@ export function AdminCeoMissionBoard({
   const completedCount = state.tasks.filter((t) => t.status === 'completed').length;
 
   return (
-    <div data-testid="ceo-mission-board" className="space-y-4">
-      {/* Row 1: Autonomous Heartbeat + 3 Multi-Agent Chains (Clean Glassmorphism) */}
-      <div className="rounded-[22px] border border-[#14171F]/10 bg-white/85 p-4 shadow-2xs backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/85">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-          <div className="flex items-center gap-2">
-            <Crown className="h-4.5 w-4.5 text-[#B5141C]" />
-            <div>
-              <h3 className="font-display text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
-                غرفة القيادة الذاتية — السلاسل المترابطة والنبض اليومي
-              </h3>
-              <p className="text-[11px] text-[#5A6476] dark:text-[#94A0B4]">
-                9 وكلاء متخصصين · 83 مهارة حقيقية · {backendConnected ? 'متصل بالسيرفر الخلفي المحمي' : 'يعمل بالمحرك الحتمي المتزامن'}
-              </p>
-            </div>
+    <div data-testid="ceo-mission-board" className="mx-auto max-w-5xl space-y-4">
+      {/* Row 1: Autonomous Heartbeat + 3 Multi-Agent Chains (Clean Centered Header) */}
+      <div className="rounded-[24px] border border-[#14171F]/10 bg-white/95 p-4 shadow-xs backdrop-blur-md sm:p-5 dark:border-white/10 dark:bg-[#141822]/92">
+        <div className="flex flex-col items-center gap-3 border-b border-[#14171F]/8 pb-3.5 text-center dark:border-white/10">
+          <div className="flex items-center justify-center gap-2">
+            <Crown className="h-4.5 w-4.5 text-[#990F17]" />
+            <h3 className="font-display text-sm font-black text-[#0F172A] dark:text-[#F2F4F8]">
+              غرفة القيادة الذاتية — السلاسل المترابطة والنبض اليومي
+            </h3>
           </div>
+          <p className="text-[11px] text-[#5B6478] dark:text-[#94A0B4]">
+            9 وكلاء متخصصين · 83 مهارة حقيقية · {backendConnected ? 'متصل بالسيرفر الخلفي المحمي' : 'يعمل بالمحرك الحتمي المتزامن'}
+          </p>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
             {(
               [
                 { phase: 'morning_standup', labelAr: 'الصباحي', Icon: Sun },

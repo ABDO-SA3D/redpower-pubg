@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
+import Chip from '@mui/material/Chip';
+import Switch from '@mui/material/Switch';
 import {
   Check,
   Copy,
@@ -10,6 +12,8 @@ import {
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
+import { MagicCard } from './magicui/magic-card';
+import { ShimmerButton } from './magicui/shimmer-button';
 import {
   PUBG_OFFICIAL_AKM_CHARGE_ASSET,
   PUBG_OFFICIAL_BATTLEGROUNDS_ASSET,
@@ -119,21 +123,21 @@ export function AdminCouponsStudio({
   onUpdateCoupons,
 }: AdminCouponsStudioProps) {
   const [code, setCode] = useState('RP25');
-  const [titleAr, setTitleAr] = useState('عرض شحن السيزون الحصري');
+  const [titleAr, setTitleAr] = useState('على شحن شدات ببجي');
   const [discountEgp, setDiscountEgp] = useState('25');
   const [minOrderEgp, setMinOrderEgp] = useState('250');
   const [descriptionAr, setDescriptionAr] = useState('');
   const [condition, setCondition] = useState<CouponUnlockCondition>('all');
   const [conditionTarget, setConditionTarget] = useState('5');
-  const [themeId, setThemeId] = useState<PromoThemeId>('crimson');
+  const [themeId, setThemeId] = useState<PromoThemeId>('redpower_qr');
   const artOptions = useMemo(() => {
     const seen = new Set<string>();
     const merged = [...characters.map((c) => ({ id: c.id, labelAr: c.labelAr, src: c.src })), ...PROMO_BG_PRESETS];
     return merged.filter((a) => a.src && !seen.has(a.src) && seen.add(a.src));
   }, [characters]);
   const [bgSrc, setBgSrc] = useState<string>(characters[0]?.src ?? PROMO_BG_PRESETS[0].src);
-  const [shapeId, setShapeId] = useState<PromoShapeId>('voucher');
-  const [includeQr, setIncludeQr] = useState(false);
+  const [shapeId, setShapeId] = useState<PromoShapeId>('ticket');
+  const [includeQr, setIncludeQr] = useState(true);
   const cutoutCompanions = useMemo(
     () =>
       artOptions
@@ -451,11 +455,12 @@ export function AdminCouponsStudio({
   };
 
   return (
-    <section className="space-y-6 text-right">
-      {/* ==================== COMPACT COUPON & PROMO CARD STUDIO ==================== */}
+    <section className="mx-auto max-w-6xl space-y-5 text-right">
+      {/* ==================== COMPACT COUPON & QR PROMO CARD STUDIO ==================== */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* RIGHT: COMPACT DATA FORM (5 cols) */}
-        <div className="rp-admin-surface flex flex-col rounded-[24px] p-4 xl:col-span-5">
+        <MagicCard className="xl:col-span-5">
+        <div className="flex h-full flex-col p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2 border-b border-[#14171F]/8 pb-2.5 dark:border-white/10">
             <div>
               <h2 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
@@ -620,31 +625,28 @@ export function AdminCouponsStudio({
           </div>
 
           {/* Optional QR toggle */}
-          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#14171F]/10 bg-[#F7F8FA] px-2.5 py-1.5 dark:border-white/10 dark:bg-[#1B202D]">
-            <label className="flex cursor-pointer items-center gap-2 text-[11px] font-bold text-[#475061] dark:text-[#B4BCCB]">
-              <input
-                type="checkbox"
-                checked={includeQr}
-                onChange={(e) => setIncludeQr(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#8C0C10]"
-              />
-              <QrCode className="h-3.5 w-3.5" />
-              <span>إضافة QR Code داخل الكارت</span>
-            </label>
-            <span className="text-[10px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
-              {includeQr ? 'مفعّل' : 'غير مفعّل'}
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#14171F]/10 bg-[#F4F6FA] px-3 py-1 dark:border-white/10 dark:bg-[#1B202D]">
+            <span className="flex items-center gap-2 text-[11px] font-bold text-[#475061] dark:text-[#B4BCCB]">
+              <QrCode className="h-3.5 w-3.5 text-[#990F17]" />
+              <span>إضافة QR Code قابل للمسح</span>
             </span>
+            <Switch
+              size="small"
+              checked={includeQr}
+              onChange={(_, checked) => setIncludeQr(checked)}
+              slotProps={{ input: { 'aria-label': 'إضافة QR Code داخل الكارت' } }}
+            />
           </div>
 
-          <button
+          <ShimmerButton
             type="button"
             disabled={busy}
             onClick={() => void handleCreateCoupon()}
-            className="tap-press btn-crimson-gradient mt-3 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white disabled:opacity-60"
+            className="mt-3 min-h-[40px] w-full text-xs"
           >
             <Plus className="h-4 w-4" />
             <span>{busy ? 'جاري الحفظ...' : 'إنشاء وتفعيل الكوبون'}</span>
-          </button>
+          </ShimmerButton>
 
           {feedback && (
             <p
@@ -658,27 +660,31 @@ export function AdminCouponsStudio({
             </p>
           )}
         </div>
+        </MagicCard>
 
         {/* LEFT: LARGE LIVE PROMO CARD PREVIEW + EXPORT (7 cols) */}
-        <div className="rp-admin-surface flex flex-col rounded-[24px] p-4 xl:col-span-7">
+        <MagicCard className="xl:col-span-7">
+        <div className="flex h-full flex-col p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-2.5 dark:border-white/10">
             <div className="flex items-center gap-2">
-              <QrCode className="h-4 w-4 text-[#8C0C10]" />
+              <QrCode className="h-4 w-4 text-[#990F17]" />
               <h3 className="font-display text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                المعاينة الحية لكارت العرض
+                المعاينة الحية لكارت العرض والـ QR
               </h3>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
-              <span className="rounded-md bg-[#8C0C10]/10 px-2 py-0.5 text-[#8C0C10] dark:bg-[#F28489]/15 dark:text-[#F28489]">
-                {activeTheme.labelAr} • {activeShape.labelAr}
-              </span>
-              <span className="rounded-md bg-[#14171F]/[0.06] px-2 py-0.5 text-[#475061] dark:bg-white/10 dark:text-[#B4BCCB]">
-                1200 × 630 HD
-              </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Chip
+                size="small"
+                color="primary"
+                variant="outlined"
+                label={`${activeTheme.labelAr} • ${activeShape.labelAr}`}
+                sx={{ height: 22, fontSize: '0.64rem' }}
+              />
+              <Chip size="small" label="1200 × 630 HD" sx={{ height: 22, fontSize: '0.64rem' }} />
             </div>
           </div>
 
-          <div className="mt-3 flex flex-1 items-center justify-center overflow-hidden rounded-[18px] border border-[#14171F]/10 bg-[#0B0D12] dark:border-white/10">
+          <div className="mt-3 flex flex-1 items-center justify-center overflow-hidden rounded-[18px] border border-[#14171F]/10 bg-[#EDF1F7] dark:border-white/10 dark:bg-[#0B0D12]">
             {previewUrl ? (
               <img src={previewUrl} alt="معاينة كارت العرض" className="block w-full" />
             ) : (
@@ -710,9 +716,10 @@ export function AdminCouponsStudio({
           </div>
 
           <p className="mt-2 text-center text-[10px] font-semibold leading-relaxed text-[#6C7689] dark:text-[#848FA3]">
-            نفس الريندر المستخدم في التصدير — الثيمات الفاتحة بتستخدم نصوص ولوجوهات داكنة تلقائياً لضمان الوضوح.
+            ثيم «ريد باور الفاتح + QR الرسمي» يطبع تلقائياً تذكرة الخصم المثقّبة مع QR Code وشعارات الدفع المصرية.
           </p>
         </div>
+        </MagicCard>
       </div>
 
       {/* ==================== STYLE STRIP: THEME × SHAPE × CHARACTER ==================== */}
