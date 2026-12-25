@@ -165,6 +165,7 @@ export interface PricingStrategySettings {
   targetMarginPct: number;
   walletCashoutFeePct: number;
   couponBufferEgp: number;
+  midasbuyDiscountPct: number;
   customMidasbuyCosts: Record<string, number>;
 }
 
@@ -173,7 +174,9 @@ export interface CompetitivePriceRow {
   labelAr: string;
   totalUc: number;
   isHeroSeller: boolean;
+  baseMidasbuyCostEgp: number;
   midasbuyCostEgp: number;
+  midasbuyDiscountPct: number;
   midasbuyPromoAr: string;
   suppliers: readonly SupplierPriceQuote[];
   currentStorePriceEgp: number;
@@ -316,6 +319,7 @@ export const DEFAULT_PRICING_SETTINGS: PricingStrategySettings = {
   targetMarginPct: 10,
   walletCashoutFeePct: 1,
   couponBufferEgp: 0,
+  midasbuyDiscountPct: 0,
   customMidasbuyCosts: {},
 };
 
@@ -340,6 +344,10 @@ export function loadPricingSettings(): PricingStrategySettings {
         typeof parsed.couponBufferEgp === 'number' && parsed.couponBufferEgp >= 0 && parsed.couponBufferEgp <= 100
           ? parsed.couponBufferEgp
           : DEFAULT_PRICING_SETTINGS.couponBufferEgp,
+      midasbuyDiscountPct:
+        typeof parsed.midasbuyDiscountPct === 'number' && parsed.midasbuyDiscountPct >= 0 && parsed.midasbuyDiscountPct <= 40
+          ? parsed.midasbuyDiscountPct
+          : DEFAULT_PRICING_SETTINGS.midasbuyDiscountPct,
       customMidasbuyCosts:
         parsed.customMidasbuyCosts && typeof parsed.customMidasbuyCosts === 'object'
           ? parsed.customMidasbuyCosts
@@ -586,8 +594,10 @@ export function analyzeCompetitivePricing(
 
   return marketIntel.tiers.map((tier) => {
     const overrideCost = settings.customMidasbuyCosts[tier.packageId];
-    const midasbuyCostEgp =
+    const baseMidasbuyCostEgp =
       typeof overrideCost === 'number' && overrideCost > 0 ? overrideCost : tier.midasbuyEgCostEgp;
+    const discountPct = Math.max(0, Math.min(40, settings.midasbuyDiscountPct || 0));
+    const midasbuyCostEgp = Math.max(1, Math.round(baseMidasbuyCostEgp * (1 - discountPct / 100)));
 
     const overrideStorePrice = siteContent.packageOverrides?.[tier.packageId]?.priceEgp;
     const currentStorePriceEgp =
@@ -646,7 +656,9 @@ export function analyzeCompetitivePricing(
       labelAr: tier.labelAr,
       totalUc: tier.totalUc,
       isHeroSeller: Boolean(tier.isHeroSeller),
+      baseMidasbuyCostEgp,
       midasbuyCostEgp,
+      midasbuyDiscountPct: discountPct,
       midasbuyPromoAr: tier.midasbuyPromoAr,
       suppliers: tier.suppliers ?? [
         { name: 'Midasbuy Egypt', priceEgp: midasbuyCostEgp, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },

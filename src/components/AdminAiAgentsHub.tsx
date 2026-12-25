@@ -533,6 +533,48 @@ export function AdminAiAgentsHub({
                 </a>
               </div>
 
+              {/* Midasbuy Global Promo Discount Control (e.g., 10% off all packs) */}
+              <div className="rp-admin-subcard flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5">
+                <div>
+                  <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                    خصم عروض Midasbuy الحالي على جميع الباقات (%)
+                  </p>
+                  <p className="mt-0.5 text-[10.5px] text-[#6C7689] dark:text-[#848FA3]">
+                    عند تفعيل عرض على Midasbuy (مثل 10%)، اختر النسبة ليتم خصمها من تكلفة الشراء وتحديث الربح والأسعار تلقائياً
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[0, 5, 10, 15].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => updatePricingConfig({ midasbuyDiscountPct: pct })}
+                      className={`tap-press rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors ${
+                        pricingSettings.midasbuyDiscountPct === pct
+                          ? 'bg-[#B5141C] text-white'
+                          : 'border border-[#14171F]/12 bg-white text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]'
+                      }`}
+                    >
+                      {pct === 0 ? 'بدون خصم' : `-${pct}%`}
+                    </button>
+                  ))}
+                  <input
+                    type="number"
+                    dir="ltr"
+                    min={0}
+                    max={40}
+                    value={pricingSettings.midasbuyDiscountPct}
+                    onChange={(e) =>
+                      updatePricingConfig({
+                        midasbuyDiscountPct: Math.max(0, Math.min(40, Number(e.target.value) || 0)),
+                      })
+                    }
+                    aria-label="نسبة خصم Midasbuy"
+                    className="font-mono-num w-16 rounded-lg border border-[#14171F]/12 bg-white px-2 py-1 text-center text-xs font-black text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {pricingRows.map((row) => (
                   <div
@@ -571,13 +613,17 @@ export function AdminAiAgentsHub({
                     </div>
 
                     <div className="mt-2.5 flex items-center justify-between border-t border-[#14171F]/8 pt-2 dark:border-white/10">
-                      <label className="text-[10.5px] font-bold text-[#6C7689]">تكلفة شرائك الفعلية:</label>
+                      <label className="text-[10.5px] font-bold text-[#6C7689]">
+                        {row.midasbuyDiscountPct > 0
+                          ? `الأساسي (الصافي -${row.midasbuyDiscountPct}% = ${row.midasbuyCostEgp} ج.م):`
+                          : 'تكلفة الشراء الأساسية:'}
+                      </label>
                       <div className="flex items-center gap-1">
                         <input
                           type="number"
                           dir="ltr"
                           min={1}
-                          value={row.midasbuyCostEgp}
+                          value={row.baseMidasbuyCostEgp}
                           onChange={(e) => updateCustomMidasbuyCost(row.packageId, e.target.value)}
                           className="font-mono-num w-20 rounded-lg border border-[#14171F]/12 bg-white px-2 py-1 text-center text-xs font-black text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
                         />
@@ -699,9 +745,16 @@ export function AdminAiAgentsHub({
 
                     <div className="mt-2.5 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
                       <div>
-                        <span className="text-[#6C7689] dark:text-[#848FA3]">مرجع Midasbuy:</span>
+                        <span className="text-[#6C7689] dark:text-[#848FA3]">
+                          تكلفة Midasbuy{row.midasbuyDiscountPct > 0 ? ` (-${row.midasbuyDiscountPct}%)` : ''}:
+                        </span>
                         <p className="font-mono-num font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
                           {formatEgp(row.midasbuyCostEgp)}
+                          {row.midasbuyDiscountPct > 0 && (
+                            <span className="mr-1 text-[10px] font-normal text-[#6C7689] line-through">
+                              {row.baseMidasbuyCostEgp}
+                            </span>
+                          )}
                         </p>
                       </div>
                       <div>

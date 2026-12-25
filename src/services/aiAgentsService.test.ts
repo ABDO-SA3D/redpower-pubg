@@ -112,6 +112,16 @@ test('analyzeCompetitivePricing computes net profit for InstaPay and Wallets and
   assert.ok(pack660);
   assert.ok(pack660.netProfitInstapayEgp > pack660.netProfitWalletEgp, 'InstaPay net profit should exceed wallet net profit after cashout fee');
   assert.ok(pack660.recommendedPriceEgp > pack660.midasbuyCostEgp, 'Recommended price must always protect profit above Midasbuy cost');
+
+  // Verify Midasbuy 10% promo discount reduces effective cost & increases net profit
+  const promoRows = analyzeCompetitivePricing(DEFAULT_MARKET_INTEL, DEFAULT_SITE_CONTENT, {
+    ...DEFAULT_PRICING_SETTINGS,
+    midasbuyDiscountPct: 10,
+  });
+  const promo660 = promoRows.find((r) => r.packageId === 'uc-660');
+  assert.ok(promo660);
+  assert.equal(promo660.midasbuyCostEgp, Math.round(promo660.baseMidasbuyCostEgp * 0.9));
+  assert.ok(promo660.netProfitInstapayEgp > pack660.netProfitInstapayEgp);
 });
 
 test('buildAgentCollaborationHandoffs links Midasbuy -> Pricing -> Marketing -> QA departments', () => {
