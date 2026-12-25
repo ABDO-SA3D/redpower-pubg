@@ -64,6 +64,75 @@ interface AdminAiAgentsHubProps {
   onSaveSiteContent?: (next: SiteContentConfig) => void;
 }
 
+const AGENT_ROLE_CHARTERS: Record<
+  AgentId,
+  { personaAr: string; titleAr: string; dutiesAr: readonly string[] }
+> = {
+  midasbuy: {
+    personaAr: 'سالم',
+    titleAr: 'مراقب أسعار Midasbuy مصر والموردين',
+    dutiesAr: [
+      'قراءة أسعار الشراء الحقيقية مباشرة من Midasbuy مصر (60 حتى 8,100 UC)',
+      'مقارنة أسعار الموردين والمنصات المصرية وتحديث المرجع كل 30 دقيقة',
+      'رصد عروض البونص الموسمية وإبلاغ محلل الربحية فور أي تغير في التكلفة',
+    ],
+  },
+  pricing: {
+    personaAr: 'طارق',
+    titleAr: 'المدير المالي ومحلل الربحية والمنافسين',
+    dutiesAr: [
+      'حساب صافي الربح الدقيق لإنستا باي (0%) والمحافظ الإلكترونية بعد عمولة السحب',
+      'ضبط الأسعار لتتفوق على المنافسين مع حماية هامش الربح المستهدف',
+      'تحديد سقف الخصم الآمن لكل باقة حتى لا تسبب العروض أي خسارة',
+    ],
+  },
+  marketing: {
+    personaAr: 'مريم',
+    titleAr: 'مديرة العروض والنمو والكوبونات',
+    dutiesAr: [
+      'ابتكار عروض متنوعة لبداية السيزون وباقتي 60 UC و660 UC الأكثر مبيعاً',
+      'تحديد أفضل قناة نشر لكل عرض (فيسبوك، جروبات اللاعبين، أو واتساب)',
+      'إنشاء الكوبونات الآمنة في Firebase وتفعيل شريط الإعلانات بضغطة زر',
+    ],
+  },
+  social: {
+    personaAr: 'يوسف',
+    titleAr: 'مدير السوشيال ميديا وصناعة المحتوى',
+    dutiesAr: [
+      'كتابة سكريبتات TikTok/Reels وبوستات فيسبوك وواتساب بالأسعار الحقيقية',
+      'تجهيز Prompts منظمة (الهوية البصرية + الأسعار + المشاهد + CTA) جاهزة للنسخ بدون API',
+      'إدارة جدول النشر الأسبوعي بتوقيت القاهرة لرفع التفاعل والمبيعات',
+    ],
+  },
+  auditor: {
+    personaAr: 'كريم',
+    titleAr: 'مدير العمليات ومراجعة الإيصالات',
+    dutiesAr: [
+      'مراقبة طابور طلبات Firebase لحظياً وكشف أرقام المراجع والإيصالات المكررة',
+      'رصد أي طلب يقترب من حد الـ 10–15 دقيقة لضمان سرعة التسليم',
+      'تجهيز ردود واتساب احترافية فورية للعملاء والانتقال للطلب بنقرة واحدة',
+    ],
+  },
+  seo: {
+    personaAr: 'نور',
+    titleAr: 'خبيرة تصدر نتائج بحث جوجل (SEO)',
+    dutiesAr: [
+      'مراقبة Google Search Console (Product Schema + robots.txt + sitemap.xml + llms.txt)',
+      'استهداف أقوى كلمات البحث المصرية لشحن 60 و660 UC بإنستا باي وفودافون كاش',
+      'تحسين عناوين الصفحة الرئيسية ورفع موثوقية الموقع (E-E-A-T) لمحركات البحث والـ AI',
+    ],
+  },
+  qa: {
+    personaAr: 'عمر',
+    titleAr: 'مهندس الجودة والأمان السيبراني (QA & Security)',
+    dutiesAr: [
+      'تدقيق قواعد أمان Firestore وعناوين الحماية (HSTS / X-Frame-Options / عدم تسريب الأسرار)',
+      'متابعة اختبارات الكود الآلية (31 اختبار) وأداء صور WebP عبر GitHub Actions يومياً',
+      'مراقبة جاهزية وسائل الدفع وواتساب الدعم ومنع أي خلل فني قبل وصوله للعملاء',
+    ],
+  },
+};
+
 export function AdminAiAgentsHub({
   orders,
   coupons,
@@ -267,7 +336,8 @@ export function AdminAiAgentsHub({
   const officeStations: OfficeDeskStation[] = [
     {
       id: 'midasbuy',
-      nameAr: 'مراقب Midasbuy',
+      personaNameAr: 'سالم',
+      nameAr: 'Midasbuy',
       departmentAr: 'الموردون وتكلفة مصر',
       liveBubbleAr: `60 UC (~51 ج.م) · 660 UC (~${pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyCostEgp ?? 510} ج.م)`,
       kpiAr: 'مرجع Midasbuy مصر',
@@ -276,7 +346,8 @@ export function AdminAiAgentsHub({
     },
     {
       id: 'pricing',
-      nameAr: 'محلل الربحية',
+      personaNameAr: 'طارق',
+      nameAr: 'الربحية',
       departmentAr: 'المنافسون والأسعار',
       liveBubbleAr:
         packagesNeedingPriceUpdate > 0
@@ -288,7 +359,8 @@ export function AdminAiAgentsHub({
     },
     {
       id: 'marketing',
-      nameAr: 'مدير العروض',
+      personaNameAr: 'مريم',
+      nameAr: 'العروض',
       departmentAr: '60 & 660 UC والسيزون',
       liveBubbleAr: `${marketing.variedOffers.length} عروض متنوعة محمية ضد الخسارة`,
       kpiAr: `كود ${marketing.suggestedCoupon.code}`,
@@ -297,7 +369,8 @@ export function AdminAiAgentsHub({
     },
     {
       id: 'social',
-      nameAr: 'وكيل السوشيال',
+      personaNameAr: 'يوسف',
+      nameAr: 'السوشيال',
       departmentAr: 'برومبتات وخطة نشر',
       liveBubbleAr: `${socialKit.length} حملات + Prompts منظمة جاهزة`,
       kpiAr: 'TikTok · FB · WA',
@@ -306,7 +379,8 @@ export function AdminAiAgentsHub({
     },
     {
       id: 'auditor',
-      nameAr: 'مدير الإيصالات',
+      personaNameAr: 'كريم',
+      nameAr: 'الإيصالات',
       departmentAr: 'العمليات والتحقق',
       liveBubbleAr:
         highRiskCount > 0
@@ -320,8 +394,9 @@ export function AdminAiAgentsHub({
     },
     {
       id: 'seo',
-      nameAr: 'خبير تصدر البحث',
-      departmentAr: 'SEO & Search Console',
+      personaNameAr: 'نور',
+      nameAr: 'الـ SEO',
+      departmentAr: 'تصدر بحث جوجل',
       liveBubbleAr: 'Product Schema وrobots.txt سليم 100%',
       kpiAr: '0 أخطاء أرشفة',
       status: 'active',
@@ -329,8 +404,9 @@ export function AdminAiAgentsHub({
     },
     {
       id: 'qa',
-      nameAr: 'الجودة والأمان',
-      departmentAr: 'QA & Security',
+      personaNameAr: 'عمر',
+      nameAr: 'الأمان QA',
+      departmentAr: 'الجودة والحماية',
       liveBubbleAr:
         latestQaRun?.conclusion === 'success'
           ? 'الأمان والاختبارات ناجحة 100%'
@@ -400,6 +476,27 @@ export function AdminAiAgentsHub({
       {/* Active Employee Desk (8 cols) + Sticky Live Agent Log (4 cols) */}
       <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="rp-admin-surface rounded-[22px] p-5 lg:col-span-8">
+          {/* Selected Employee Role Charter Strip */}
+          <div className="mb-4 rounded-2xl border border-[#B5141C]/15 bg-[#F7F8FA] p-3.5 dark:border-[#B5141C]/25 dark:bg-[#11151D]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                مهام الموظف: {AGENT_ROLE_CHARTERS[selectedAgent].personaAr} —{' '}
+                <span className="text-[#B5141C]">{AGENT_ROLE_CHARTERS[selectedAgent].titleAr}</span>
+              </p>
+              <span className="rounded-md bg-[#14171F] px-2 py-0.5 text-[10px] font-extrabold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]">
+                صلاحيات كاملة للقسم
+              </span>
+            </div>
+            <ul className="mt-2 grid grid-cols-1 gap-1.5 text-[11px] font-semibold text-[#475061] sm:grid-cols-3 dark:text-[#B4BCCB]">
+              {AGENT_ROLE_CHARTERS[selectedAgent].dutiesAr.map((duty, i) => (
+                <li key={i} className="flex items-start gap-1.5 rounded-xl bg-white p-2 dark:bg-[#161B26]">
+                  <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B5141C]" />
+                  <span>{duty}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
           {/* DESK 1: REAL MIDASBUY EGYPT & SUPPLIERS */}
           {selectedAgent === 'midasbuy' && (
             <div className="space-y-4">
