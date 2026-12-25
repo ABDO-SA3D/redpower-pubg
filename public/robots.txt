@@ -4,4 +4,4 @@ Disallow: /rp-admin
 Disallow: /api/
 
 Sitemap: https://redpowe.app/sitemap.xml
-Agentmap: https://redpowe.app/.well-known/ard.json
+# Agentic Resource Discovery: https://redpowe.app/.well-known/ard.json

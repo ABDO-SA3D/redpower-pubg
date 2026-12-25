@@ -56,7 +56,8 @@ test('public/.well-known/ard.json is a valid ARD v1.0 JSON manifest', () => {
 
 test('robots.txt, index.html, and firebase.json expose ARD and llms.txt properly', () => {
   const robots = fs.readFileSync(path.join(ROOT, 'public', 'robots.txt'), 'utf8');
-  assert.match(robots, /^Agentmap:\s+https:\/\/redpowe\.app\/\.well-known\/ard\.json$/m);
+  assert.match(robots, /^Sitemap:\s+https:\/\/redpowe\.app\/sitemap\.xml$/m);
+  assert.equal(/^Agentmap:/m.test(robots), false, 'robots.txt must not use non-standard Agentmap directive that Google Search Console flags');
 
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.match(indexHtml, /<link\s+rel="ard"\s+href="\/\.well-known\/ard\.json"/i);
