@@ -405,11 +405,24 @@ export function AdminAiAgentsHub({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
                 <div>
-                  <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                    الأسعار الحقيقية من Midasbuy مصر والموردين
-                  </h3>
-                  <p className="text-[11px] text-[#6C7689] dark:text-[#848FA3]">
-                    مرجع الشراء الفعلي في مصر (مع إبراز باقتي 60 UC و660 UC الأكثر طلباً) — يمكنك تعديل تكلفتك الخاصة
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                      الأسعار الحقيقية من Midasbuy مصر والموردين
+                    </h3>
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                        marketIntel.liveSourceMode === 'live_midasbuy'
+                          ? 'bg-[#15803D] text-white'
+                          : 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
+                      }`}
+                    >
+                      {marketIntel.liveSourceMode === 'live_midasbuy'
+                        ? 'مباشر من Midasbuy الآن ●'
+                        : 'مرجع Midasbuy مصر (اضغط تحديث للقراءة الحية)'}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-[#6C7689] dark:text-[#848FA3]">
+                    متصل بخادم Chromium على Azure لقراءة أسعار Midasbuy مصر الرسمية لحظياً + إمكانية تعديل تكلفتك الخاصة
                   </p>
                 </div>
                 <a

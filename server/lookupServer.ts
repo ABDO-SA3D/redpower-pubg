@@ -90,6 +90,24 @@ app.post('/api/pubg/warm', (_req, res) => {
   res.json({ ok: true });
 });
 
+app.get('/api/pubg/prices', async (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  if (isRateLimited(clientIp)) {
+    res.status(429).json({
+      ok: false,
+      source: 'midasbuy_live',
+      currency: 'EGP',
+      fetchedAt: new Date().toISOString(),
+      items: [],
+      errorAr: 'تم إرسال عدة طلبات متتالية — انتظر دقيقة وحاول مجدداً.',
+    });
+    return;
+  }
+
+  const outcome = await midasbuyWorker.fetchLivePrices();
+  res.status(outcome.ok ? 200 : 503).json(outcome);
+});
+
 app.get('/api/pubg/lookup', async (req, res) => {
   const rawGame = typeof req.query.game === 'string' ? req.query.game : 'pubg-global';
   if (rawGame !== 'pubg-global' && rawGame !== 'pubg-kr') {

@@ -21,6 +21,89 @@ export interface MidasbuyLookupOutcome {
   cached?: boolean;
 }
 
+export interface MidasbuyLivePriceItem {
+  packageId: string;
+  totalUc: number;
+  baseUc: number;
+  bonusUc: number;
+  priceEgp: number;
+  rawLabel: string;
+}
+
+export interface MidasbuyLivePricesOutcome {
+  ok: boolean;
+  source: 'midasbuy_live';
+  currency: 'EGP';
+  fetchedAt: string;
+  cached?: boolean;
+  items: MidasbuyLivePriceItem[];
+  errorAr?: string;
+}
+
+const KNOWN_UC_TOTAL_TO_PACKAGE_ID: Readonly<Record<number, string>> = {
+  60: 'uc-60',
+  325: 'uc-325',
+  660: 'uc-660',
+  1800: 'uc-1800',
+  3850: 'uc-3850',
+  8100: 'uc-8100',
+};
+
+export function parseMidasbuyPriceCardsFromText(
+  rawCards: readonly string[],
+): MidasbuyLivePriceItem[] {
+  const byPackage = new Map<string, MidasbuyLivePriceItem>();
+
+  for (const raw of rawCards) {
+    const clean = raw.replace(/\s+/g, ' ').trim();
+    if (!clean || clean.length > 140) continue;
+
+    // Extract price in EGP (e.g., "EGP 50.99", "509.99 EGP", "1,274.99 ج.م")
+    const priceMatch =
+      /(?:EGP|ج\.م|LE)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:EGP|ج\.م|LE)/i.exec(
+        clean,
+      );
+    if (!priceMatch) continue;
+    const rawPriceNum = (priceMatch[1] || priceMatch[2] || '').replace(/,/g, '');
+    const priceEgp = Math.round(Number(rawPriceNum));
+    if (!Number.isFinite(priceEgp) || priceEgp < 20 || priceEgp > 25000) continue;
+
+    // Strip the matched price string so UC parsing doesn't confuse price digits with UC digits
+    const withoutPrice = clean.replace(priceMatch[0], ' ');
+    const plusMatch = /(\d{2,4})\s*\+\s*(\d{1,4})/.exec(withoutPrice);
+    let baseUc = 0;
+    let bonusUc = 0;
+    if (plusMatch) {
+      baseUc = Number(plusMatch[1]);
+      bonusUc = Number(plusMatch[2]);
+    } else {
+      const singleMatch = /\b(60|300|325|600|660|1500|1800|3000|3850|6000|8100)\b/.exec(
+        withoutPrice,
+      );
+      if (!singleMatch) continue;
+      baseUc = Number(singleMatch[1]);
+      bonusUc = 0;
+    }
+
+    const totalUc = baseUc + bonusUc;
+    const packageId = KNOWN_UC_TOTAL_TO_PACKAGE_ID[totalUc];
+    if (!packageId) continue;
+
+    if (!byPackage.has(packageId)) {
+      byPackage.set(packageId, {
+        packageId,
+        totalUc,
+        baseUc,
+        bonusUc,
+        priceEgp,
+        rawLabel: clean.slice(0, 80),
+      });
+    }
+  }
+
+  return Array.from(byPackage.values()).sort((a, b) => a.totalUc - b.totalUc);
+}
+
 export interface ParsedGetCharac {
   status: 'found' | 'not_found' | 'risk_retry' | 'error';
   playerName?: string;
@@ -750,6 +833,88 @@ class MidasbuyBrowserWorker {
       return 'needs_bootstrap';
     }
     return parseMidasbuyGetCharacResponse(raw, this.editionLabelAr);
+  }
+
+  private pricesCache: { outcome: MidasbuyLivePricesOutcome; expiresAt: number } | null = null;
+
+  public fetchLivePrices(): Promise<MidasbuyLivePricesOutcome> {
+    const now = Date.now();
+    if (this.pricesCache && this.pricesCache.expiresAt > now) {
+      return Promise.resolve({ ...this.pricesCache.outcome, cached: true });
+    }
+
+    const task = this.queue.then(async (): Promise<MidasbuyLivePricesOutcome> => {
+      if (this.pricesCache && this.pricesCache.expiresAt > Date.now()) {
+        return { ...this.pricesCache.outcome, cached: true };
+      }
+
+      this.resetIdleTimer();
+
+      try {
+        if (!this.cdp || this.cdp.closed) {
+          await this.launchAndConnect();
+          await this.cdp!.send('Page.navigate', { url: this.targetUrl });
+        }
+
+        const cdp = this.cdp!;
+        let rawCards: string[] = [];
+
+        for (let i = 0; i < 45; i++) {
+          await sleep(180);
+          const extracted = await cdp
+            .evaluate<string[]>(
+              `(() => {
+                const nodes = Array.from(document.querySelectorAll('li, div, button, a'));
+                const out = [];
+                for (const el of nodes) {
+                  const text = (el.innerText || '').replace(/\\s+/g, ' ').trim();
+                  if (!text || text.length < 6 || text.length > 120) continue;
+                  if (/(EGP|ج\\.م)/i.test(text) && /\\b(60|300|325|600|660|1500|1800|3000|3850|6000|8100)\\b/.test(text)) {
+                    out.push(text);
+                  }
+                }
+                return Array.from(new Set(out)).slice(0, 60);
+              })()`,
+            )
+            .catch(() => []);
+
+          if (Array.isArray(extracted) && extracted.length >= 3) {
+            rawCards = extracted;
+            break;
+          }
+        }
+
+        const items = parseMidasbuyPriceCardsFromText(rawCards);
+        if (items.length > 0) {
+          const outcome: MidasbuyLivePricesOutcome = {
+            ok: true,
+            source: 'midasbuy_live',
+            currency: 'EGP',
+            fetchedAt: new Date().toISOString(),
+            items,
+          };
+          this.pricesCache = {
+            outcome,
+            expiresAt: Date.now() + 30 * 60 * 1000,
+          };
+          return outcome;
+        }
+      } catch {
+        this.destroy();
+      }
+
+      return {
+        ok: false,
+        source: 'midasbuy_live',
+        currency: 'EGP',
+        fetchedAt: new Date().toISOString(),
+        items: [],
+        errorAr: 'تعذر قراءة أسعار Midasbuy مصر الحية حالياً — جاري استخدام آخر مرجع محفوظ.',
+      };
+    });
+
+    this.queue = task.catch(() => {});
+    return task;
   }
 
   public warmUp(): void {

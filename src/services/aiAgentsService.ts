@@ -157,6 +157,7 @@ export interface MarketIntelSnapshot {
   referenceSource: string;
   updatedAt: string;
   notesAr: string;
+  liveSourceMode?: 'live_midasbuy' | 'cached_snapshot';
   tiers: MarketIntelTier[];
 }
 
@@ -472,17 +473,66 @@ export const WEEKLY_SOCIAL_CALENDAR: readonly WeeklyContentSlot[] = [
   },
 ] as const;
 
+const AZURE_MIDASBUY_PRICES_URL =
+  'https://red-power-lookup.ashybeach-0d13aea3.spaincentral.azurecontainerapps.io/api/pubg/prices';
+
 export async function fetchMarketIntelSnapshot(): Promise<MarketIntelSnapshot> {
+  let snapshot: MarketIntelSnapshot = { ...DEFAULT_MARKET_INTEL, liveSourceMode: 'cached_snapshot' };
+
   try {
     const base = import.meta.env?.BASE_URL ?? '/';
     const res = await fetch(`${base}data/market-intel.json`, { cache: 'no-cache' });
-    if (!res.ok) return DEFAULT_MARKET_INTEL;
-    const data = (await res.json()) as MarketIntelSnapshot;
-    if (!Array.isArray(data?.tiers) || data.tiers.length === 0) return DEFAULT_MARKET_INTEL;
-    return data;
+    if (res.ok) {
+      const data = (await res.json()) as MarketIntelSnapshot;
+      if (Array.isArray(data?.tiers) && data.tiers.length > 0) {
+        snapshot = { ...data, liveSourceMode: 'cached_snapshot' };
+      }
+    }
   } catch {
-    return DEFAULT_MARKET_INTEL;
+    // Keep DEFAULT_MARKET_INTEL fallback
   }
+
+  // Try real-time live Midasbuy Egypt prices from Red Power's Chromium worker on Azure
+  try {
+    const liveRes = await fetch(AZURE_MIDASBUY_PRICES_URL, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-cache',
+    });
+    if (liveRes.ok) {
+      const liveData = (await liveRes.json()) as {
+        ok?: boolean;
+        fetchedAt?: string;
+        items?: Array<{ packageId: string; priceEgp: number; rawLabel?: string }>;
+      };
+      if (liveData?.ok && Array.isArray(liveData.items) && liveData.items.length > 0) {
+        const liveMap = new Map(liveData.items.map((item) => [item.packageId, item]));
+        snapshot = {
+          ...snapshot,
+          liveSourceMode: 'live_midasbuy',
+          updatedAt: liveData.fetchedAt || new Date().toISOString(),
+          referenceSource: 'قراءة حية مباشرة من Midasbuy مصر (midasbuy.com/midasbuy/eg)',
+          tiers: snapshot.tiers.map((tier) => {
+            const liveItem = liveMap.get(tier.packageId);
+            if (!liveItem || !Number.isFinite(liveItem.priceEgp) || liveItem.priceEgp <= 0) {
+              return tier;
+            }
+            return {
+              ...tier,
+              midasbuyEgCostEgp: liveItem.priceEgp,
+              midasbuyPromoAr: `سعر Midasbuy مصر الحي الآن: ${liveItem.priceEgp} ج.م`,
+              suppliers: (tier.suppliers ?? []).map((sup, idx) =>
+                idx === 0 ? { ...sup, priceEgp: liveItem.priceEgp } : sup,
+              ),
+            };
+          }),
+        };
+      }
+    }
+  } catch {
+    // Gracefully keep cached_snapshot when Azure worker is cold or unreachable
+  }
+
+  return snapshot;
 }
 
 export async function fetchLiveGitHubAgentRuns(): Promise<GitHubWorkflowRunInfo[]> {

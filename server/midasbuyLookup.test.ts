@@ -4,6 +4,7 @@ import {
   isSafeExternalLookupUrl,
   isValidPubgId,
   parseMidasbuyGetCharacResponse,
+  parseMidasbuyPriceCardsFromText,
   sanitizeMidasbuyNickname,
 } from './midasbuyLookup';
 
@@ -68,4 +69,24 @@ test('isSafeExternalLookupUrl blocks localhost, private ranges, and non-HTTPS UR
   assert.equal(isSafeExternalLookupUrl('https://169.254.169.254/latest/meta-data/'), false);
   assert.equal(isSafeExternalLookupUrl('https://192.168.1.10/api'), false);
   assert.equal(isSafeExternalLookupUrl('https://10.0.0.5/api'), false);
+});
+
+test('parseMidasbuyPriceCardsFromText extracts live Midasbuy Egypt UC packages and EGP prices', () => {
+  const parsed = parseMidasbuyPriceCardsFromText([
+    '60 UC EGP 50.99',
+    '300 + 25 UC EGP 254.99',
+    '600 + 60 UC 509.99 EGP',
+    '1500 + 300 UC 1,274.99 ج.م',
+  ]);
+
+  assert.equal(parsed.length, 4);
+  assert.deepEqual(
+    parsed.map((p) => [p.packageId, p.priceEgp]),
+    [
+      ['uc-60', 51],
+      ['uc-325', 255],
+      ['uc-660', 510],
+      ['uc-1800', 1275],
+    ],
+  );
 });
