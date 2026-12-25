@@ -13,6 +13,7 @@ import {
   buildAgentCollaborationHandoffs,
   buildCeoExecutiveReport,
   buildMarketPriceAlerts,
+  buildWeeklySocialCalendar,
   generateMarketingPlanWithAgent,
   generateSocialCampaignKit,
   mergeAllCompetitors,
@@ -122,11 +123,16 @@ test('analyzeCompetitivePricing computes net profit for InstaPay and Wallets and
   assert.ok(pack660.netProfitInstapayEgp > pack660.netProfitWalletEgp, 'InstaPay net profit should exceed wallet net profit after cashout fee');
   assert.ok(pack660.recommendedPriceEgp > pack660.midasbuyCostEgp, 'Recommended price must always protect profit above Midasbuy cost');
 
-  // Verify Midasbuy exact decimal promo (48.99 EGP & 5.88% auto-detected) and higher 10% promo
+  // Verify Midasbuy exact live verified promo (47.99 EGP & 5.88% auto-detected) and higher 10% promo
   const pack60 = rows.find((r) => r.packageId === 'uc-60');
   assert.ok(pack60);
-  assert.equal(pack60.midasbuyCostEgp, 48.99);
+  assert.equal(pack60.midasbuyCostEgp, 47.99);
   assert.equal(pack60.midasbuyDiscountPct, 5.88);
+
+  const weekly = buildWeeklySocialCalendar(rows);
+  assert.equal(weekly.length, 5);
+  assert.ok(weekly[0].topicAr.includes('55'));
+  assert.ok(weekly[1].quickCopyAr.includes('495'));
 
   const promoRows = analyzeCompetitivePricing(DEFAULT_MARKET_INTEL, DEFAULT_SITE_CONTENT, {
     ...DEFAULT_PRICING_SETTINGS,
@@ -224,7 +230,7 @@ test('multi-competitor analytics scales across 20+ to 100+ stores with P25, Medi
   assert.ok(p660);
   assert.equal(p660.competitorCount, 20);
   assert.equal(p660.midasbuyDiscountPct, 5.88);
-  assert.equal(p660.midasbuyCostEgp, 489.9);
+  assert.equal(p660.midasbuyCostEgp, 479.99);
   assert.ok(p660.competitorP25Egp > 0 && p660.competitorMedianEgp >= p660.competitorP25Egp);
   assert.ok(p660.redPowerMarketRank >= 1 && p660.redPowerMarketRank <= 21);
 
@@ -246,7 +252,7 @@ test('multi-competitor analytics scales across 20+ to 100+ stores with P25, Medi
   };
   const prevBaseline = {
     savedAt: new Date().toISOString(),
-    midasbuyCostsByPack: { 'uc-660': 470 },
+    midasbuyCostsByPack: { 'uc-660': 460 },
     detectedDiscountPct: 0,
   };
   const lossRows = analyzeCompetitivePricing(

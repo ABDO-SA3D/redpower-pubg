@@ -18,68 +18,68 @@ const SANE_EGP_BOUNDS = {
 };
 
 /**
- * Midasbuy Egypt Official Live Prices & Automatic Promo Detection (Source of Cost — SEPARATE from Competitors).
- * Current active Midasbuy Egypt promo: 60 UC = 48.99 EGP (-5.88% off 52.05 EGP regular baseline).
+ * Verified Live Midasbuy Egypt Prices (from midasbuy.com/midasbuy/eg/buy/pubgm).
+ * Exact active Midasbuy Egypt prices: 60 UC = 47.99 EGP (was 50.99 EGP, -5.88% across all packs).
  */
 const MIDASBUY_OFFICIAL_BASE = [
   {
     packageId: 'uc-60',
     labelAr: '60 UC (الأكثر انتشاراً)',
     totalUc: 60,
-    midasbuyOriginalCostEgp: 52.05,
-    midasbuyEgCostEgp: 48.99,
+    midasbuyOriginalCostEgp: 50.99,
+    midasbuyEgCostEgp: 47.99,
     midasbuyDetectedDiscountPct: 5.88,
-    midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي الآن: 48.99 ج.م (خصم مباشر 5.88% بدلاً من 52.05 ج.م)',
+    midasbuyPromoAr: 'سعر Midasbuy مصر الفعلي الآن: 47.99 ج.م (خصم مباشر -5.88% بدلاً من 50.99 ج.م)',
     isHeroSeller: true,
   },
   {
     packageId: 'uc-325',
     labelAr: '325 UC (300 + 25)',
     totalUc: 325,
-    midasbuyOriginalCostEgp: 260.25,
-    midasbuyEgCostEgp: 244.95,
+    midasbuyOriginalCostEgp: 254.99,
+    midasbuyEgCostEgp: 239.99,
     midasbuyDetectedDiscountPct: 5.88,
-    midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 244.95 ج.م (خصم مباشر 5.88% — مثالي للرويال باس)',
+    midasbuyPromoAr: 'سعر Midasbuy مصر الفعلي الآن: 239.99 ج.م (خصم -5.88% بدلاً من 254.99 ج.م)',
     isHeroSeller: false,
   },
   {
     packageId: 'uc-660',
     labelAr: '660 UC (600 + 60 · الأكثر طلباً)',
     totalUc: 660,
-    midasbuyOriginalCostEgp: 520.5,
-    midasbuyEgCostEgp: 489.9,
+    midasbuyOriginalCostEgp: 509.99,
+    midasbuyEgCostEgp: 479.99,
     midasbuyDetectedDiscountPct: 5.88,
-    midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 489.90 ج.م (خصم مباشر 5.88% — نجم بداية السيزون)',
+    midasbuyPromoAr: 'سعر Midasbuy مصر الفعلي الآن: 479.99 ج.م (خصم -5.88% بدلاً من 509.99 ج.م)',
     isHeroSeller: true,
   },
   {
     packageId: 'uc-1800',
     labelAr: '1,800 UC (1500 + 300 VIP)',
     totalUc: 1800,
-    midasbuyOriginalCostEgp: 1301.25,
-    midasbuyEgCostEgp: 1224.75,
+    midasbuyOriginalCostEgp: 1274.99,
+    midasbuyEgCostEgp: 1199.99,
     midasbuyDetectedDiscountPct: 5.88,
-    midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 1,224.75 ج.م (خصم مباشر 5.88%)',
+    midasbuyPromoAr: 'سعر Midasbuy مصر الفعلي الآن: 1,199.99 ج.م (خصم -5.88% بدلاً من 1,274.99 ج.م)',
     isHeroSeller: false,
   },
   {
     packageId: 'uc-3850',
     labelAr: '3,850 UC (3000 + 850)',
     totalUc: 3850,
-    midasbuyOriginalCostEgp: 2602.5,
-    midasbuyEgCostEgp: 2449.5,
+    midasbuyOriginalCostEgp: 2549.99,
+    midasbuyEgCostEgp: 2399.99,
     midasbuyDetectedDiscountPct: 5.88,
-    midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 2,449.50 ج.م (خصم مباشر 5.88%)',
+    midasbuyPromoAr: 'سعر Midasbuy مصر الفعلي الآن: 2,399.99 ج.م (خصم -5.88% بدلاً من 2,549.99 ج.م)',
     isHeroSeller: false,
   },
   {
     packageId: 'uc-8100',
     labelAr: '8,100 UC (6000 + 2100)',
     totalUc: 8100,
-    midasbuyOriginalCostEgp: 5205,
-    midasbuyEgCostEgp: 4899,
+    midasbuyOriginalCostEgp: 5099.99,
+    midasbuyEgCostEgp: 4799.99,
     midasbuyDetectedDiscountPct: 5.88,
-    midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 4,899 ج.م (خصم مباشر 5.88% — أعلى بونص)',
+    midasbuyPromoAr: 'سعر Midasbuy مصر الفعلي الآن: 4,799.99 ج.م (خصم -5.88% بدلاً من 5,099.99 ج.م)',
     isHeroSeller: false,
   },
 ];
@@ -572,7 +572,7 @@ async function main() {
       liveItemsCount: midasbuyProbe.liveItems.length,
       summaryAr:
         effectiveGlobalDiscount > 0
-          ? `خصم تلقائي نشط الآن على Midasbuy مصر بنسبة ${effectiveGlobalDiscount}% — باقة 60 UC بسعر ${tiers[0]?.midasbuyEgCostEgp ?? 48.99} ج.م بدلاً من ${tiers[0]?.midasbuyOriginalCostEgp ?? 52.05} ج.م.`
+          ? `خصم تلقائي نشط الآن على Midasbuy مصر بنسبة ${effectiveGlobalDiscount}% — باقة 60 UC بسعر ${tiers[0]?.midasbuyEgCostEgp ?? 47.99} ج.م بدلاً من ${tiers[0]?.midasbuyOriginalCostEgp ?? 50.99} ج.م.`
           : 'الأسعار الرسمية في Midasbuy مصر مستقرة.',
     },
     midasbuyProbe: {

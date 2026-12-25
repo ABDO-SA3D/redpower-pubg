@@ -21,7 +21,24 @@ import {
   type CompetitorStoreListing,
   type PricingStrategySettings,
 } from '../services/aiAgentsService';
-import { formatEgp } from '../utils/storeData';
+import {
+  UC_1800_ASSET,
+  UC_300_ASSET,
+  UC_3850_ASSET,
+  UC_600_ASSET,
+  UC_60_ASSET,
+  UC_8100_ASSET,
+  formatEgp,
+} from '../utils/storeData';
+
+const PACK_ARTWORK: Readonly<Record<string, string>> = {
+  'uc-60': UC_60_ASSET,
+  'uc-325': UC_300_ASSET,
+  'uc-660': UC_600_ASSET,
+  'uc-1800': UC_1800_ASSET,
+  'uc-3850': UC_3850_ASSET,
+  'uc-8100': UC_8100_ASSET,
+};
 
 interface AdminCompetitorsIntelPanelProps {
   pricingRows: readonly CompetitivePriceRow[];
@@ -315,63 +332,93 @@ export function AdminCompetitorsIntelPanel({
 
           {/* Package-by-Package Statistical Pricing Rows */}
           <div className="space-y-2.5">
-            {pricingRows.map((row) => (
-              <div
-                key={row.packageId}
-                className={`rp-admin-subcard rounded-2xl p-3.5 ${
-                  row.positionStatus === 'raise_margin'
-                    ? 'border-[#B5141C]/45 ring-1 ring-[#B5141C]/20'
-                    : row.isHeroSeller
-                      ? 'ring-1 ring-[#9A6E1B]/25'
-                      : ''
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                      {row.labelAr}
-                    </span>
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
-                        row.positionStatus === 'optimal'
-                          ? 'bg-[#15803D] text-white'
-                          : row.positionStatus === 'raise_margin'
-                            ? 'bg-[#B5141C] text-white'
-                            : 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
-                      }`}
-                    >
-                      {row.positionLabelAr}
-                    </span>
-                    <span className="rounded-md bg-[#14171F]/8 px-2 py-0.5 text-[10px] font-extrabold text-[#14171F] dark:bg-white/10 dark:text-[#F2F4F8]">
-                      المركز #{row.redPowerMarketRank} / {row.competitorCount} (أرخص من {row.cheaperThanPct}%)
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedPackId(row.packageId);
-                        setSubTab('competitors');
-                      }}
-                      className="tap-press rounded-xl border border-[#14171F]/12 bg-white px-2.5 py-1 text-[10.5px] font-bold text-[#14171F] hover:border-[#B5141C]/40 dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
-                    >
-                      مقارنة الـ {row.competitorCount} منافس
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onApplyRecommendedPrice(row.packageId, row.recommendedPriceEgp, row.labelAr)
-                      }
-                      className="tap-press inline-flex items-center gap-1 rounded-xl bg-[#14171F] px-3 py-1 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
-                    >
-                      <Coins className="h-3 w-3" />
-                      <span>
-                        اعتماد {formatEgp(row.recommendedPriceEgp)} (+{row.recommendedProfitEgp} ج.م)
+            {pricingRows.map((row) => {
+              const packImg = PACK_ARTWORK[row.packageId];
+              return (
+                <div
+                  key={row.packageId}
+                  className={`rounded-2xl border border-[#14171F]/10 bg-[#F7F8FA] p-3.5 dark:border-white/[0.08] dark:bg-[#131824] ${
+                    row.positionStatus === 'raise_margin'
+                      ? 'border-[#B5141C]/50 ring-1 ring-[#B5141C]/25'
+                      : row.isHeroSeller
+                        ? 'ring-1 ring-[#DFB962]/25'
+                        : ''
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {packImg && (
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#14171F]/8 bg-white p-1 dark:border-white/10 dark:bg-[#0D1018]">
+                          <img
+                            src={packImg}
+                            alt={row.labelAr}
+                            loading="lazy"
+                            className="h-8 w-8 object-contain drop-shadow"
+                          />
+                        </div>
+                      )}
+                      <span className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                        {row.labelAr}
                       </span>
-                    </button>
+                      <span
+                        className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                          row.positionStatus === 'optimal'
+                            ? 'border border-[#15803D]/25 bg-[#15803D]/12 text-[#15803D] dark:text-[#86EFAC]'
+                            : row.positionStatus === 'raise_margin'
+                              ? 'bg-[#B5141C] text-white'
+                              : 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
+                        }`}
+                      >
+                        {row.positionLabelAr}
+                      </span>
+                      <span className="rounded-md bg-[#14171F]/8 px-2 py-0.5 text-[10px] font-extrabold text-[#14171F] dark:bg-white/10 dark:text-[#F2F4F8]">
+                        المركز #{row.redPowerMarketRank} / {row.competitorCount} (أرخص من {row.cheaperThanPct}%)
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <label className="inline-flex items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-2 py-1 text-[10px] font-bold text-[#6C7689] dark:border-white/12 dark:bg-[#0D1018]">
+                        <span>سعرك:</span>
+                        <input
+                          type="number"
+                          dir="ltr"
+                          min={10}
+                          value={row.currentStorePriceEgp}
+                          onChange={(e) => {
+                            const val = Math.round(Number(e.target.value));
+                            if (Number.isFinite(val) && val >= 10) {
+                              onApplyRecommendedPrice(row.packageId, val, row.labelAr);
+                            }
+                          }}
+                          aria-label={`تعديل سعر ${row.labelAr}`}
+                          className="font-mono-num w-16 bg-transparent text-center text-xs font-black text-[#B5141C] focus:outline-none dark:text-[#DFB962]"
+                        />
+                        <span>ج.م</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedPackId(row.packageId);
+                          setSubTab('competitors');
+                        }}
+                        className="tap-press rounded-xl border border-[#14171F]/12 bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-[#14171F] hover:border-[#B5141C]/40 dark:border-white/12 dark:bg-[#0D1018] dark:text-[#F2F4F8]"
+                      >
+                        الـ {row.competitorCount} منافس
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onApplyRecommendedPrice(row.packageId, row.recommendedPriceEgp, row.labelAr)
+                        }
+                        className="tap-press inline-flex items-center gap-1 rounded-xl bg-[#14171F] px-3 py-1.5 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
+                      >
+                        <Coins className="h-3 w-3" />
+                        <span>
+                          اعتماد {formatEgp(row.recommendedPriceEgp)} (+{row.recommendedProfitEgp} ج.م)
+                        </span>
+                      </button>
+                    </div>
                   </div>
-                </div>
 
                 {/* Statistical Market Breakdown Grid */}
                 <div className="mt-2.5 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-6">
@@ -432,12 +479,13 @@ export function AdminCompetitorsIntelPanel({
                 </div>
 
                 {/* Real Business Insight */}
-                <p className="mt-2 rounded-xl bg-white px-3 py-1.5 text-[11px] font-semibold text-[#475061] dark:bg-[#11151D] dark:text-[#B4BCCB]">
-                  <span className="font-black text-[#B5141C]">قرار التحليل: </span>
+                <p className="mt-2 rounded-xl bg-white px-3 py-1.5 text-[11px] font-semibold text-[#475061] dark:bg-[#0D1018] dark:text-[#B4BCCB]">
+                  <span className="font-black text-[#B5141C] dark:text-[#DFB962]">قرار التحليل: </span>
                   {row.businessInsightAr}
                 </p>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

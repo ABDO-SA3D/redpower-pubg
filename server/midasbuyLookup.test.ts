@@ -73,35 +73,37 @@ test('isSafeExternalLookupUrl blocks localhost, private ranges, and non-HTTPS UR
   assert.equal(isSafeExternalLookupUrl('https://10.0.0.5/api'), false);
 });
 
-test('parseMidasbuyPriceCardsFromText extracts exact live Midasbuy Egypt UC prices, 5.88% promo discounts, and increases', () => {
+test('parseMidasbuyPriceCardsFromText extracts exact live Midasbuy Egypt UC prices, 5.88% promo discounts, and RTL cards', () => {
   const parsed = parseMidasbuyPriceCardsFromText([
-    '60 UC EGP 52.05',
-    '300 + 25 UC EGP 260.25',
-    '600 + 60 UC 520.50 EGP',
-    '1500 + 300 UC 1,301.25 ج.م',
+    '60 UC EGP 50.99',
+    '300 + 25 UC EGP 254.99',
+    '600 + 60 UC 509.99 EGP',
+    '1500 + 300 UC 1,274.99 ج.م',
   ]);
 
   assert.equal(parsed.length, 4);
   assert.deepEqual(
     parsed.map((p) => [p.packageId, p.priceEgp]),
     [
-      ['uc-60', 52.05],
-      ['uc-325', 260.25],
-      ['uc-660', 520.5],
-      ['uc-1800', 1301.25],
+      ['uc-60', 50.99],
+      ['uc-325', 254.99],
+      ['uc-660', 509.99],
+      ['uc-1800', 1274.99],
     ],
   );
   assert.equal(summarizeMidasbuyLiveItems(parsed).priceChangeStatus, 'normal');
 
-  // Verify exact decimal promo auto-detection (48.99 EGP with -5.88% promo!)
+  // Verify exact real Midasbuy Egypt live promo (47.99 EGP off 50.99 EGP = -5.88%, including RTL order)
   const discounted = parseMidasbuyPriceCardsFromText([
-    '60 UC -5.88% EGP 52.05 EGP 48.99',
-    '600 + 60 UC 5.88% OFF EGP 520.50 EGP 489.90',
+    '60 UC الحد الأدنى 47.99 EGP 50.99 EGP -5.88%',
+    '60 + 600 UC الحد الأدنى 479.99 EGP 509.99 EGP -5.88%',
   ]);
   assert.equal(discounted.length, 2);
-  assert.equal(discounted[0].priceEgp, 48.99);
-  assert.equal(discounted[0].originalPriceEgp, 52.05);
+  assert.equal(discounted[0].priceEgp, 47.99);
+  assert.equal(discounted[0].originalPriceEgp, 50.99);
   assert.equal(discounted[0].discountPct, 5.88);
+  assert.equal(discounted[1].packageId, 'uc-660');
+  assert.equal(discounted[1].priceEgp, 479.99);
   const promoSummary = summarizeMidasbuyLiveItems(discounted);
   assert.equal(promoSummary.priceChangeStatus, 'discount_detected');
   assert.equal(promoSummary.detectedGlobalDiscountPct, 5.88);

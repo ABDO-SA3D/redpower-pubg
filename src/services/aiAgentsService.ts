@@ -900,12 +900,12 @@ export function formatEgpExact(amount: number): string {
 }
 
 export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
-  version: '3.1',
+  version: '3.2',
   region: 'EG',
   currency: 'EGP',
-  referenceSource: 'Midasbuy Egypt الرسمي (خصم تلقائي 5.88%) + تحليل 20 منافس فعلي في السوق المصري والعالمي',
+  referenceSource: 'Midasbuy Egypt الرسمي (47.99 ج.م · خصم تلقائي -5.88%) + تحليل 20 منافس فعلي في السوق المصري والعالمي',
   updatedAt: new Date().toISOString(),
-  notesAr: 'تم فصل Midasbuy مصر كمرجع تكلفة رسمي تلقائي (خصم 5.88% مفعّل أوتوماتيك) عن قائمة الـ 20+ منافس.',
+  notesAr: 'مطابقة تامة لأسعار Midasbuy مصر الفعلية (60 UC = 47.99 ج.م بخصم تلقائي -5.88% بدلاً من 50.99 ج.م) وفصلها عن الـ 20+ منافس.',
   midasbuyOfficial: {
     url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm',
     httpStatus: 200,
@@ -914,7 +914,7 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
     detectedGlobalDiscountPct: 5.88,
     priceChangeStatus: 'discount_detected',
     liveItemsCount: 6,
-    summaryAr: 'خصم تلقائي نشط الآن على Midasbuy مصر بنسبة 5.88% — باقة 60 UC بسعر 48.99 ج.م بدلاً من 52.05 ج.م.',
+    summaryAr: 'خصم تلقائي نشط الآن على Midasbuy مصر بنسبة 5.88% — باقة 60 UC بسعر 47.99 ج.م بدلاً من 50.99 ج.م و660 UC بسعر 479.99 ج.م.',
   },
   competitors: DEFAULT_COMPETITOR_DIRECTORY.map((c) => ({ ...c, prices: { ...c.prices } })),
   tiers: [
@@ -922,10 +922,10 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
       packageId: 'uc-60',
       labelAr: '60 UC (الأكثر انتشاراً)',
       totalUc: 60,
-      midasbuyEgCostEgp: 48.99,
-      midasbuyOriginalCostEgp: 52.05,
+      midasbuyEgCostEgp: 47.99,
+      midasbuyOriginalCostEgp: 50.99,
       midasbuyDetectedDiscountPct: 5.88,
-      midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي الآن: 48.99 ج.م (خصم مباشر 5.88% بدلاً من 52.05 ج.م)',
+      midasbuyPromoAr: 'سعر Midasbuy مصر الفعلي الآن: 47.99 ج.م (خصم مباشر -5.88% بدلاً من 50.99 ج.م)',
       competitorCount: 20,
       competitorMinEgp: 55,
       competitorP25Egp: 58,
@@ -935,17 +935,17 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
       competitorMaxEgp: 65,
       isHeroSeller: true,
       suppliers: [
-        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 48.99, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
+        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 47.99, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
       ],
     },
     {
       packageId: 'uc-325',
       labelAr: '325 UC (300 + 25)',
       totalUc: 325,
-      midasbuyEgCostEgp: 244.95,
-      midasbuyOriginalCostEgp: 260.25,
+      midasbuyEgCostEgp: 239.99,
+      midasbuyOriginalCostEgp: 254.99,
       midasbuyDetectedDiscountPct: 5.88,
-      midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 244.95 ج.م (خصم مباشر 5.88% — مثالي للرويال باس)',
+      midasbuyPromoAr: 'سعر Midasbuy مصر الفعلي الآن: 239.99 ج.م (خصم -5.88% بدلاً من 254.99 ج.م)',
       competitorCount: 20,
       competitorMinEgp: 275,
       competitorP25Egp: 285,
@@ -955,17 +955,17 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
       competitorMaxEgp: 318,
       isHeroSeller: false,
       suppliers: [
-        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 244.95, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
+        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 239.99, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
       ],
     },
     {
       packageId: 'uc-660',
       labelAr: '660 UC (600 + 60 · الأكثر طلباً)',
       totalUc: 660,
-      midasbuyEgCostEgp: 489.9,
-      midasbuyOriginalCostEgp: 520.5,
+      midasbuyEgCostEgp: 479.99,
+      midasbuyOriginalCostEgp: 509.99,
       midasbuyDetectedDiscountPct: 5.88,
-      midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 489.90 ج.م (خصم مباشر 5.88% — نجم بداية السيزون)',
+      midasbuyPromoAr: 'سعر Midasbuy مصر الفعلي الآن: 479.99 ج.م (خصم -5.88% بدلاً من 509.99 ج.م)',
       competitorCount: 20,
       competitorMinEgp: 550,
       competitorP25Egp: 570,
@@ -975,17 +975,17 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
       competitorMaxEgp: 635,
       isHeroSeller: true,
       suppliers: [
-        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 489.9, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
+        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 479.99, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
       ],
     },
     {
       packageId: 'uc-1800',
       labelAr: '1,800 UC (1500 + 300 VIP)',
       totalUc: 1800,
-      midasbuyEgCostEgp: 1224.75,
-      midasbuyOriginalCostEgp: 1301.25,
+      midasbuyEgCostEgp: 1199.99,
+      midasbuyOriginalCostEgp: 1274.99,
       midasbuyDetectedDiscountPct: 5.88,
-      midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 1,224.75 ج.م (خصم مباشر 5.88%)',
+      midasbuyPromoAr: 'سعر Midasbuy مصر الفعلي الآن: 1,199.99 ج.م (خصم -5.88% بدلاً من 1,274.99 ج.م)',
       competitorCount: 20,
       competitorMinEgp: 1365,
       competitorP25Egp: 1420,
@@ -995,17 +995,17 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
       competitorMaxEgp: 1575,
       isHeroSeller: false,
       suppliers: [
-        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 1224.75, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
+        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 1199.99, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
       ],
     },
     {
       packageId: 'uc-3850',
       labelAr: '3,850 UC (3000 + 850)',
       totalUc: 3850,
-      midasbuyEgCostEgp: 2449.5,
-      midasbuyOriginalCostEgp: 2602.5,
+      midasbuyEgCostEgp: 2399.99,
+      midasbuyOriginalCostEgp: 2549.99,
       midasbuyDetectedDiscountPct: 5.88,
-      midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 2,449.50 ج.م (خصم مباشر 5.88%)',
+      midasbuyPromoAr: 'سعر Midasbuy مصر الفعلي الآن: 2,399.99 ج.م (خصم -5.88% بدلاً من 2,549.99 ج.م)',
       competitorCount: 20,
       competitorMinEgp: 2740,
       competitorP25Egp: 2840,
@@ -1015,17 +1015,17 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
       competitorMaxEgp: 3100,
       isHeroSeller: false,
       suppliers: [
-        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 2449.5, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
+        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 2399.99, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
       ],
     },
     {
       packageId: 'uc-8100',
       labelAr: '8,100 UC (6000 + 2100)',
       totalUc: 8100,
-      midasbuyEgCostEgp: 4899,
-      midasbuyOriginalCostEgp: 5205,
+      midasbuyEgCostEgp: 4799.99,
+      midasbuyOriginalCostEgp: 5099.99,
       midasbuyDetectedDiscountPct: 5.88,
-      midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 4,899 ج.م (خصم مباشر 5.88% — أعلى بونص)',
+      midasbuyPromoAr: 'سعر Midasbuy مصر الفعلي الآن: 4,799.99 ج.م (خصم -5.88% بدلاً من 5,099.99 ج.م)',
       competitorCount: 20,
       competitorMinEgp: 5480,
       competitorP25Egp: 5620,
@@ -1035,7 +1035,7 @@ export const DEFAULT_MARKET_INTEL: MarketIntelSnapshot = {
       competitorMaxEgp: 6100,
       isHeroSeller: false,
       suppliers: [
-        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 4899, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
+        { name: 'Midasbuy Egypt (المصدر الرسمي للشراء)', priceEgp: 4799.99, url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm' },
       ],
     },
   ],
@@ -1418,6 +1418,58 @@ export const SEO_KEYWORD_OPPORTUNITIES: readonly SeoKeywordOpportunity[] = [
     priority: 'متوسطة',
   },
 ] as const;
+
+export function buildWeeklySocialCalendar(
+  pricingRows: readonly CompetitivePriceRow[],
+): WeeklyContentSlot[] {
+  const p60 = pricingRows.find((r) => r.packageId === 'uc-60')?.currentStorePriceEgp ?? 55;
+  const p325 = pricingRows.find((r) => r.packageId === 'uc-325')?.currentStorePriceEgp ?? 250;
+  const p660 = pricingRows.find((r) => r.packageId === 'uc-660')?.currentStorePriceEgp ?? 495;
+  const p1800 = pricingRows.find((r) => r.packageId === 'uc-1800')?.currentStorePriceEgp ?? 1225;
+
+  return [
+    {
+      dayAr: 'السبت',
+      platformAr: 'TikTok / Reels',
+      topicAr: `فيديو 15 ثانية: شحن 60 UC (${formatEgp(p60)}) و660 UC (${formatEgp(p660)}) بإنستا باي 0 عمولة`,
+      bestTimeAr: '9:00 م',
+      goalAr: 'جذب عملاء جدد',
+      quickCopyAr: `عايز تشحن 60 شدة بـ ${formatEgp(p60)} أو 660 شدة بـ ${formatEgp(p660)} بإنستا باي بدون عمولة؟ ادخل redpowe.app واشحن بالـ ID في 10 دقايق!`,
+    },
+    {
+      dayAr: 'الأحد',
+      platformAr: 'فيسبوك وجروبات ببجي',
+      topicAr: `بوست الأسعار الفعلية الآن: 60 UC (${formatEgp(p60)}) · 325 UC (${formatEgp(p325)}) · 660 UC (${formatEgp(p660)})`,
+      bestTimeAr: '6:00 م',
+      goalAr: 'تحويل مباشر',
+      quickCopyAr: `أسعار Red Power Egypt الحقيقية الآن 🔥\n• 60 UC = ${formatEgp(p60)}\n• 325 UC = ${formatEgp(p325)}\n• 660 UC = ${formatEgp(p660)}\nشحن بالـ ID فقط بإنستا باي وفودافون كاش: https://redpowe.app/`,
+    },
+    {
+      dayAr: 'الثلاثاء',
+      platformAr: 'واتساب (برودكاست وحالة)',
+      topicAr: `عرض العملاء الدائمين: 660 UC (${formatEgp(p660)}) و1,800 UC VIP (${formatEgp(p1800)})`,
+      bestTimeAr: '8:00 م',
+      goalAr: 'إعادة الشراء',
+      quickCopyAr: `أهلاً يا بطل 🔴 أسعارنا اليوم لعملاء Red Power:\n660 UC بـ ${formatEgp(p660)} | 1,800 UC VIP بـ ${formatEgp(p1800)} — شحن فوري بالـ ID: https://redpowe.app/`,
+    },
+    {
+      dayAr: 'الخميس',
+      platformAr: 'فيسبوك + TikTok',
+      topicAr: `سهرة الويك إند والسكواد: باقتين 660 UC (${formatEgp(p660 * 2)}) وتسليم خلال دقائق`,
+      bestTimeAr: '10:00 م',
+      goalAr: 'رفع حجم السلة',
+      quickCopyAr: `سهرة السكواد بدأت 🔥 اشحن 660 UC بـ ${formatEgp(p660)} فقط بإنستا باي 0 عمولة وتسليم خلال 10–15 دقيقة: https://redpowe.app/`,
+    },
+    {
+      dayAr: 'الجمعة',
+      platformAr: 'كل القنوات',
+      topicAr: `إثباتات التسليم الحقيقية + تذكير بباقة التجربة 60 UC (${formatEgp(p60)}) بالـ ID فقط`,
+      bestTimeAr: '4:00 م',
+      goalAr: 'بناء الثقة',
+      quickCopyAr: `جرّب Red Power بباقة 60 UC بـ ${formatEgp(p60)} فقط — شحن بالـ ID بدون باسورد ومتابعة لحظية: https://redpowe.app/`,
+    },
+  ];
+}
 
 export const WEEKLY_SOCIAL_CALENDAR: readonly WeeklyContentSlot[] = [
   {

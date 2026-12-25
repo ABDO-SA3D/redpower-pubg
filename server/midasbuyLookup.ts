@@ -68,12 +68,12 @@ const KNOWN_UC_TOTAL_TO_PACKAGE_ID: Readonly<Record<number, string>> = {
 };
 
 const OFFICIAL_EGYPT_BASELINE_EGP: Readonly<Record<string, number>> = {
-  'uc-60': 52.05,
-  'uc-325': 260.25,
-  'uc-660': 520.5,
-  'uc-1800': 1301.25,
-  'uc-3850': 2602.5,
-  'uc-8100': 5205,
+  'uc-60': 50.99,
+  'uc-325': 254.99,
+  'uc-660': 509.99,
+  'uc-1800': 1274.99,
+  'uc-3850': 2549.99,
+  'uc-8100': 5099.99,
 };
 
 const SANE_EGP_BOUNDS_BY_PACK: Readonly<Record<string, [number, number]>> = {
@@ -128,12 +128,15 @@ export function parseMidasbuyPriceCardsFromText(
       : 0;
     const promoBadge = promoMatch ? promoMatch[0].trim() : undefined;
 
-    const plusMatch = /(\d{2,4})\s*\+\s*(\d{1,4})/.exec(stripped);
+    const plusMatch = /(\d{2,5})\s*\+\s*(\d{1,5})/.exec(stripped);
     let baseUc = 0;
     let bonusUc = 0;
     if (plusMatch) {
-      baseUc = Number(plusMatch[1]);
-      bonusUc = Number(plusMatch[2]);
+      // Handle both LTR ("600 + 60") and RTL ("60 + 600") ordering cleanly
+      const a = Number(plusMatch[1]);
+      const b = Number(plusMatch[2]);
+      baseUc = Math.max(a, b);
+      bonusUc = Math.min(a, b);
     } else {
       const singleMatch = /\b(60|300|325|600|660|1500|1800|3000|3850|6000|8100)\b/.exec(
         stripped,

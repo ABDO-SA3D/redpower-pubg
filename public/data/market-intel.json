@@ -7,29 +7,29 @@
     "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm",
     "httpStatus": 200,
     "reachable": true,
-    "checkedAt": "2026-12-25T04:19:54.077Z",
+    "checkedAt": "2026-12-25T04:49:49.052Z",
     "detectedGlobalDiscountPct": 5.88,
     "priceChangeStatus": "discount_detected",
     "liveItemsCount": 0,
-    "summaryAr": "خصم تلقائي نشط الآن على Midasbuy مصر بنسبة 5.88% — باقة 60 UC بسعر 48.99 ج.م بدلاً من 52.05 ج.م."
+    "summaryAr": "خصم تلقائي نشط الآن على Midasbuy مصر بنسبة 5.88% — باقة 60 UC بسعر 47.99 ج.م بدلاً من 50.99 ج.م."
   },
   "midasbuyProbe": {
     "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm",
     "httpStatus": 200,
     "reachable": true,
-    "checkedAt": "2026-12-25T04:19:54.077Z"
+    "checkedAt": "2026-12-25T04:49:49.052Z"
   },
-  "updatedAt": "2026-12-25T04:20:04.078Z",
-  "notesAr": "تم مسح 20 منافس (18 متصل، 1 قراءة سعر حي مباشرة) وفصل Midasbuy مصر كمرجع تكلفة رسمي مستقل.",
+  "updatedAt": "2026-12-25T04:50:02.226Z",
+  "notesAr": "تم مسح 20 منافس (8 متصل، 1 قراءة سعر حي مباشرة) وفصل Midasbuy مصر كمرجع تكلفة رسمي مستقل.",
   "tiers": [
     {
       "packageId": "uc-60",
       "labelAr": "60 UC (الأكثر انتشاراً)",
       "totalUc": 60,
-      "midasbuyEgCostEgp": 48.99,
-      "midasbuyOriginalCostEgp": 52.05,
+      "midasbuyEgCostEgp": 47.99,
+      "midasbuyOriginalCostEgp": 50.99,
       "midasbuyDetectedDiscountPct": 5.88,
-      "midasbuyPromoAr": "عرض Midasbuy مصر التلقائي الآن: 48.99 ج.م (خصم مباشر 5.88% بدلاً من 52.05 ج.م)",
+      "midasbuyPromoAr": "سعر Midasbuy مصر الفعلي الآن: 47.99 ج.م (خصم مباشر -5.88% بدلاً من 50.99 ج.م)",
       "competitorCount": 20,
       "competitorMinEgp": 55,
       "competitorP25Egp": 57,
@@ -41,7 +41,7 @@
       "suppliers": [
         {
           "name": "Midasbuy Egypt (المصدر الرسمي للشراء)",
-          "priceEgp": 48.99,
+          "priceEgp": 47.99,
           "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
         }
       ]
@@ -50,10 +50,10 @@
       "packageId": "uc-325",
       "labelAr": "325 UC (300 + 25)",
       "totalUc": 325,
-      "midasbuyEgCostEgp": 244.95,
-      "midasbuyOriginalCostEgp": 260.25,
+      "midasbuyEgCostEgp": 239.99,
+      "midasbuyOriginalCostEgp": 254.99,
       "midasbuyDetectedDiscountPct": 5.88,
-      "midasbuyPromoAr": "عرض Midasbuy مصر التلقائي: 244.95 ج.م (خصم مباشر 5.88% — مثالي للرويال باس)",
+      "midasbuyPromoAr": "سعر Midasbuy مصر الفعلي الآن: 239.99 ج.م (خصم -5.88% بدلاً من 254.99 ج.م)",
       "competitorCount": 20,
       "competitorMinEgp": 275,
       "competitorP25Egp": 284,
@@ -65,7 +65,7 @@
       "suppliers": [
         {
           "name": "Midasbuy Egypt (المصدر الرسمي للشراء)",
-          "priceEgp": 244.95,
+          "priceEgp": 239.99,
           "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
         }
       ]
@@ -74,10 +74,10 @@
       "packageId": "uc-660",
       "labelAr": "660 UC (600 + 60 · الأكثر طلباً)",
       "totalUc": 660,
-      "midasbuyEgCostEgp": 489.9,
-      "midasbuyOriginalCostEgp": 520.5,
+      "midasbuyEgCostEgp": 479.99,
+      "midasbuyOriginalCostEgp": 509.99,
       "midasbuyDetectedDiscountPct": 5.88,
-      "midasbuyPromoAr": "عرض Midasbuy مصر التلقائي: 489.90 ج.م (خصم مباشر 5.88% — نجم بداية السيزون)",
+      "midasbuyPromoAr": "سعر Midasbuy مصر الفعلي الآن: 479.99 ج.م (خصم -5.88% بدلاً من 509.99 ج.م)",
       "competitorCount": 20,
       "competitorMinEgp": 550,
       "competitorP25Egp": 569,
@@ -89,7 +89,7 @@
       "suppliers": [
         {
           "name": "Midasbuy Egypt (المصدر الرسمي للشراء)",
-          "priceEgp": 489.9,
+          "priceEgp": 479.99,
           "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
         }
       ]
@@ -98,10 +98,10 @@
       "packageId": "uc-1800",
       "labelAr": "1,800 UC (1500 + 300 VIP)",
       "totalUc": 1800,
-      "midasbuyEgCostEgp": 1224.75,
-      "midasbuyOriginalCostEgp": 1301.25,
+      "midasbuyEgCostEgp": 1199.99,
+      "midasbuyOriginalCostEgp": 1274.99,
       "midasbuyDetectedDiscountPct": 5.88,
-      "midasbuyPromoAr": "عرض Midasbuy مصر التلقائي: 1,224.75 ج.م (خصم مباشر 5.88%)",
+      "midasbuyPromoAr": "سعر Midasbuy مصر الفعلي الآن: 1,199.99 ج.م (خصم -5.88% بدلاً من 1,274.99 ج.م)",
       "competitorCount": 20,
       "competitorMinEgp": 1365,
       "competitorP25Egp": 1418,
@@ -113,7 +113,7 @@
       "suppliers": [
         {
           "name": "Midasbuy Egypt (المصدر الرسمي للشراء)",
-          "priceEgp": 1224.75,
+          "priceEgp": 1199.99,
           "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
         }
       ]
@@ -122,10 +122,10 @@
       "packageId": "uc-3850",
       "labelAr": "3,850 UC (3000 + 850)",
       "totalUc": 3850,
-      "midasbuyEgCostEgp": 2449.5,
-      "midasbuyOriginalCostEgp": 2602.5,
+      "midasbuyEgCostEgp": 2399.99,
+      "midasbuyOriginalCostEgp": 2549.99,
       "midasbuyDetectedDiscountPct": 5.88,
-      "midasbuyPromoAr": "عرض Midasbuy مصر التلقائي: 2,449.50 ج.م (خصم مباشر 5.88%)",
+      "midasbuyPromoAr": "سعر Midasbuy مصر الفعلي الآن: 2,399.99 ج.م (خصم -5.88% بدلاً من 2,549.99 ج.م)",
       "competitorCount": 20,
       "competitorMinEgp": 2740,
       "competitorP25Egp": 2835,
@@ -137,7 +137,7 @@
       "suppliers": [
         {
           "name": "Midasbuy Egypt (المصدر الرسمي للشراء)",
-          "priceEgp": 2449.5,
+          "priceEgp": 2399.99,
           "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
         }
       ]
@@ -146,10 +146,10 @@
       "packageId": "uc-8100",
       "labelAr": "8,100 UC (6000 + 2100)",
       "totalUc": 8100,
-      "midasbuyEgCostEgp": 4899,
-      "midasbuyOriginalCostEgp": 5205,
+      "midasbuyEgCostEgp": 4799.99,
+      "midasbuyOriginalCostEgp": 5099.99,
       "midasbuyDetectedDiscountPct": 5.88,
-      "midasbuyPromoAr": "عرض Midasbuy مصر التلقائي: 4,899 ج.م (خصم مباشر 5.88% — أعلى بونص)",
+      "midasbuyPromoAr": "سعر Midasbuy مصر الفعلي الآن: 4,799.99 ج.م (خصم -5.88% بدلاً من 5,099.99 ج.م)",
       "competitorCount": 20,
       "competitorMinEgp": 5480,
       "competitorP25Egp": 5615,
@@ -161,7 +161,7 @@
       "suppliers": [
         {
           "name": "Midasbuy Egypt (المصدر الرسمي للشراء)",
-          "priceEgp": 4899,
+          "priceEgp": 4799.99,
           "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
         }
       ]
@@ -187,7 +187,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.308Z"
+      "lastCheckedAt": "2026-12-25T04:49:49.363Z"
     },
     {
       "id": "comp-eshenly",
@@ -205,10 +205,10 @@
         "uc-8100": 5850
       },
       "liveParsedPackages": [],
-      "httpStatus": 200,
-      "reachable": true,
-      "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.312Z"
+      "httpStatus": 0,
+      "reachable": false,
+      "scanStatus": "benchmark_cached",
+      "lastCheckedAt": "2026-12-25T04:49:49.368Z"
     },
     {
       "id": "comp-xbavly",
@@ -229,7 +229,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.314Z"
+      "lastCheckedAt": "2026-12-25T04:49:49.371Z"
     },
     {
       "id": "comp-cezma",
@@ -250,7 +250,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.316Z"
+      "lastCheckedAt": "2026-12-25T04:49:49.374Z"
     },
     {
       "id": "comp-zedashop",
@@ -268,10 +268,10 @@
         "uc-8100": 5620
       },
       "liveParsedPackages": [],
-      "httpStatus": 200,
-      "reachable": true,
-      "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.319Z"
+      "httpStatus": 0,
+      "reachable": false,
+      "scanStatus": "benchmark_cached",
+      "lastCheckedAt": "2026-12-25T04:49:49.378Z"
     },
     {
       "id": "comp-oldstore",
@@ -292,7 +292,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.321Z"
+      "lastCheckedAt": "2026-12-25T04:49:49.380Z"
     },
     {
       "id": "comp-zocards",
@@ -313,7 +313,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.322Z"
+      "lastCheckedAt": "2026-12-25T04:49:49.382Z"
     },
     {
       "id": "comp-zstore",
@@ -334,7 +334,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.324Z"
+      "lastCheckedAt": "2026-12-25T04:49:49.385Z"
     },
     {
       "id": "comp-egy4gamers",
@@ -355,7 +355,7 @@
       "httpStatus": 403,
       "reachable": false,
       "scanStatus": "benchmark_cached",
-      "lastCheckedAt": "2026-12-25T04:19:54.327Z"
+      "lastCheckedAt": "2026-12-25T04:49:49.392Z"
     },
     {
       "id": "comp-egycomputers",
@@ -376,7 +376,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.329Z"
+      "lastCheckedAt": "2026-12-25T04:49:49.395Z"
     },
     {
       "id": "comp-codashop",
@@ -404,7 +404,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "live_parsed",
-      "lastCheckedAt": "2026-12-25T04:19:54.330Z"
+      "lastCheckedAt": "2026-12-25T04:49:49.397Z"
     },
     {
       "id": "comp-likecard",
@@ -425,7 +425,7 @@
       "httpStatus": 403,
       "reachable": false,
       "scanStatus": "benchmark_cached",
-      "lastCheckedAt": "2026-12-25T04:19:54.331Z"
+      "lastCheckedAt": "2026-12-25T04:49:49.398Z"
     },
     {
       "id": "comp-onecard",
@@ -443,10 +443,10 @@
         "uc-8100": 6100
       },
       "liveParsedPackages": [],
-      "httpStatus": 200,
-      "reachable": true,
-      "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.332Z"
+      "httpStatus": 0,
+      "reachable": false,
+      "scanStatus": "benchmark_cached",
+      "lastCheckedAt": "2026-12-25T04:49:49.400Z"
     },
     {
       "id": "comp-razergold",
@@ -464,10 +464,10 @@
         "uc-8100": 5600
       },
       "liveParsedPackages": [],
-      "httpStatus": 200,
-      "reachable": true,
-      "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.333Z"
+      "httpStatus": 0,
+      "reachable": false,
+      "scanStatus": "benchmark_cached",
+      "lastCheckedAt": "2026-12-25T04:49:49.401Z"
     },
     {
       "id": "comp-carry1st",
@@ -485,10 +485,10 @@
         "uc-8100": 5720
       },
       "liveParsedPackages": [],
-      "httpStatus": 200,
-      "reachable": true,
-      "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.334Z"
+      "httpStatus": 0,
+      "reachable": false,
+      "scanStatus": "benchmark_cached",
+      "lastCheckedAt": "2026-12-25T04:49:49.403Z"
     },
     {
       "id": "comp-jollymax",
@@ -506,10 +506,10 @@
         "uc-8100": 5550
       },
       "liveParsedPackages": [],
-      "httpStatus": 200,
-      "reachable": true,
-      "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.335Z"
+      "httpStatus": 0,
+      "reachable": false,
+      "scanStatus": "benchmark_cached",
+      "lastCheckedAt": "2026-12-25T04:49:49.404Z"
     },
     {
       "id": "comp-bonoxs",
@@ -527,10 +527,10 @@
         "uc-8100": 5760
       },
       "liveParsedPackages": [],
-      "httpStatus": 200,
-      "reachable": true,
-      "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.336Z"
+      "httpStatus": 0,
+      "reachable": false,
+      "scanStatus": "benchmark_cached",
+      "lastCheckedAt": "2026-12-25T04:49:49.406Z"
     },
     {
       "id": "comp-seagm",
@@ -548,10 +548,10 @@
         "uc-8100": 5500
       },
       "liveParsedPackages": [],
-      "httpStatus": 200,
-      "reachable": true,
-      "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.337Z"
+      "httpStatus": 0,
+      "reachable": false,
+      "scanStatus": "benchmark_cached",
+      "lastCheckedAt": "2026-12-25T04:49:49.409Z"
     },
     {
       "id": "comp-lootbar",
@@ -569,10 +569,10 @@
         "uc-8100": 5480
       },
       "liveParsedPackages": [],
-      "httpStatus": 200,
-      "reachable": true,
-      "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.338Z"
+      "httpStatus": 0,
+      "reachable": false,
+      "scanStatus": "benchmark_cached",
+      "lastCheckedAt": "2026-12-25T04:49:49.410Z"
     },
     {
       "id": "comp-ldshop",
@@ -590,10 +590,10 @@
         "uc-8100": 5510
       },
       "liveParsedPackages": [],
-      "httpStatus": 200,
-      "reachable": true,
-      "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T04:19:54.339Z"
+      "httpStatus": 0,
+      "reachable": false,
+      "scanStatus": "benchmark_cached",
+      "lastCheckedAt": "2026-12-25T04:49:49.412Z"
     }
   ]
 }

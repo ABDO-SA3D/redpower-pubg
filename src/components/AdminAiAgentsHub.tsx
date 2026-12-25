@@ -2,13 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
-  Bell,
   Calendar,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Coins,
   Copy,
   Crown,
   ExternalLink,
@@ -24,8 +22,6 @@ import {
   ShieldCheck,
   Sparkles,
   Tag,
-  TrendingUp,
-  Users,
   Wrench,
   X,
 } from 'lucide-react';
@@ -37,13 +33,13 @@ import {
   SEASON_DESIGN_THEMES,
   SEO_KEYWORD_OPPORTUNITIES,
   STOREFRONT_SEO_TARGETS,
-  WEEKLY_SOCIAL_CALENDAR,
   analyzeCompetitivePricing,
   auditOrdersWithAgent,
   buildAgentCollaborationHandoffs,
   buildCeoExecutiveReport,
   buildLiveAgentActivityFeed,
   buildMarketPriceAlerts,
+  buildWeeklySocialCalendar,
   fetchLiveGitHubAgentRuns,
   fetchMarketIntelSnapshot,
   formatEgpExact,
@@ -78,8 +74,21 @@ import {
 } from '../services/aiAgentsService';
 import { AdminAiOfficeCanvas, type OfficeDeskStation } from './AdminAiOfficeCanvas';
 import { AdminAgentDetailPage } from './AdminAgentDetailPage';
+import { AdminAiAlertsLogsSidebar } from './AdminAiAlertsLogsSidebar';
 import { AdminCompetitorsIntelPanel } from './AdminCompetitorsIntelPanel';
 import {
+  PUBG_FROST_MODE_ASSET,
+  PUBG_GLOBAL_CLASSIC_ASSET,
+  PUBG_HERO_ERANGEL_ASSET,
+  PUBG_KR_MYTHIC_ASSET,
+  PUBG_OFFICIAL_PHARAOH_ASSET,
+  RED_POWER_LOGO_ASSET,
+  UC_1800_ASSET,
+  UC_300_ASSET,
+  UC_3850_ASSET,
+  UC_600_ASSET,
+  UC_60_ASSET,
+  UC_8100_ASSET,
   formatEgp,
   formatUc,
   type CouponOffer,
@@ -88,6 +97,21 @@ import {
   type StoreOrder,
   type StoreSettings,
 } from '../utils/storeData';
+
+const UC_PACK_IMAGES: Readonly<Record<string, string>> = {
+  'uc-60': UC_60_ASSET,
+  'uc-325': UC_300_ASSET,
+  'uc-660': UC_600_ASSET,
+  'uc-1800': UC_1800_ASSET,
+  'uc-3850': UC_3850_ASSET,
+  'uc-8100': UC_8100_ASSET,
+};
+
+const THEME_PREVIEW_IMAGES: readonly string[] = [
+  PUBG_HERO_ERANGEL_ASSET,
+  PUBG_FROST_MODE_ASSET,
+  PUBG_OFFICIAL_PHARAOH_ASSET,
+];
 
 interface AdminAiAgentsHubProps {
   orders: readonly StoreOrder[];
@@ -127,7 +151,6 @@ export function AdminAiAgentsHub({
   const [extras, setExtras] = useState<PersistedAgentExtras>(() => loadAgentWorkspaceExtras());
   const [scanningUrls, setScanningUrls] = useState<string[]>([]);
   const [dismissedAlertIds, setDismissedAlertIds] = useState<string[]>([]);
-  const [showAlertsTray, setShowAlertsTray] = useState(true);
   const lastLiveScanAtRef = useRef<number>(0);
 
   const [loadingCloud, setLoadingCloud] = useState(false);
@@ -184,13 +207,11 @@ export function AdminAiAgentsHub({
 
       // Auto-notify when a live Midasbuy promo or price hike is detected on scan
       if (detectedDisc >= 1) {
-        setShowAlertsTray(true);
         setNotice({
           type: 'success',
           text: `تم رصد وتطبيق خصم Midasbuy مصر التلقائي (-${detectedDisc}%) أوتوماتيك على كل الأسعار والأرباح!`,
         });
       } else if (intel.midasbuyOfficial?.priceChangeStatus === 'price_increased') {
-        setShowAlertsTray(true);
         setNotice({
           type: 'error',
           text: 'تنبيه فوري: رُصد ارتفاع في أسعار Midasbuy مصر اليوم — راجع هامش الربح لمنع أي خسارة.',
@@ -370,6 +391,10 @@ export function AdminAiAgentsHub({
   const socialKit = useMemo(
     () => generateSocialCampaignKit(marketing, pricingRows),
     [marketing, pricingRows],
+  );
+  const weeklyCalendar = useMemo(
+    () => buildWeeklySocialCalendar(pricingRows),
+    [pricingRows],
   );
   const health = useMemo(
     () =>
@@ -1017,18 +1042,19 @@ export function AdminAiAgentsHub({
             </div>
           </div>
 
-          {/* Pure Automatic Midasbuy Official Pricing Grid */}
+          {/* Pure Automatic Midasbuy Official Pricing Grid (with real UC Stack Artwork!) */}
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {pricingRows.map((row) => {
               const savedPerOrder = Math.max(
                 0,
                 Math.round((row.baseMidasbuyCostEgp - row.midasbuyCostEgp) * 100) / 100,
               );
+              const ucImg = UC_PACK_IMAGES[row.packageId];
               return (
                 <div
                   key={row.packageId}
-                  className={`rp-admin-subcard relative overflow-hidden rounded-2xl p-4 transition-all hover:border-[#B5141C]/40 ${
-                    row.isHeroSeller ? 'border-[#B5141C]/30' : ''
+                  className={`relative overflow-hidden rounded-2xl border border-[#14171F]/10 bg-[#F7F8FA] p-4 transition-all hover:border-[#B5141C]/45 dark:border-white/[0.08] dark:bg-[#131824] ${
+                    row.isHeroSeller ? 'border-[#B5141C]/35 ring-1 ring-[#DFB962]/20' : ''
                   }`}
                 >
                   <div
@@ -1041,26 +1067,38 @@ export function AdminAiAgentsHub({
                   />
 
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                      {row.labelAr}
-                    </p>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {ucImg && (
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#14171F]/8 bg-white p-1 dark:border-white/10 dark:bg-[#0D1018]">
+                          <img
+                            src={ucImg}
+                            alt={row.labelAr}
+                            loading="lazy"
+                            className="h-9 w-9 object-contain drop-shadow"
+                          />
+                        </div>
+                      )}
+                      <p className="font-display truncate text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                        {row.labelAr}
+                      </p>
+                    </div>
                     {row.midasbuyDiscountPct >= 1 ? (
-                      <span className="rounded-md border border-[#15803D]/25 bg-[#15803D]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
-                        تلقائي -{row.midasbuyDiscountPct}%
+                      <span className="shrink-0 rounded-md border border-[#15803D]/25 bg-[#15803D]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
+                        -{row.midasbuyDiscountPct}%
                       </span>
                     ) : row.isHeroSeller ? (
-                      <span className="rounded-md bg-[#B5141C]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
+                      <span className="shrink-0 rounded-md bg-[#B5141C]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
                         الأكثر مبيعاً
                       </span>
                     ) : null}
                   </div>
 
-                  <div className="mt-3 flex items-end justify-between rounded-xl bg-white px-3.5 py-2.5 dark:bg-[#11151D]">
+                  <div className="mt-3 flex items-end justify-between rounded-xl border border-[#14171F]/6 bg-white px-3.5 py-2.5 dark:border-white/[0.06] dark:bg-[#0D1018]">
                     <div>
                       <span className="block text-[10px] font-bold text-[#6C7689]">
                         سعر Midasbuy المباشر
                       </span>
-                      <span className="font-mono-num text-base font-black text-[#14171F] dark:text-[#F2F4F8]">
+                      <span className="font-mono-num text-base font-black text-[#14171F] dark:text-[#DFB962]">
                         {formatEgpExact(row.midasbuyCostEgp)}
                       </span>
                     </div>
@@ -1077,7 +1115,7 @@ export function AdminAiAgentsHub({
                   </div>
 
                   <div className="mt-2.5 flex items-center justify-between text-[10.5px] font-bold text-[#6C7689]">
-                    <span>سعر متجرك الحالي: {formatEgp(row.currentStorePriceEgp)}</span>
+                    <span>سعر متجرك: {formatEgp(row.currentStorePriceEgp)}</span>
                     <span
                       className={`font-mono-num font-black ${
                         row.netProfitInstapayEgp > 0
@@ -1263,7 +1301,7 @@ export function AdminAiAgentsHub({
                   </tr>
                 </thead>
                 <tbody>
-                  {WEEKLY_SOCIAL_CALENDAR.map((slot) => (
+                  {weeklyCalendar.map((slot) => (
                     <tr key={slot.dayAr} className="border-b border-[#14171F]/6 last:border-0 dark:border-white/8">
                       <td className="px-3.5 py-2.5 font-display font-black text-[#B5141C]">{slot.dayAr}</td>
                       <td className="px-3.5 py-2.5 font-bold whitespace-nowrap">{slot.platformAr}</td>
@@ -1330,27 +1368,37 @@ export function AdminAiAgentsHub({
               </h3>
             </div>
             <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
-              {SEASON_DESIGN_THEMES.map((theme) => (
+              {SEASON_DESIGN_THEMES.map((theme, idx) => (
                 <div
                   key={theme.id}
-                  className="rp-admin-subcard flex flex-col justify-between overflow-hidden rounded-2xl"
+                  className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#14171F]/10 bg-[#F7F8FA] dark:border-white/[0.08] dark:bg-[#131824]"
                 >
-                  {/* Visual Palette Preview Header */}
+                  {/* Visual PUBG Artwork + Palette Preview Header */}
                   <div
-                    className="flex items-center justify-between px-4 py-3 text-white"
+                    className="relative flex h-28 items-end justify-between overflow-hidden px-4 py-3 text-white"
                     style={{
                       background: `linear-gradient(135deg, ${theme.paletteHex[0] || '#14171F'} 0%, ${theme.paletteHex[1] || '#B5141C'} 100%)`,
                     }}
                   >
-                    <span className="rounded-md bg-black/30 px-2 py-0.5 text-[10px] font-extrabold backdrop-blur-xs">
+                    <img
+                      src={THEME_PREVIEW_IMAGES[idx % THEME_PREVIEW_IMAGES.length]}
+                      alt={theme.nameAr}
+                      loading="lazy"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50 mix-blend-luminosity"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"
+                    />
+                    <span className="relative rounded-md bg-black/45 px-2 py-0.5 text-[10px] font-extrabold backdrop-blur-xs">
                       {theme.modeAr}
                     </span>
-                    <div className="flex items-center gap-1">
+                    <div className="relative flex items-center gap-1">
                       {theme.paletteHex.map((hex) => (
                         <span
                           key={hex}
                           title={hex}
-                          className="h-4 w-4 rounded-full border border-white/50 shadow-xs"
+                          className="h-4 w-4 rounded-full border border-white/60 shadow-xs"
                           style={{ backgroundColor: hex }}
                         />
                       ))}
@@ -1397,20 +1445,40 @@ export function AdminAiAgentsHub({
     if (agentId === 'expansion') {
       return (
         <div className="space-y-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rp-admin-subcard rounded-2xl p-4">
-              <span className="rounded bg-[#15803D] px-2 py-0.5 text-[10px] font-extrabold text-white">نشط حالياً</span>
-              <p className="font-display mt-2 text-sm font-black">ببجي العالمية (PUBG Mobile Global)</p>
-              <p className="mt-1 text-xs text-[#6C7689]">
-                التركيز الأول للمتجر: 60 UC و660 UC الأكثر مبيعاً + 325 و1,800 VIP + الرويال باس وPrime عبر إنستا باي والمحافظ.
-              </p>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="relative flex items-center gap-3.5 overflow-hidden rounded-2xl border border-[#14171F]/10 bg-[#F7F8FA] p-4 dark:border-white/[0.08] dark:bg-[#131824]">
+              <img
+                src={PUBG_GLOBAL_CLASSIC_ASSET}
+                alt="ببجي العالمية"
+                loading="lazy"
+                className="h-20 w-16 shrink-0 object-contain drop-shadow"
+              />
+              <div>
+                <span className="rounded border border-[#15803D]/30 bg-[#15803D]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
+                  نشط حالياً
+                </span>
+                <p className="font-display mt-1.5 text-sm font-black">ببجي العالمية (PUBG Mobile Global)</p>
+                <p className="mt-1 text-xs text-[#6C7689]">
+                  التركيز الأول للمتجر: 60 UC و660 UC الأكثر مبيعاً + 325 و1,800 VIP والرويال باس.
+                </p>
+              </div>
             </div>
-            <div className="rp-admin-subcard rounded-2xl p-4">
-              <span className="rounded bg-[#15803D] px-2 py-0.5 text-[10px] font-extrabold text-white">نشط حالياً</span>
-              <p className="font-display mt-2 text-sm font-black">ببجي الكورية (PUBG Mobile KR)</p>
-              <p className="mt-1 text-xs text-[#6C7689]">
-                ميزة تنافسية قوية في مصر بهوامش ربح أعلى ومنافسة أقل — متاح بالـ ID المباشر مع عروض الميداليات.
-              </p>
+            <div className="relative flex items-center gap-3.5 overflow-hidden rounded-2xl border border-[#14171F]/10 bg-[#F7F8FA] p-4 dark:border-white/[0.08] dark:bg-[#131824]">
+              <img
+                src={PUBG_KR_MYTHIC_ASSET}
+                alt="ببجي الكورية"
+                loading="lazy"
+                className="h-20 w-16 shrink-0 object-contain drop-shadow"
+              />
+              <div>
+                <span className="rounded border border-[#15803D]/30 bg-[#15803D]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
+                  نشط حالياً
+                </span>
+                <p className="font-display mt-1.5 text-sm font-black">ببجي الكورية (PUBG Mobile KR)</p>
+                <p className="mt-1 text-xs text-[#6C7689]">
+                  ميزة تنافسية قوية في مصر بهوامش ربح أعلى ومنافسة أقل — متاح بالـ ID المباشر.
+                </p>
+              </div>
             </div>
           </div>
 
@@ -1753,6 +1821,9 @@ export function AdminAiAgentsHub({
     return null;
   };
 
+  const pack60Live = pricingRows.find((r) => r.packageId === 'uc-60');
+  const pack660Live = pricingRows.find((r) => r.packageId === 'uc-660');
+
   return (
     <div data-testid="admin-ai-agents-hub" className="space-y-4">
       {notice && (
@@ -1760,8 +1831,8 @@ export function AdminAiAgentsHub({
           role="status"
           className={`flex items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold ${
             notice.type === 'success'
-              ? 'bg-[#15803D]/12 text-[#15803D] dark:bg-[#15803D]/20 dark:text-[#86EFAC]'
-              : 'bg-[#B5141C]/12 text-[#8C0C10] dark:bg-[#F28489]/15 dark:text-[#F28489]'
+              ? 'border border-[#15803D]/25 bg-[#15803D]/10 text-[#15803D] dark:bg-[#15803D]/18 dark:text-[#86EFAC]'
+              : 'border border-[#B5141C]/25 bg-[#B5141C]/12 text-[#8C0C10] dark:bg-[#F28489]/15 dark:text-[#F28489]'
           }`}
         >
           <span>{notice.text}</span>
@@ -1776,137 +1847,53 @@ export function AdminAiAgentsHub({
         </div>
       )}
 
-      {/* REAL-TIME SMART PRICE & PROFIT NOTIFICATION CENTER */}
-      {visibleAlerts.length > 0 && showAlertsTray && (
+      {/* PRO EXECUTIVE DARK COMMAND HEADER + REAL PUBG ARTWORK + 4 KPI TILES */}
+      <div className="relative overflow-hidden rounded-[24px] border border-[#B5141C]/25 bg-gradient-to-l from-[#0B0E14] via-[#121723] to-[#230F14] p-4 text-white shadow-[0_20px_48px_-28px_rgba(181,20,28,0.55)] sm:p-5">
+        <img
+          src={PUBG_HERO_ERANGEL_ASSET}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.16] mix-blend-luminosity"
+        />
         <div
-          data-testid="ai-smart-alerts-tray"
-          className="rp-admin-surface space-y-2 rounded-2xl border-[#B5141C]/25 p-3.5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#B5141C] text-white">
-                <Bell className="h-3.5 w-3.5" />
-              </span>
-              <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                تنبيهات الأسعار والخصومات الذكية ({visibleAlerts.length})
-              </p>
-              <span className="text-[10px] font-bold text-[#6C7689]">
-                تحديث تلقائي عند كل فتح · {allCompetitors.length} منافس + Midasbuy مصر
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowAlertsTray(false)}
-              className="text-[10.5px] font-bold text-[#6C7689] hover:text-[#14171F] dark:hover:text-[#F2F4F8]"
-            >
-              إخفاء مؤقتاً
-            </button>
-          </div>
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#0B0E14]/92 via-[#111622]/85 to-[#220D12]/80"
+        />
 
-          <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-            {visibleAlerts.map((alert) => {
-              const badgeCls =
-                alert.severity === 'critical'
-                  ? 'bg-[#B5141C] text-white'
-                  : alert.severity === 'promo'
-                    ? 'border border-[#15803D]/30 bg-[#15803D]/12 text-[#15803D] dark:text-[#86EFAC]'
-                    : alert.severity === 'warning'
-                      ? 'border border-[#C6932B]/35 bg-[#C6932B]/14 text-[#9A6E1B] dark:text-[#DFB962]'
-                      : 'bg-[#14171F] text-white dark:bg-[#F2F4F8] dark:text-[#14171F]';
-              return (
-                <div
-                  key={alert.id}
-                  className="rp-admin-subcard flex flex-col justify-between gap-2 rounded-xl p-3"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${badgeCls}`}>
-                        {alert.badgeAr}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setDismissedAlertIds((prev) => [...prev, alert.id])}
-                        className="text-[#6C7689] hover:text-[#14171F]"
-                        aria-label="تجاهل التنبيه"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <p className="font-display mt-1.5 text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                      {alert.titleAr}
-                    </p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
-                      {alert.detailAr}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-end gap-2">
-                    {alert.id === 'alert-loss-critical' && (
-                      <button
-                        type="button"
-                        onClick={handleApplyAllRecommendedPrices}
-                        className="tap-press btn-crimson-gradient rounded-lg px-3 py-1 text-[10.5px] font-bold text-white"
-                      >
-                        إصلاح الأسعار فوراً
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setActiveAgentId(alert.targetAgentId)}
-                      className="tap-press rounded-lg border border-[#14171F]/12 bg-white px-3 py-1 text-[10.5px] font-bold text-[#14171F] hover:border-[#B5141C]/40 dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
-                    >
-                      {alert.actionLabelAr}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* VIEW SWITCH: Either HQ Floor Overview OR Dedicated Single-Agent Page */}
-      {activeAgentId === null ? (
-        <>
-          {/* Compact Top Employees Strip */}
-          <div className="rp-admin-surface flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#B5141C] text-white">
-                <Users className="h-4 w-4" />
-              </span>
+        <div className="relative space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/12 bg-white/[0.06] p-1.5 backdrop-blur-sm">
+                <img
+                  src={RED_POWER_LOGO_ASSET}
+                  alt="Red Power"
+                  className="h-full w-full object-contain"
+                />
+              </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                    فريق الوكلاء الذكي (CEO + {officeStations.length} موظفين · رادار {allCompetitors.length} منافس)
+                  <p className="font-display text-sm font-black text-white sm:text-base">
+                    مركز قيادة فريق الوكلاء الذكي
                   </p>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#DFB962]/50 bg-gradient-to-l from-[#B5141C] to-[#8C0C10] px-2 py-0.5 text-[9.5px] font-black text-[#FCE7B2] shadow-[0_0_14px_rgba(181,20,28,0.4)]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#DFB962]/55 bg-gradient-to-l from-[#B5141C] to-[#8C0C10] px-2.5 py-0.5 text-[9.5px] font-black text-[#FCE7B2] shadow-[0_0_16px_rgba(181,20,28,0.5)]">
                     <span className="relative flex h-1.5 w-1.5">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#DFB962] opacity-85" />
                       <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#DFB962]" />
                     </span>
-                    <span>متصل لايف</span>
+                    <span>AI LIVE</span>
                   </span>
                 </div>
-                <p className="text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
-                  اضغط على المدير التنفيذي أو أي موظف لفتح صفحته ومهامه ومهاراته المستقلة
+                <p className="mt-0.5 text-[11px] font-semibold text-white/70">
+                  CEO + {officeStations.length} موظفين متخصصين · رادار {allCompetitors.length} منافس · مزامنة مباشرة مع Midasbuy مصر
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {visibleAlerts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAlertsTray((v) => !v)}
-                  className="tap-press inline-flex items-center gap-1.5 rounded-xl bg-[#B5141C]/12 px-3 py-1.5 text-[11px] font-extrabold text-[#B5141C]"
-                >
-                  <Bell className="h-3.5 w-3.5" />
-                  <span>{visibleAlerts.length} تنبيه</span>
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => setShowHireModal(true)}
-                className="tap-press btn-crimson-gradient inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-bold text-white"
+                className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold text-white"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>تعيين موظف</span>
@@ -1915,89 +1902,181 @@ export function AdminAiAgentsHub({
                 type="button"
                 onClick={() => void refreshCloudTelemetry(true)}
                 disabled={loadingCloud}
-                className="tap-press inline-flex items-center gap-1.5 rounded-xl bg-[#F7F8FA] px-3 py-1.5 text-[11px] font-bold text-[#475061] dark:bg-[#1B202D] dark:text-[#B4BCCB]"
+                className="tap-press inline-flex items-center gap-1.5 rounded-xl border border-white/14 bg-white/[0.08] px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-white/[0.14]"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingCloud ? 'animate-spin' : ''}`} />
-                <span>فحص حي</span>
+                <span>تحديث حي</span>
               </button>
             </div>
           </div>
 
-          <AdminAiOfficeCanvas
-            ceoStation={ceoStation}
-            stations={officeStations}
-            handoffs={handoffs}
+          {/* 4 Pro Dashboard KPI Tiles */}
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            <button
+              type="button"
+              onClick={() => setActiveAgentId('ceo')}
+              className="tap-press rounded-2xl border border-white/10 bg-white/[0.05] p-3 text-right transition hover:border-[#DFB962]/45 hover:bg-white/[0.08]"
+            >
+              <p className="text-[10px] font-bold text-white/65">إيرادات الشهر · CEO</p>
+              <p className="font-mono-num mt-1 text-base font-black text-white">
+                {formatEgp(ceoReport.monthRevenueEgp)}
+              </p>
+              <p className="text-[10px] font-bold text-[#86EFAC]">
+                صافي تقديري +{formatEgp(ceoReport.monthEstimatedProfitEgp)}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveAgentId('midasbuy')}
+              className="tap-press flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.05] p-3 text-right transition hover:border-[#DFB962]/45 hover:bg-white/[0.08]"
+            >
+              <div>
+                <p className="text-[10px] font-bold text-white/65">Midasbuy مصر (60 UC)</p>
+                <p className="font-mono-num mt-1 text-base font-black text-[#DFB962]">
+                  {formatEgpExact(pack60Live?.midasbuyCostEgp ?? 47.99)}
+                </p>
+                <p className="text-[10px] font-bold text-[#86EFAC]">
+                  خصم تلقائي -{pack60Live?.midasbuyDiscountPct ?? 5.88}%
+                </p>
+              </div>
+              <img
+                src={UC_60_ASSET}
+                alt="60 UC"
+                className="h-10 w-10 shrink-0 object-contain drop-shadow"
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveAgentId('pricing')}
+              className="tap-press flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.05] p-3 text-right transition hover:border-[#DFB962]/45 hover:bg-white/[0.08]"
+            >
+              <div>
+                <p className="text-[10px] font-bold text-white/65">مركزك وسط {allCompetitors.length} منافس</p>
+                <p className="font-mono-num mt-1 text-base font-black text-white">
+                  #{pack660Live?.redPowerMarketRank ?? 1} في 660 UC
+                </p>
+                <p className="text-[10px] font-bold text-[#DFB962]">
+                  أرخص من {pack660Live?.cheaperThanPct ?? 95}% من السوق
+                </p>
+              </div>
+              <img
+                src={UC_600_ASSET}
+                alt="660 UC"
+                className="h-10 w-10 shrink-0 object-contain drop-shadow"
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveAgentId('qa')}
+              className="tap-press rounded-2xl border border-white/10 bg-white/[0.05] p-3 text-right transition hover:border-[#DFB962]/45 hover:bg-white/[0.08]"
+            >
+              <p className="text-[10px] font-bold text-white/65">جاهزية وأمان المتجر</p>
+              <p className="font-mono-num mt-1 text-base font-black text-[#86EFAC]">
+                {health.score}%
+              </p>
+              <p className="text-[10px] font-bold text-white/70">
+                {visibleAlerts.length} تنبيه · {extras.tasks.filter((t) => !t.done).length} مهام
+              </p>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 2-COLUMN PRO EXECUTIVE LAYOUT: Main HQ/Agent Workspace (Right 9 cols) + Sticky Top-Left Alerts & Logs Sidebar (Left 3 cols) */}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
+        <div className="min-w-0 space-y-4 xl:col-span-9">
+          {activeAgentId === null ? (
+            <AdminAiOfficeCanvas
+              ceoStation={ceoStation}
+              stations={officeStations}
+              handoffs={handoffs}
+              onOpenAgent={(id) => setActiveAgentId(id)}
+              onOpenHireModal={() => setShowHireModal(true)}
+            />
+          ) : (
+            <AdminAgentDetailPage
+              agentId={activeAgentId}
+              customAgent={customAgents.find((a) => a.id === activeAgentId)}
+              skills={getSkillsForAgent(activeAgentId)}
+              tools={getToolsForAgent(activeAgentId)}
+              tasks={
+                activeAgentId === 'ceo'
+                  ? extras.tasks
+                  : extras.tasks.filter((t) => t.agentId === activeAgentId)
+              }
+              liveEvents={
+                activeAgentId === 'ceo'
+                  ? activityFeed
+                  : activityFeed.filter((e) => e.agentId === activeAgentId)
+              }
+              onBackToHq={() => setActiveAgentId(null)}
+              onToggleSkill={(skillId) =>
+                updateExtras((prev) => ({
+                  ...prev,
+                  disabledSkillIds: prev.disabledSkillIds.includes(skillId)
+                    ? prev.disabledSkillIds.filter((s) => s !== skillId)
+                    : [...prev.disabledSkillIds, skillId],
+                }))
+              }
+              onAddCustomSkill={(nameAr, descriptionAr) =>
+                updateExtras((prev) => ({
+                  ...prev,
+                  customSkillsByAgent: {
+                    ...prev.customSkillsByAgent,
+                    [activeAgentId]: [
+                      ...(prev.customSkillsByAgent[activeAgentId] ?? []),
+                      {
+                        id: `skill-${Date.now().toString(36)}`,
+                        nameAr,
+                        descriptionAr,
+                        enabled: true,
+                        isCustom: true,
+                      },
+                    ],
+                  },
+                }))
+              }
+              onAddCustomTool={(nameAr, purposeAr, url) =>
+                updateExtras((prev) => ({
+                  ...prev,
+                  customToolsByAgent: {
+                    ...prev.customToolsByAgent,
+                    [activeAgentId]: [
+                      ...(prev.customToolsByAgent[activeAgentId] ?? []),
+                      {
+                        id: `tool-${Date.now().toString(36)}`,
+                        nameAr,
+                        purposeAr,
+                        url,
+                        isCustom: true,
+                      },
+                    ],
+                  },
+                }))
+              }
+              onToggleTask={handleToggleTask}
+              onAddTask={(titleAr, priority) => handleAddTaskForAgent(activeAgentId, titleAr, priority)}
+              onDeleteCustomAgent={handleDeleteCustomAgent}
+              workspaceContent={renderDedicatedWorkspaceContent(activeAgentId)}
+            />
+          )}
+        </div>
+
+        {/* TOP-LEFT STICKY NOTIFICATIONS & LIVE LOGS SIDEBAR (فوق على اليسار في التصميم العربي RTL) */}
+        <div className="min-w-0 xl:col-span-3">
+          <AdminAiAlertsLogsSidebar
+            alerts={visibleAlerts}
+            liveLogs={activityFeed}
+            competitorsCount={allCompetitors.length}
+            onDismissAlert={(id) => setDismissedAlertIds((prev) => [...prev, id])}
             onOpenAgent={(id) => setActiveAgentId(id)}
-            onOpenHireModal={() => setShowHireModal(true)}
+            onFixLosingPrices={handleApplyAllRecommendedPrices}
           />
-        </>
-      ) : (
-        <AdminAgentDetailPage
-          agentId={activeAgentId}
-          customAgent={customAgents.find((a) => a.id === activeAgentId)}
-          skills={getSkillsForAgent(activeAgentId)}
-          tools={getToolsForAgent(activeAgentId)}
-          tasks={
-            activeAgentId === 'ceo'
-              ? extras.tasks
-              : extras.tasks.filter((t) => t.agentId === activeAgentId)
-          }
-          liveEvents={
-            activeAgentId === 'ceo'
-              ? activityFeed
-              : activityFeed.filter((e) => e.agentId === activeAgentId)
-          }
-          onBackToHq={() => setActiveAgentId(null)}
-          onToggleSkill={(skillId) =>
-            updateExtras((prev) => ({
-              ...prev,
-              disabledSkillIds: prev.disabledSkillIds.includes(skillId)
-                ? prev.disabledSkillIds.filter((s) => s !== skillId)
-                : [...prev.disabledSkillIds, skillId],
-            }))
-          }
-          onAddCustomSkill={(nameAr, descriptionAr) =>
-            updateExtras((prev) => ({
-              ...prev,
-              customSkillsByAgent: {
-                ...prev.customSkillsByAgent,
-                [activeAgentId]: [
-                  ...(prev.customSkillsByAgent[activeAgentId] ?? []),
-                  {
-                    id: `skill-${Date.now().toString(36)}`,
-                    nameAr,
-                    descriptionAr,
-                    enabled: true,
-                    isCustom: true,
-                  },
-                ],
-              },
-            }))
-          }
-          onAddCustomTool={(nameAr, purposeAr, url) =>
-            updateExtras((prev) => ({
-              ...prev,
-              customToolsByAgent: {
-                ...prev.customToolsByAgent,
-                [activeAgentId]: [
-                  ...(prev.customToolsByAgent[activeAgentId] ?? []),
-                  {
-                    id: `tool-${Date.now().toString(36)}`,
-                    nameAr,
-                    purposeAr,
-                    url,
-                    isCustom: true,
-                  },
-                ],
-              },
-            }))
-          }
-          onToggleTask={handleToggleTask}
-          onAddTask={(titleAr, priority) => handleAddTaskForAgent(activeAgentId, titleAr, priority)}
-          onDeleteCustomAgent={handleDeleteCustomAgent}
-          workspaceContent={renderDedicatedWorkspaceContent(activeAgentId)}
-        />
-      )}
+        </div>
+      </div>
 
       {/* HIRE NEW GAME / SUBSCRIPTION AGENT MODAL */}
       {showHireModal && (

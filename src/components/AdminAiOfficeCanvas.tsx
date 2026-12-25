@@ -457,7 +457,7 @@ export function AdminAiOfficeCanvas({
         type="button"
         onClick={() => onOpenAgent(station.id)}
         data-testid={`office-desk-${station.id}`}
-        className="rp-admin-subcard tap-press group relative flex w-full flex-col justify-between overflow-hidden rounded-[20px] p-3.5 text-right text-[#14171F] transition-all hover:border-[#B5141C]/45 hover:shadow-md dark:text-[#F2F4F8]"
+        className="tap-press group relative flex w-full flex-col justify-between overflow-hidden rounded-[20px] border border-[#14171F]/10 bg-[#F7F8FA] p-3.5 text-right text-[#14171F] transition-all hover:border-[#B5141C]/50 hover:shadow-md dark:border-white/[0.08] dark:bg-[#131824] dark:text-[#F2F4F8] dark:hover:bg-[#171D2C]"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
@@ -505,10 +505,10 @@ export function AdminAiOfficeCanvas({
   };
 
   return (
-    <div className="rp-admin-surface relative overflow-hidden rounded-[22px] p-4 sm:p-5">
+    <div className="relative overflow-hidden rounded-[24px] border border-[#14171F]/10 bg-white p-4 shadow-sm sm:p-5 dark:border-white/[0.08] dark:bg-[#0D1018]">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.04] dark:opacity-[0.06]"
+        className="pointer-events-none absolute inset-0 opacity-[0.03] dark:opacity-[0.05]"
         style={{
           backgroundImage:
             'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
@@ -574,13 +574,13 @@ export function AdminAiOfficeCanvas({
               اضغط على أي موظف لفتح صفحته المستقلة
             </span>
           </div>
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {commercialWing.map(renderDeskCard)}
           </div>
         </div>
 
         {/* CENTRAL BIDIRECTIONAL COLLABORATION BRIDGE */}
-        <div className="relative rounded-2xl border border-[#B5141C]/20 bg-[#F7F8FA]/90 px-4 py-3.5 dark:border-[#B5141C]/25 dark:bg-[#11151D]/90">
+        <div className="relative rounded-2xl border border-[#B5141C]/20 bg-[#F7F8FA]/90 px-4 py-3.5 dark:border-[#B5141C]/25 dark:bg-[#121622]">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <motion.span
@@ -594,19 +594,19 @@ export function AdminAiOfficeCanvas({
                 محور التعاون المباشر بين الأقسام
               </span>
             </div>
-            <span className="text-[10.5px] font-bold text-[#B5141C]">تزامن حي ⇄</span>
+            <span className="text-[10.5px] font-bold text-[#B5141C] dark:text-[#DFB962]">تزامن حي ⇄</span>
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
             {handoffs.map((h) => (
               <button
                 key={h.id}
                 type="button"
                 onClick={() => onOpenAgent(h.toAgentId)}
-                className="tap-press rounded-xl border border-[#14171F]/8 bg-white p-2.5 text-right transition-colors hover:border-[#B5141C]/40 dark:border-white/10 dark:bg-[#161B26]"
+                className="tap-press rounded-xl border border-[#14171F]/8 bg-white p-2.5 text-right transition-colors hover:border-[#B5141C]/45 dark:border-white/[0.08] dark:bg-[#171D2C]"
               >
                 <div className="flex items-center justify-between gap-1 text-[10.5px] font-extrabold">
-                  <span className="truncate text-[#B5141C]">{h.fromNameAr}</span>
+                  <span className="truncate text-[#B5141C] dark:text-[#F28489]">{h.fromNameAr}</span>
                   <motion.span
                     animate={{ x: [-1.5, 1.5, -1.5] }}
                     transition={{ duration: 1.6, repeat: Infinity }}
@@ -636,20 +636,20 @@ export function AdminAiOfficeCanvas({
             <button
               type="button"
               onClick={onOpenHireModal}
-              className="tap-press inline-flex items-center gap-1 text-[11px] font-extrabold text-[#B5141C] hover:underline"
+              className="tap-press inline-flex items-center gap-1 text-[11px] font-extrabold text-[#B5141C] hover:underline dark:text-[#DFB962]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>تعيين موظف لعبة أو اشتراك جديد</span>
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {operationsWing.map(renderDeskCard)}
 
             {/* Interactive Hire New Game/Subscription Agent Slot */}
             <button
               type="button"
               onClick={onOpenHireModal}
-              className="tap-press flex min-h-[210px] flex-col items-center justify-center gap-2.5 rounded-[20px] border-2 border-dashed border-[#B5141C]/30 bg-[#F7F8FA]/70 p-4 text-center transition-all hover:border-[#B5141C] hover:bg-[#B5141C]/5 dark:bg-[#11151D]/70"
+              className="tap-press flex min-h-[210px] flex-col items-center justify-center gap-2.5 rounded-[20px] border-2 border-dashed border-[#B5141C]/35 bg-[#F7F8FA]/70 p-4 text-center transition-all hover:border-[#B5141C] hover:bg-[#B5141C]/5 dark:bg-[#131824]/80"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#B5141C]/12 text-[#B5141C]">
                 <Plus className="h-6 w-6" />
