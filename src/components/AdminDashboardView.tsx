@@ -1345,9 +1345,30 @@ export function AdminDashboardView({
         )}
       </AnimatePresence>
 
-      <main className="relative z-10 min-w-0 flex-1 px-4 py-4 sm:px-6 lg:px-7">
-        <div className="mx-auto max-w-[1360px] space-y-4">
-          {adminTab === 'orders' ? (
+      <main
+        className={`relative z-10 min-w-0 flex-1 ${
+          adminTab === 'ai_team'
+            ? 'px-3 py-4 sm:px-4 lg:py-4 lg:pr-0 lg:pl-4'
+            : 'px-4 py-4 sm:px-6 lg:px-7'
+        }`}
+      >
+        <div
+          className={
+            adminTab === 'ai_team' ? 'w-full space-y-3' : 'mx-auto max-w-[1360px] space-y-4'
+          }
+        >
+          {adminTab === 'ai_team' ? (
+            <div className="flex items-center justify-between lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="فتح القائمة الجانبية"
+                className="rp-admin-surface tap-press flex h-10 w-10 items-center justify-center rounded-xl text-[#14171F] dark:text-[#F2F4F8]"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+            </div>
+          ) : adminTab === 'orders' ? (
             <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-12">
               <div className="flex items-center gap-2 md:col-span-4">
                 <button
@@ -1409,12 +1430,6 @@ export function AdminDashboardView({
                     <h1 className="font-display text-lg font-extrabold text-[#14171F] sm:text-xl dark:text-[#F2F4F8]">
                       {activeMeta.title}
                     </h1>
-                    {adminTab === 'ai_team' && (
-                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#14171F]/10 bg-[#F7F8FA] px-2.5 py-0.5 text-[10.5px] font-bold text-[#475061] dark:border-white/10 dark:bg-[#1B202D] dark:text-[#B4BCCB]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
-                        <span>متصل</span>
-                      </span>
-                    )}
                   </div>
                   <p className="mt-0.5 text-[11.5px] text-[#6C7689] dark:text-[#848FA3]">
                     {activeMeta.subtitle}
@@ -1449,7 +1464,7 @@ export function AdminDashboardView({
                   </div>
                 )}
 
-                {analytics.allPending > 0 && adminTab !== 'ai_team' && (
+                {analytics.allPending > 0 && (
                   <button
                     type="button"
                     onClick={() => {

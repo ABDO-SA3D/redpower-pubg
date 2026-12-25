@@ -127,17 +127,7 @@ export function AdminAgentDetailPage({
               <RoleIcon className="h-4.5 w-4.5" strokeWidth={2.1} />
             </span>
             <div>
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-[#6C7689] dark:text-[#848FA3]">
-                <button
-                  type="button"
-                  onClick={onBackToHq}
-                  className="hover:text-[#B5141C] hover:underline"
-                >
-                  فريق الوكلاء
-                </button>
-                <span>/</span>
-                <span className="text-[#B5141C]">{departmentAr}</span>
-              </div>
+              <p className="text-[11px] font-extrabold text-[#B5141C]">{departmentAr}</p>
               <h2 className="font-display text-base font-black text-[#14171F] sm:text-lg dark:text-[#F2F4F8]">
                 {roleTitleAr}
               </h2>
@@ -188,8 +178,8 @@ export function AdminAgentDetailPage({
               {missionAr}
             </p>
 
-            {/* Clean Adaptive Navigation Tabs */}
-            <div className="mt-3.5 flex flex-wrap justify-center gap-2 sm:justify-start">
+            {/* Clean Adaptive Navigation Tabs — Distributed Left/Center */}
+            <div className="mt-3.5 flex flex-wrap justify-center gap-2 sm:justify-end">
               {(
                 [
                   { id: 'workspace', label: 'البيانات والعمل الحي', icon: Sparkles },

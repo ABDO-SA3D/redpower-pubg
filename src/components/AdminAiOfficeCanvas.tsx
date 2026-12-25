@@ -441,9 +441,6 @@ export function AdminAiOfficeCanvas({
   onOpenAgent,
   onOpenHireModal,
 }: AdminAiOfficeCanvasProps) {
-  const commercialWing = stations.filter((s) => s.wing === 'commercial');
-  const operationsWing = stations.filter((s) => s.wing === 'operations');
-
   const renderDeskCard = (station: OfficeDeskStation, idx: number) => {
     const Icon = getRoleIcon(station.id);
     const working = station.status === 'working';
@@ -454,32 +451,32 @@ export function AdminAiOfficeCanvas({
         type="button"
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, delay: idx * 0.03 }}
+        transition={{ duration: 0.2, delay: idx * 0.025 }}
         whileHover={{ y: -2 }}
         onClick={() => onOpenAgent(station.id)}
         data-testid={`office-desk-${station.id}`}
-        className="tap-press group flex w-full flex-col justify-between overflow-hidden rounded-[18px] border border-[#14171F]/10 bg-[#F7F8FA] p-4 text-right text-[#14171F] transition-colors hover:border-[#B5141C]/40 hover:shadow-sm dark:border-white/10 dark:bg-[#1A1F2B] dark:text-[#F2F4F8] dark:hover:border-[#B5141C]/45"
+        className="tap-press group relative flex w-full flex-col justify-between overflow-hidden rounded-[20px] border border-[#14171F]/10 bg-[#F7F8FA] p-3.5 text-right text-[#14171F] transition-all hover:border-[#B5141C]/45 hover:shadow-md dark:border-white/[0.08] dark:bg-[#131824] dark:text-[#F2F4F8] dark:hover:bg-[#171D2C]"
       >
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#14171F]/8 bg-white text-[#14171F] transition-colors group-hover:border-[#B5141C]/25 group-hover:text-[#B5141C] dark:border-white/10 dark:bg-[#141822] dark:text-[#F2F4F8]">
-              <Icon className="h-4 w-4" strokeWidth={2} />
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#14171F]/10 bg-white text-[#14171F] transition-colors group-hover:border-[#B5141C] group-hover:bg-[#B5141C] group-hover:text-white dark:border-white/10 dark:bg-[#1B202D] dark:text-[#F2F4F8]">
+              <Icon className="h-3.5 w-3.5" strokeWidth={2.1} />
             </span>
             <div className="min-w-0">
               <p className="font-display truncate text-xs font-black">{station.roleTitleAr}</p>
-              <p className="truncate text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+              <p className="truncate text-[10px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
                 {station.departmentAr}
               </p>
             </div>
           </div>
 
           <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
               station.status === 'alert'
                 ? 'bg-[#B5141C]/12 text-[#B5141C] dark:bg-[#B5141C]/25 dark:text-[#F28489]'
                 : working
                   ? 'bg-[#9A6E1B]/12 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
-                  : 'bg-[#15803D]/10 text-[#15803D] dark:bg-[#15803D]/22 dark:text-[#86EFAC]'
+                  : 'bg-[#15803D]/12 text-[#15803D] dark:bg-[#15803D]/25 dark:text-[#86EFAC]'
             }`}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -487,18 +484,18 @@ export function AdminAiOfficeCanvas({
           </span>
         </div>
 
-        <div className="mt-2.5 rounded-xl border border-[#14171F]/6 bg-white px-3 py-2 text-[11px] font-semibold leading-relaxed text-[#475061] dark:border-white/[0.06] dark:bg-[#141822] dark:text-[#B4BCCB]">
+        <div className="mt-2 rounded-xl bg-white px-2.5 py-1.5 text-[10.5px] font-bold leading-snug text-[#2D3545] shadow-2xs dark:bg-[#0E1118] dark:text-[#D5DCE8]">
           {station.liveBubbleAr}
         </div>
 
-        <div className="my-2 rounded-xl border border-[#14171F]/6 bg-white py-1 dark:border-white/[0.06] dark:bg-[#141822]">
+        <div className="my-1">
           <UniqueAgentAvatarSvg agentId={station.id} working={working} />
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#14171F]/8 pt-2.5 text-[10.5px] font-bold text-[#6C7689] dark:border-white/10 dark:text-[#848FA3]">
+        <div className="flex items-center justify-between border-t border-[#14171F]/8 pt-2 text-[10px] font-extrabold text-[#6C7689] dark:border-white/10 dark:text-[#848FA3]">
           <span className="truncate">{station.kpiAr}</span>
-          <span className="shrink-0 font-extrabold text-[#B5141C]">
-            {station.openTasksCount > 0 ? `${station.openTasksCount} مهام ←` : 'دخول ←'}
+          <span className="shrink-0 text-[#B5141C]">
+            {station.openTasksCount > 0 ? `${station.openTasksCount} مهام · دخول ←` : 'دخول للمكتب ←'}
           </span>
         </div>
       </motion.button>
@@ -506,110 +503,84 @@ export function AdminAiOfficeCanvas({
   };
 
   return (
-    <div className="rounded-[20px] border border-[#14171F]/10 bg-white p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-[#141822]">
-      <div className="space-y-6">
-        {/* TOP ROW: CEO TITLE ON TOP + COMPACT REFRESH BUTTON BESIDE IT */}
+    <div className="rp-admin-surface relative overflow-hidden rounded-[22px] p-4 sm:p-5">
+      <div className="relative space-y-5">
+        {/* TOP EXECUTIVE ROW: CEO CARD CENTERED + REFRESH BUTTON ON THE LEFT */}
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F4F6F9] text-[#B5141C] dark:bg-[#1B202D]">
-                <Crown className="h-4 w-4" strokeWidth={2.1} />
-              </span>
-              <div>
-                <h2 className="font-display text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
-                  {ceoStation.roleTitleAr}
-                </h2>
-                <p className="text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
-                  اضغط على المدير التنفيذي لفتح الإحصائيات والتقارير، أو اختر أي موظف بالأسفل
-                </p>
-              </div>
-            </div>
-
-            {onRefresh && (
+          {onRefresh && (
+            <div className="flex items-center justify-end">
               <button
                 type="button"
                 onClick={onRefresh}
                 disabled={loadingCloud}
-                className="tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#14171F]/10 bg-[#F7F8FA] px-3.5 text-xs font-bold text-[#475061] transition hover:border-[#14171F]/20 hover:text-[#14171F] dark:border-white/10 dark:bg-[#1B202D] dark:text-[#B4BCCB] dark:hover:text-white"
+                className="tap-press inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#14171F]/10 bg-[#F7F8FA] px-3 text-xs font-bold text-[#475061] transition hover:border-[#B5141C]/40 hover:text-[#14171F] dark:border-white/10 dark:bg-[#1B202D] dark:text-[#B4BCCB] dark:hover:text-white"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingCloud ? 'animate-spin' : ''}`} />
                 <span>تحديث</span>
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
-          {/* CENTERED CEO CARD (Clean Light/Dark Adaptive — Zero Dark Block in Light Mode) */}
           <div className="mx-auto max-w-3xl">
             <motion.button
               type="button"
               whileHover={{ y: -2 }}
               onClick={() => onOpenAgent('ceo')}
               data-testid="office-desk-ceo"
-              className="tap-press group flex w-full flex-col items-center gap-4 rounded-[20px] border border-[#14171F]/10 bg-[#F7F8FA] p-4 text-right text-[#14171F] transition-colors hover:border-[#B5141C]/45 hover:shadow-sm sm:flex-row sm:p-5 dark:border-white/10 dark:bg-[#1A1F2B] dark:text-[#F2F4F8]"
+              className="tap-press group flex w-full flex-col items-center gap-4 rounded-[20px] border border-[#B5141C]/25 bg-[#F7F8FA] p-4 text-right text-[#14171F] shadow-xs transition-all hover:border-[#B5141C]/55 hover:shadow-md sm:flex-row sm:p-5 dark:border-[#B5141C]/30 dark:bg-[#131824] dark:text-[#F2F4F8]"
             >
-              <div className="w-36 shrink-0 rounded-2xl border border-[#14171F]/8 bg-white p-1.5 dark:border-white/10 dark:bg-[#141822]">
-                <UniqueAgentAvatarSvg agentId="ceo" sizeClass="h-[88px] w-full" />
+              <div className="w-36 shrink-0 rounded-2xl border border-[#14171F]/8 bg-white p-1.5 dark:border-white/10 dark:bg-[#0E1118]">
+                <UniqueAgentAvatarSvg agentId="ceo" sizeClass="h-[86px] w-full" />
               </div>
 
               <div className="min-w-0 flex-1 space-y-2 text-center sm:text-right">
                 <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-between">
                   <div className="flex items-center gap-2">
-                    <Crown className="h-4 w-4 text-[#B5141C]" />
+                    <Crown className="h-4.5 w-4.5 text-[#B5141C]" />
                     <span className="font-display text-sm font-black">{ceoStation.roleTitleAr}</span>
                   </div>
-                  <span className="rounded-md bg-[#B5141C]/10 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#B5141C] dark:bg-[#B5141C]/20 dark:text-[#F28489]">
+                  <span className="rounded-full bg-[#B5141C]/10 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#B5141C] dark:bg-[#B5141C]/20 dark:text-[#F28489]">
                     المشرف العام والإحصائيات
                   </span>
                 </div>
 
-                <p className="text-xs font-medium leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
+                <p className="text-xs font-semibold leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
                   {ceoStation.liveBubbleAr}
                 </p>
 
                 <div className="flex flex-wrap items-center justify-center gap-3 border-t border-[#14171F]/8 pt-2.5 text-[11px] font-extrabold sm:justify-between dark:border-white/10">
                   <span className="text-[#6C7689] dark:text-[#848FA3]">{ceoStation.kpiAr}</span>
-                  <span className="text-[#B5141C]">فتح لوحة المدير التنفيذي والإحصائيات ←</span>
+                  <span className="text-[#B5141C]">افتح مكتب المدير التنفيذي والإحصائيات ←</span>
                 </div>
               </div>
             </motion.button>
 
             <div className="flex justify-center pt-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#14171F]/10 bg-[#F7F8FA] px-3 py-1 text-[10.5px] font-bold text-[#5A6476] dark:border-white/10 dark:bg-[#1A1F2B] dark:text-[#94A0B4]">
-                <ArrowDown className="h-3 w-3 text-[#B5141C]" />
-                <span>الأقسام والموظفون بالترتيب</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B5141C]/20 bg-white px-3 py-0.5 text-[10.5px] font-extrabold text-[#B5141C] shadow-2xs dark:bg-[#141822]">
+                <ArrowDown className="h-3 w-3" />
+                <span>الموظفون والأقسام ({stations.length})</span>
               </span>
             </div>
           </div>
         </div>
 
-        {/* SECTION 1: COMMERCIAL, PRICING, MARKETING & DESIGN WING (Centered & Symmetrical) */}
-        <section className="space-y-3">
-          <div className="text-center">
-            <h3 className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-              جناح السوق والربحية والمحتوى والجرافيك
-            </h3>
-            <p className="mt-0.5 text-[11px] font-medium text-[#6C7689] dark:text-[#848FA3]">
-              اختر أي موظف لفتح صفحته وبياناته المستقلة
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {commercialWing.map((station, idx) => renderDeskCard(station, idx))}
-          </div>
+        {/* ALL EMPLOYEES UNIFIED TOGETHER IN ONE SYMMETRICAL GRID */}
+        <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+          {stations.map((station, idx) => renderDeskCard(station, idx))}
         </section>
 
-        {/* SECTION 2: BALANCED COLLABORATION BRIDGE */}
-        <section className="rounded-[18px] border border-[#14171F]/10 bg-[#F7F8FA] p-4 dark:border-white/10 dark:bg-[#1A1F2B]">
+        {/* COLLABORATION BRIDGE — CLEANLY PLACED BELOW ALL EMPLOYEES & ABOVE ADD NEW */}
+        <section className="rounded-[20px] border border-[#14171F]/10 bg-[#F7F8FA] p-4 dark:border-white/[0.08] dark:bg-[#131824]">
           <div className="mb-3 flex flex-col items-center justify-center gap-1 text-center">
             <div className="inline-flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#B5141C]/10 text-[#B5141C]">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#B5141C] text-white">
                 <ArrowLeftRight className="h-3.5 w-3.5" />
               </span>
               <span className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
                 التنسيق المباشر بين الأقسام
               </span>
             </div>
-            <p className="text-[10.5px] font-medium text-[#6C7689] dark:text-[#848FA3]">
+            <p className="text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
               تبادل فوري لبيانات الأسعار والعروض والأمان
             </p>
           </div>
@@ -620,14 +591,14 @@ export function AdminAiOfficeCanvas({
                 key={h.id}
                 type="button"
                 onClick={() => onOpenAgent(h.toAgentId)}
-                className="tap-press rounded-xl border border-[#14171F]/8 bg-white p-3 text-right transition-colors hover:border-[#B5141C]/40 dark:border-white/10 dark:bg-[#141822]"
+                className="tap-press rounded-xl border border-[#14171F]/8 bg-white p-3 text-right transition-colors hover:border-[#B5141C]/45 dark:border-white/[0.08] dark:bg-[#171D2C]"
               >
-                <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold">
+                <div className="flex items-center justify-between gap-2 text-[10.5px] font-extrabold">
                   <span className="truncate text-[#B5141C] dark:text-[#F28489]">{h.fromNameAr}</span>
-                  <ArrowLeftRight className="h-3 w-3 shrink-0 text-[#6C7689]" />
+                  <ArrowLeftRight className="h-3 w-3 shrink-0 text-[#9A6E1B] dark:text-[#DFB962]" />
                   <span className="truncate text-[#14171F] dark:text-[#F2F4F8]">{h.toNameAr}</span>
                 </div>
-                <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-[#5A6476] dark:text-[#A4AEBF]">
+                <p className="mt-1 line-clamp-2 text-[10.5px] leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
                   {h.messageAr}
                 </p>
               </button>
@@ -635,36 +606,20 @@ export function AdminAiOfficeCanvas({
           </div>
         </section>
 
-        {/* SECTION 3: OPERATIONS, EXPANSION, SEO & SECURITY WING (Centered & Symmetrical) */}
-        <section className="space-y-3">
-          <div className="text-center">
-            <h3 className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-              جناح العمليات والتوسع والـ SEO والأمان
-            </h3>
-            <p className="mt-0.5 text-[11px] font-medium text-[#6C7689] dark:text-[#848FA3]">
-              مراجعة الطلبات، تصدر البحث، الجودة والأمان، وتوسع الألعاب
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {operationsWing.map((station, idx) => renderDeskCard(station, idx))}
-          </div>
-        </section>
-
-        {/* SECTION 4: DEDICATED CENTERED BOTTOM CARD — ADD NEW AGENT / GAME / SUBSCRIPTION */}
-        <section className="border-t border-[#14171F]/8 pt-5 dark:border-white/10">
+        {/* VERY BOTTOM: ADD NEW AGENT / GAME / SUBSCRIPTION */}
+        <section>
           <button
             type="button"
             onClick={onOpenHireModal}
-            className="tap-press flex w-full flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#14171F]/20 bg-[#F7F8FA] px-5 py-5 text-center transition-all hover:border-[#B5141C]/50 hover:bg-[#B5141C]/[0.03] dark:border-white/15 dark:bg-[#1A1F2B] dark:hover:border-[#B5141C]/50"
+            className="tap-press flex w-full flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-[#B5141C]/30 bg-[#F7F8FA] px-5 py-5 text-center transition-all hover:border-[#B5141C] hover:bg-[#B5141C]/[0.04] dark:bg-[#131824]"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#B5141C]/20 bg-white text-[#B5141C] dark:bg-[#141822]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#B5141C]/12 text-[#B5141C]">
               <Plus className="h-5 w-5" />
             </span>
             <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
               إضافة موظف أو لعبة أو اشتراك جديد
             </p>
-            <p className="text-[11px] font-medium text-[#6C7689] dark:text-[#848FA3]">
+            <p className="text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
               ببجي العالمية والكورية · Free Fire · Valorant · بطاقات PSN · اشتراكات رقمية
             </p>
           </button>

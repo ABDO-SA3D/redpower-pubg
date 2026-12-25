@@ -1831,31 +1831,31 @@ export function AdminAiAgentsHub({
   };
 
   return (
-    <div data-testid="admin-ai-agents-hub" className="space-y-4">
-      {notice && (
-        <div
-          role="status"
-          className={`flex items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold ${
-            notice.type === 'success'
-              ? 'border border-[#15803D]/25 bg-[#15803D]/10 text-[#15803D] dark:bg-[#15803D]/18 dark:text-[#86EFAC]'
-              : 'border border-[#B5141C]/25 bg-[#B5141C]/12 text-[#8C0C10] dark:bg-[#F28489]/15 dark:text-[#F28489]'
-          }`}
-        >
-          <span>{notice.text}</span>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            className="opacity-70 hover:opacity-100"
-            aria-label="إغلاق الإشعار"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
+    <div data-testid="admin-ai-agents-hub" className="w-full">
+      {/* FULL-WIDTH 2-PANE LAYOUT: Center Workspace (flex-1) + Far-Left Fixed Twin Sidebar (lg+) */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="min-w-0 flex-1 space-y-4">
+          {notice && (
+            <div
+              role="status"
+              className={`flex items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold ${
+                notice.type === 'success'
+                  ? 'border border-[#15803D]/25 bg-[#15803D]/10 text-[#15803D] dark:bg-[#15803D]/18 dark:text-[#86EFAC]'
+                  : 'border border-[#B5141C]/25 bg-[#B5141C]/12 text-[#8C0C10] dark:bg-[#F28489]/15 dark:text-[#F28489]'
+              }`}
+            >
+              <span>{notice.text}</span>
+              <button
+                type="button"
+                onClick={() => setNotice(null)}
+                className="opacity-70 hover:opacity-100"
+                aria-label="إغلاق الإشعار"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
 
-      {/* 2-COLUMN BALANCED LAYOUT: Main HQ/Agent Workspace (Right 9 cols) + Fixed-Style Left Alerts & Logs Sidebar (Left 3 cols) */}
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
-        <div className="min-w-0 space-y-4 xl:col-span-9">
           {activeAgentId === null ? (
             <AdminAiOfficeCanvas
               ceoStation={ceoStation}
@@ -1938,17 +1938,15 @@ export function AdminAiAgentsHub({
           )}
         </div>
 
-        {/* TOP-LEFT STICKY NOTIFICATIONS & LIVE LOGS SIDEBAR (فوق على اليسار في التصميم العربي RTL) */}
-        <div className="min-w-0 xl:col-span-3">
-          <AdminAiAlertsLogsSidebar
-            alerts={visibleAlerts}
-            liveLogs={activityFeed}
-            competitorsCount={allCompetitors.length}
-            onDismissAlert={(id) => setDismissedAlertIds((prev) => [...prev, id])}
-            onOpenAgent={(id) => setActiveAgentId(id)}
-            onFixLosingPrices={handleApplyAllRecommendedPrices}
-          />
-        </div>
+        {/* FAR-LEFT FIXED TWIN SIDEBAR (Matches Right Navigation Sidebar — Locked While Scrolling) */}
+        <AdminAiAlertsLogsSidebar
+          alerts={visibleAlerts}
+          liveLogs={activityFeed}
+          competitorsCount={allCompetitors.length}
+          onDismissAlert={(id) => setDismissedAlertIds((prev) => [...prev, id])}
+          onOpenAgent={(id) => setActiveAgentId(id)}
+          onFixLosingPrices={handleApplyAllRecommendedPrices}
+        />
       </div>
 
       {/* HIRE NEW GAME / SUBSCRIPTION AGENT MODAL */}
