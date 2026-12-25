@@ -1,76 +1,154 @@
 {
-  "version": "1.0",
+  "version": "2.0",
   "region": "EG",
   "currency": "EGP",
-  "referenceSource": "Midasbuy Egypt (midasbuy.com/midasbuy/eg)",
+  "referenceSource": "Midasbuy Egypt (midasbuy.com/midasbuy/eg/buy/pubgm) + Egyptian Market Benchmarks",
   "midasbuyProbe": {
     "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm",
     "httpStatus": 200,
     "reachable": true,
-    "checkedAt": "2026-12-25T02:11:12.761Z"
+    "checkedAt": "2026-12-25T02:48:54.831Z"
   },
-  "updatedAt": "2026-12-25T02:11:12.763Z",
-  "notesAr": "أسعار الشراء المرجعية من Midasbuy مصر ومتوسط أسعار المنافسين في السوق المصري — يتم تحديثها آلياً ويمكن تعديلها يدوياً من مكتب محلل الربحية.",
+  "updatedAt": "2026-12-25T02:48:54.833Z",
+  "notesAr": "الأسعار المرجعية الفعلية من Midasbuy مصر ومتوسط أسعار الموردين والمتاجر المنافسة في مصر (يمكنك تعديل تكلفة شرائك الخاصة من أي بطاقة).",
   "tiers": [
     {
       "packageId": "uc-60",
-      "labelAr": "60 UC",
+      "labelAr": "60 UC (الأكثر انتشاراً)",
       "totalUc": 60,
-      "midasbuyEgCostEgp": 46,
-      "midasbuyPromoAr": "سعر Midasbuy مصر الأساسي — بدون بونص",
+      "midasbuyEgCostEgp": 51,
+      "midasbuyPromoAr": "سعر Midasbuy مصر الرسمي ~50.99 ج.م (ينزل إلى ~48 ج.م وقت العروض)",
       "competitorMinEgp": 55,
       "competitorAvgEgp": 60,
-      "competitorMaxEgp": 68
+      "competitorMaxEgp": 65,
+      "isHeroSeller": true,
+      "suppliers": [
+        {
+          "name": "Midasbuy Egypt (المرجع الرسمي)",
+          "priceEgp": 51,
+          "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
+        },
+        {
+          "name": "متوسط متاجر مصر (فوري/محافظ)",
+          "priceEgp": 60,
+          "url": "https://www.eshenly.com/"
+        }
+      ]
     },
     {
       "packageId": "uc-325",
-      "labelAr": "325 UC (300+25)",
+      "labelAr": "325 UC (300 + 25)",
       "totalUc": 325,
-      "midasbuyEgCostEgp": 222,
-      "midasbuyPromoAr": "عرض Midasbuy مصر: 300 + 25 شدة بونص رسمي",
-      "competitorMinEgp": 255,
-      "competitorAvgEgp": 270,
-      "competitorMaxEgp": 290
+      "midasbuyEgCostEgp": 255,
+      "midasbuyPromoAr": "سعر Midasbuy مصر الرسمي ~254.99 ج.م (300 + 25 بونص — مثالي للرويال باس)",
+      "competitorMinEgp": 275,
+      "competitorAvgEgp": 295,
+      "competitorMaxEgp": 320,
+      "isHeroSeller": false,
+      "suppliers": [
+        {
+          "name": "Midasbuy Egypt (المرجع الرسمي)",
+          "priceEgp": 255,
+          "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
+        },
+        {
+          "name": "متوسط متاجر مصر",
+          "priceEgp": 295,
+          "url": "https://www.eshenly.com/"
+        }
+      ]
     },
     {
       "packageId": "uc-660",
-      "labelAr": "660 UC (600+60)",
+      "labelAr": "660 UC (600 + 60 · الأكثر طلباً)",
       "totalUc": 660,
-      "midasbuyEgCostEgp": 440,
-      "midasbuyPromoAr": "الأكثر طلباً في Midasbuy مصر: 600 + 60 بونص",
-      "competitorMinEgp": 500,
-      "competitorAvgEgp": 530,
-      "competitorMaxEgp": 565
+      "midasbuyEgCostEgp": 510,
+      "midasbuyPromoAr": "سعر Midasbuy مصر الرسمي ~509.99 ج.م (600 + 60 بونص — نجم بداية السيزون)",
+      "competitorMinEgp": 550,
+      "competitorAvgEgp": 590,
+      "competitorMaxEgp": 640,
+      "isHeroSeller": true,
+      "suppliers": [
+        {
+          "name": "Midasbuy Egypt (المرجع الرسمي)",
+          "priceEgp": 510,
+          "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
+        },
+        {
+          "name": "متوسط متاجر مصر (550–640 ج.م)",
+          "priceEgp": 590,
+          "url": "https://www.eshenly.com/"
+        }
+      ]
     },
     {
       "packageId": "uc-1800",
-      "labelAr": "1,800 UC (1500+300)",
+      "labelAr": "1,800 UC (1500 + 300 VIP)",
       "totalUc": 1800,
-      "midasbuyEgCostEgp": 1095,
-      "midasbuyPromoAr": "عرض VIP في Midasbuy مصر: 1,500 + 300 شدة مجانية",
-      "competitorMinEgp": 1240,
-      "competitorAvgEgp": 1320,
-      "competitorMaxEgp": 1400
+      "midasbuyEgCostEgp": 1275,
+      "midasbuyPromoAr": "سعر Midasbuy مصر الرسمي ~1,274.99 ج.م (1,500 + 300 شدة مجانية)",
+      "competitorMinEgp": 1360,
+      "competitorAvgEgp": 1475,
+      "competitorMaxEgp": 1600,
+      "isHeroSeller": false,
+      "suppliers": [
+        {
+          "name": "Midasbuy Egypt (المرجع الرسمي)",
+          "priceEgp": 1275,
+          "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
+        },
+        {
+          "name": "متوسط متاجر مصر (1,360–1,600 ج.م)",
+          "priceEgp": 1475,
+          "url": "https://www.eshenly.com/"
+        }
+      ]
     },
     {
       "packageId": "uc-3850",
-      "labelAr": "3,850 UC (3000+850)",
+      "labelAr": "3,850 UC (3000 + 850)",
       "totalUc": 3850,
-      "midasbuyEgCostEgp": 2190,
-      "midasbuyPromoAr": "بونص Midasbuy مصر الكبير: 3,000 + 850 شدة",
-      "competitorMinEgp": 2480,
-      "competitorAvgEgp": 2620,
-      "competitorMaxEgp": 2780
+      "midasbuyEgCostEgp": 2550,
+      "midasbuyPromoAr": "سعر Midasbuy مصر التقديري ~2,550 ج.م (3,000 + 850 بونص)",
+      "competitorMinEgp": 2750,
+      "competitorAvgEgp": 2920,
+      "competitorMaxEgp": 3100,
+      "isHeroSeller": false,
+      "suppliers": [
+        {
+          "name": "Midasbuy Egypt (المرجع الرسمي)",
+          "priceEgp": 2550,
+          "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
+        },
+        {
+          "name": "متوسط متاجر مصر",
+          "priceEgp": 2920,
+          "url": "https://www.eshenly.com/"
+        }
+      ]
     },
     {
       "packageId": "uc-8100",
-      "labelAr": "8,100 UC (6000+2100)",
+      "labelAr": "8,100 UC (6000 + 2100)",
       "totalUc": 8100,
-      "midasbuyEgCostEgp": 4380,
-      "midasbuyPromoAr": "أعلى بونص Midasbuy مصر: 6,000 + 2,100 شدة",
-      "competitorMinEgp": 4900,
-      "competitorAvgEgp": 5150,
-      "competitorMaxEgp": 5450
+      "midasbuyEgCostEgp": 5100,
+      "midasbuyPromoAr": "سعر Midasbuy مصر التقديري ~5,100 ج.م (أعلى بونص 2,100 UC)",
+      "competitorMinEgp": 5500,
+      "competitorAvgEgp": 5800,
+      "competitorMaxEgp": 6100,
+      "isHeroSeller": false,
+      "suppliers": [
+        {
+          "name": "Midasbuy Egypt (المرجع الرسمي)",
+          "priceEgp": 5100,
+          "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
+        },
+        {
+          "name": "متوسط متاجر مصر",
+          "priceEgp": 5800,
+          "url": "https://www.eshenly.com/"
+        }
+      ]
     }
   ]
 }

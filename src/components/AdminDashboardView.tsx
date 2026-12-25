@@ -1427,7 +1427,7 @@ export function AdminDashboardView({
                   </div>
                 )}
 
-                {analytics.allPending > 0 && (
+                {analytics.allPending > 0 && adminTab !== 'ai_team' && (
                   <button
                     type="button"
                     onClick={() => {
