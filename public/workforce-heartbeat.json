@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-25T17:58:36.962Z",
-  "cairoTimeLabel": "٢٥‏/١٢، ٠٧:٥٨ م",
-  "phase": "egypt_peak_evening",
+  "generatedAt": "2026-12-25T23:08:33.381Z",
+  "cairoTimeLabel": "٢٦‏/١٢، ٠١:٠٨ ص",
+  "phase": "nightly_wrapup",
   "midasbuyLiveReachable": false,
   "detectedDiscountPct": 5.88,
   "lossAlertsCount": 4,
   "price60Egp": 47.99,
   "price660Egp": 479.99,
-  "summaryAr": "دفعة ذروة المساء بتوقيت مصر: تم تجهيز عروض الذروة وواتساب وتأكيد السيولة.",
+  "summaryAr": "ملخص نهاية اليوم التنفيذي: تم تجهيز تقرير P&L والأمان وملخص الـ 60 ثانية للمالك.",
   "topPrioritiesAr": [
     "ترتيب الاعتماديات وكشف أي مهمة معلّقة أو قسم خامل (09:45 ص)",
     "بناء ملخص الـ 60 ثانية للمالك ورفع القرارات المعلقة فقط (10:30 م)",
