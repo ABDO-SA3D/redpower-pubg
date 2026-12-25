@@ -7,6 +7,7 @@ import {
   auditOrdersWithAgent,
   buildAgentCollaborationHandoffs,
   generateMarketingPlanWithAgent,
+  generateSocialCampaignKit,
   runStoreHealthAuditWithAgent,
 } from './aiAgentsService';
 import { DEFAULT_SITE_CONTENT, DEFAULT_STORE_SETTINGS, type StoreOrder } from '../utils/storeData';
@@ -55,27 +56,43 @@ test('auditOrdersWithAgent flags duplicate transfer references and SLA delays as
   assert.equal(audits[1].riskLevel, 'low');
 });
 
-test('generateMarketingPlanWithAgent avoids existing coupon codes and creates actionable posts', () => {
+test('generateMarketingPlanWithAgent guarantees profit-safe discounts synchronized with pricing', () => {
+  const pricingRows = analyzeCompetitivePricing(
+    DEFAULT_MARKET_INTEL,
+    DEFAULT_SITE_CONTENT,
+    DEFAULT_PRICING_SETTINGS,
+  );
   const plan = generateMarketingPlanWithAgent(
-    [makeOrder({ status: 'completed', totalEgp: 1225, itemsSummaryAr: '1,800 UC' })],
+    [makeOrder({ status: 'completed', totalEgp: 495, itemsSummaryAr: '660 UC' })],
     [
       {
-        code: 'RPINSTA15',
+        code: 'RPINSTA10',
         titleAr: 'Existing',
-        discountEgp: 15,
-        minOrderEgp: 250,
+        discountEgp: 10,
+        minOrderEgp: 495,
         descriptionAr: 'Existing coupon',
         active: true,
         unlockCondition: 'all',
       },
     ],
     [],
+    pricingRows,
   );
 
-  assert.notEqual(plan.suggestedCoupon.code, 'RPINSTA15');
-  assert.equal(plan.topPackageLabelAr, '1,800 UC');
-  assert.ok(plan.socialPosts.length >= 3);
-  assert.ok(plan.recommendedAnnouncementAr.includes(plan.suggestedCoupon.code));
+  assert.notEqual(plan.suggestedCoupon.code, 'RPINSTA10');
+  assert.equal(plan.couponEvaluation.isProfitSafe, true);
+  assert.ok(
+    plan.couponEvaluation.guaranteedNetProfitAfterDiscountEgp > 0,
+    'Net profit after coupon discount must always remain strictly positive',
+  );
+  assert.ok(
+    plan.suggestedCoupon.discountEgp <= plan.couponEvaluation.eligibleMinNetProfitBeforeDiscountEgp * 0.35,
+    'Coupon discount must never exceed safe margin cap',
+  );
+
+  const socialKit = generateSocialCampaignKit(plan, pricingRows);
+  assert.equal(socialKit.length, 3);
+  assert.ok(socialKit[0].bodyAr.includes(plan.suggestedCoupon.code));
 });
 
 test('analyzeCompetitivePricing computes net profit for InstaPay and Wallets and protects margin', () => {
@@ -107,11 +124,13 @@ test('buildAgentCollaborationHandoffs links Midasbuy -> Pricing -> Marketing -> 
     healthScore: 95,
   });
 
-  assert.equal(handoffs.length, 3);
+  assert.equal(handoffs.length, 4);
   assert.equal(handoffs[0].fromAgentId, 'midasbuy');
   assert.equal(handoffs[0].toAgentId, 'pricing');
   assert.equal(handoffs[1].fromAgentId, 'pricing');
   assert.equal(handoffs[1].toAgentId, 'marketing');
+  assert.equal(handoffs[2].fromAgentId, 'marketing');
+  assert.equal(handoffs[2].toAgentId, 'social');
 });
 
 test('runStoreHealthAuditWithAgent computes a valid health score between 0 and 100', () => {

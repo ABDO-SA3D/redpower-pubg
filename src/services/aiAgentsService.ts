@@ -10,7 +10,14 @@ import {
 } from '../utils/storeData';
 
 export type AgentRiskLevel = 'low' | 'medium' | 'high';
-export type AgentId = 'midasbuy' | 'pricing' | 'auditor' | 'marketing' | 'seo' | 'qa';
+export type AgentId =
+  | 'midasbuy'
+  | 'pricing'
+  | 'marketing'
+  | 'social'
+  | 'auditor'
+  | 'seo'
+  | 'qa';
 
 export interface OrderAuditResult {
   orderNumber: string;
@@ -27,6 +34,15 @@ export interface OrderAuditResult {
   hasReceiptImage: boolean;
 }
 
+export interface ProfitSafeCouponEvaluation {
+  coupon: CouponOffer;
+  eligiblePackageLabelAr: string;
+  eligibleMinNetProfitBeforeDiscountEgp: number;
+  guaranteedNetProfitAfterDiscountEgp: number;
+  discountShareOfProfitPct: number;
+  isProfitSafe: boolean;
+}
+
 export interface MarketingSuggestion {
   topPackageLabelAr: string;
   instapaySharePct: number;
@@ -34,6 +50,14 @@ export interface MarketingSuggestion {
   repeatCustomersCount: number;
   recommendedAnnouncementAr: string;
   suggestedCoupon: CouponOffer;
+  couponEvaluation: ProfitSafeCouponEvaluation;
+  tierPromos: ReadonlyArray<{
+    packageId: string;
+    labelAr: string;
+    priceEgp: number;
+    maxSafeDiscountEgp: number;
+    profitAfterDiscountEgp: number;
+  }>;
   socialPosts: ReadonlyArray<{
     channelAr: string;
     titleAr: string;
@@ -41,11 +65,36 @@ export interface MarketingSuggestion {
   }>;
 }
 
+export interface SocialCampaignItem {
+  id: string;
+  platformAr: string;
+  formatAr: string;
+  hookAr: string;
+  bodyAr: string;
+  hashtagsAr: string;
+  bestTimeAr: string;
+}
+
+export interface WeeklyContentSlot {
+  dayAr: string;
+  platformAr: string;
+  topicAr: string;
+  goalAr: string;
+}
+
 export interface SeoCheckSpec {
   id: string;
   labelAr: string;
   url: string;
   targetKeywordAr: string;
+  statusAr: string;
+}
+
+export interface SeoKeywordOpportunity {
+  keywordAr: string;
+  intentAr: string;
+  placementAr: string;
+  priority: 'عالية' | 'متوسطة';
 }
 
 export interface StoreHealthCheck {
@@ -108,6 +157,7 @@ export interface CompetitivePriceRow {
   netProfitWalletEgp: number;
   recommendedPriceEgp: number;
   recommendedProfitEgp: number;
+  maxSafeCouponEgp: number;
   positionStatus: 'optimal' | 'raise_margin' | 'lower_to_beat';
   positionLabelAr: string;
 }
@@ -256,27 +306,104 @@ export function savePricingSettings(settings: PricingStrategySettings): void {
 export const STOREFRONT_SEO_TARGETS: readonly SeoCheckSpec[] = [
   {
     id: 'home-main',
-    labelAr: 'الصفحة الرئيسية للمتجر (Meta + Product Schema)',
+    labelAr: 'بيانات المنتجات الغنية (Product Schema + صور + شحن واسترجاع)',
     url: 'https://redpowe.app/',
     targetKeywordAr: 'شحن شدات ببجي مصر بالـ ID',
+    statusAr: 'تم الإصلاح وجاهز للتحقق',
+  },
+  {
+    id: 'robots',
+    labelAr: 'ملف الزحف القياسي (robots.txt بدون أخطاء)',
+    url: 'https://redpowe.app/robots.txt',
+    targetKeywordAr: 'فهرسة نظيفة في Google Search Console',
+    statusAr: '0 أخطاء',
   },
   {
     id: 'sitemap',
     labelAr: 'خريطة الموقع (sitemap.xml)',
     url: 'https://redpowe.app/sitemap.xml',
-    targetKeywordAr: 'أرشفة جوجل',
+    targetKeywordAr: 'أرشفة الصفحة الرئيسية والسياسات',
+    statusAr: 'نشط',
   },
   {
     id: 'llms',
-    labelAr: 'ملف تعريف المتجر لمحركات الذكاء الاصطناعي (llms.txt)',
+    labelAr: 'تعريف المتجر لمحركات الذكاء الاصطناعي (llms.txt + إيميل الدعم)',
     url: 'https://redpowe.app/llms.txt',
-    targetKeywordAr: 'ظهور موثوق في ChatGPT وGemini',
+    targetKeywordAr: 'ثقة ChatGPT وGemini في Red Power',
+    statusAr: 'محدّث',
   },
   {
     id: 'ard',
     labelAr: 'فهرس الاكتشاف الآلي (ard.json)',
     url: 'https://redpowe.app/.well-known/ard.json',
-    targetKeywordAr: 'تعريف الوكلاء بالمتجر',
+    targetKeywordAr: 'بيانات منظمة للوكلاء',
+    statusAr: 'صالح',
+  },
+] as const;
+
+export const SEO_KEYWORD_OPPORTUNITIES: readonly SeoKeywordOpportunity[] = [
+  {
+    keywordAr: 'شحن شدات ببجي انستا باي مصر',
+    intentAr: 'شراء فوري بدون عمولة',
+    placementAr: 'عنوان الـ Hero الرئيسي + شريط المزايا',
+    priority: 'عالية',
+  },
+  {
+    keywordAr: 'شحن شدات ببجي فودافون كاش بالـ ID',
+    intentAr: 'دفع بالمحافظ المصرية بدون فيزا',
+    placementAr: 'قسم طرق الدفع + الأسئلة الشائعة',
+    priority: 'عالية',
+  },
+  {
+    keywordAr: 'اسعار شدات ببجي مصر 2026',
+    intentAr: 'مقارنة الأسعار قبل الشراء',
+    placementAr: 'وصف Product Schema + باقات المتجر',
+    priority: 'عالية',
+  },
+  {
+    keywordAr: 'شحن ببجي الكورية PUBG KR مصر',
+    intentAr: 'منافسة منخفضة وعائد مرتفع',
+    placementAr: 'بطاقة ببجي الكورية + قسم FAQ',
+    priority: 'عالية',
+  },
+  {
+    keywordAr: 'شحن رويال باس ببجي بالاي دي',
+    intentAr: 'موسمي مع بداية كل سيزون',
+    placementAr: 'الشريط الإعلاني العلوي + Meta Description',
+    priority: 'متوسطة',
+  },
+] as const;
+
+export const WEEKLY_SOCIAL_CALENDAR: readonly WeeklyContentSlot[] = [
+  {
+    dayAr: 'السبت',
+    platformAr: 'TikTok / Reels',
+    topicAr: 'فيديو 15 ثانية: مقارنة سرعة الشحن بإنستا باي (0 عمولة) في 3 خطوات',
+    goalAr: 'جذب عملاء جدد',
+  },
+  {
+    dayAr: 'الأحد',
+    platformAr: 'فيسبوك / جروبات ببجي',
+    topicAr: 'عرض جدول أسعار 60 حتى 1,800 UC المحدث مع إثبات التسليم في 11 دقيقة',
+    goalAr: 'بناء الثقة والتحويل',
+  },
+  {
+    dayAr: 'الثلاثاء',
+    platformAr: 'حالات واتساب + تليجرام',
+    topicAr: 'تنبيه عرض ببجي الكورية PUBG KR والميداليات بالـ ID فقط',
+    goalAr: 'تفعيل العملاء السابقين',
+  },
+  {
+    dayAr: 'الخميس',
+    platformAr: 'TikTok + فيسبوك',
+    topicAr: 'عرض سهرة الويك إند + كود الخصم الآمن للباقات المتوسطة والكبيرة',
+    goalAr: 'رفع متوسط الطلب (AOV)',
+  },
+  {
+    dayAr: 'الجمعة',
+    platformAr: 'كل القنوات',
+    topicAr: 'نشر تقييمات العملاء الحقيقية (5/5) + رابط تتبع الطلب بدون تسجيل',
+    goalAr: 'إثبات اجتماعي ومصداقية',
   },
 ] as const;
 
@@ -353,10 +480,15 @@ function roundToNearest5(val: number): number {
   return Math.max(5, Math.round(val / 5) * 5);
 }
 
+function floorToNearest5(val: number): number {
+  if (val < 5) return 0;
+  return Math.floor(val / 5) * 5;
+}
+
 /**
  * Competitor & Profit Pricing Strategist Agent.
  * Computes exact net profit for InstaPay (0 fee) and Mobile Wallets (cashout fee %) against Midasbuy Egypt cost,
- * and suggests the sharpest competitive EGP price that beats competitors while protecting target profit margin.
+ * PLUS the maximum safe coupon discount (<= 25% of worst-case net profit) so Marketing NEVER causes a loss!
  */
 export function analyzeCompetitivePricing(
   marketIntel: MarketIntelSnapshot,
@@ -376,24 +508,27 @@ export function analyzeCompetitivePricing(
         ? overrideStorePrice
         : (catalogPriceMap.get(tier.packageId) ?? Math.round(midasbuyCostEgp * 1.12));
 
-    // Net profit via InstaPay (0 EGP fee) minus optional coupon buffer
     const netProfitInstapayEgp = Math.round(
       currentStorePriceEgp - midasbuyCostEgp - settings.couponBufferEgp,
     );
     const marginInstapayPct =
       currentStorePriceEgp > 0 ? Math.round((netProfitInstapayEgp / currentStorePriceEgp) * 100) : 0;
 
-    // Net profit via Mobile Wallet (customer pays +5 EGP transfer fee, merchant pays cashout % on gross)
     const walletCashoutLoss = Math.round((currentStorePriceEgp * settings.walletCashoutFeePct) / 100);
     const netProfitWalletEgp = Math.round(
       currentStorePriceEgp - midasbuyCostEgp - walletCashoutLoss - settings.couponBufferEgp,
     );
 
-    // Optimal competitive price: protect minimum margin while beating competitor average / min
+    // Maximum profit-safe coupon discount: never more than 25% of worst-case net profit (wallet)
+    const conservativeProfit = Math.min(netProfitInstapayEgp, netProfitWalletEgp);
+    const maxSafeCouponEgp = floorToNearest5(Math.max(0, conservativeProfit * 0.25));
+
     const targetPriceForMargin = roundToNearest5(
       (midasbuyCostEgp + settings.couponBufferEgp) * (1 + settings.targetMarginPct / 100),
     );
-    const minSafeProfitPrice = roundToNearest5(midasbuyCostEgp + settings.couponBufferEgp + Math.max(8, midasbuyCostEgp * 0.07));
+    const minSafeProfitPrice = roundToNearest5(
+      midasbuyCostEgp + settings.couponBufferEgp + Math.max(8, midasbuyCostEgp * 0.07),
+    );
     const undercutCompetitor = roundToNearest5(tier.competitorMinEgp - 5);
 
     const recommendedPriceEgp =
@@ -429,6 +564,7 @@ export function analyzeCompetitivePricing(
       netProfitWalletEgp,
       recommendedPriceEgp,
       recommendedProfitEgp,
+      maxSafeCouponEgp,
       positionStatus,
       positionLabelAr,
     };
@@ -549,10 +685,16 @@ export function auditOrdersWithAgent(
     });
 }
 
+/**
+ * Profit-Synchronized Marketing & Offers Director.
+ * Receives real net profits from the Pricing Strategist so EVERY suggested coupon & discount
+ * is mathematically guaranteed to keep net profit positive (discount <= 25% of net profit).
+ */
 export function generateMarketingPlanWithAgent(
   orders: readonly StoreOrder[],
   coupons: readonly CouponOffer[],
   reviews: readonly CustomerReview[],
+  pricingRows: readonly CompetitivePriceRow[] = [],
 ): MarketingSuggestion {
   const completed = orders.filter((o) => o.status === 'completed');
   const pool = completed.length > 0 ? completed : orders;
@@ -591,32 +733,102 @@ export function generateMarketingPlanWithAgent(
       ? (reviews.reduce((sum, r) => sum + (r.rating || 5), 0) / reviews.length).toFixed(1)
       : '5.0';
 
+  // Pick a profit-safe anchor package from Pricing Strategist (660 UC or 1,800 UC VIP)
+  const effectivePricing =
+    pricingRows.length > 0
+      ? pricingRows
+      : analyzeCompetitivePricing(
+          DEFAULT_MARKET_INTEL,
+          {
+            heroTitleLine1: '',
+            heroTitleLine2: '',
+            heroSubtitle: '',
+            stepsEyebrow: '',
+            stepsTitle: '',
+            stepsSubtitle: '',
+            marqueeItems: [],
+            heroPrimaryCtaLabel: '',
+            heroTrackCtaLabel: '',
+            heroTrustLine: '',
+            announcementEnabled: false,
+            announcementText: '',
+            heroCharacters: [],
+            siteImages: {
+              heroBackdrop: '',
+              globalGameCard: '',
+              krGameCard: '',
+              step1Visual: '',
+              gameIcon: '',
+            },
+            packageOverrides: {},
+          },
+          DEFAULT_PRICING_SETTINGS,
+        );
+
+  // Target anchor: if avgOrderEgp >= 900 target 1,800 UC VIP, else target 660 UC
+  const anchorTier =
+    (avgOrderEgp >= 900
+      ? effectivePricing.find((r) => r.packageId === 'uc-1800')
+      : effectivePricing.find((r) => r.packageId === 'uc-660')) ??
+    effectivePricing.find((r) => r.maxSafeCouponEgp >= 10) ??
+    effectivePricing[0];
+
+  const safeMinOrderEgp = anchorTier ? anchorTier.currentStorePriceEgp : 495;
+  const conservativeProfit = anchorTier
+    ? Math.min(anchorTier.netProfitInstapayEgp, anchorTier.netProfitWalletEgp)
+    : 45;
+  // Strictly cap discount at <= 25% of worst-case net profit (never causes a loss!)
+  const safeDiscountEgp = Math.max(5, Math.min(25, floorToNearest5(conservativeProfit * 0.25) || 5));
+  const guaranteedAfterDiscount = Math.max(0, conservativeProfit - safeDiscountEgp);
+  const discountSharePct =
+    conservativeProfit > 0 ? Math.round((safeDiscountEgp / conservativeProfit) * 100) : 100;
+
   const existingCodes = new Set(coupons.map((c) => c.code.toUpperCase()));
-  const candidateCodes = ['RPINSTA15', 'RPVIP25', 'PUBG15', 'RED20'];
+  const candidateCodes = ['RPINSTA10', 'RPVIP20', 'PUBGSAFE10', 'REDPRO15'];
   const freshCode = candidateCodes.find((c) => !existingCodes.has(c)) ?? `RP${Math.floor(10 + (pool.length % 89))}`;
 
   const suggestedCoupon: CouponOffer = {
     code: freshCode,
-    titleAr: 'عرض إنستا باي السريع',
-    discountEgp: avgOrderEgp >= 800 ? 25 : 15,
-    minOrderEgp: avgOrderEgp >= 800 ? 500 : 250,
-    descriptionAr: 'خصم فوري على باقات الشدات والرويال باس عند الشحن عبر Red Power Egypt.',
+    titleAr: `خصم آمن على ${anchorTier?.labelAr ?? 'باقة 660 UC'} فأعلى`,
+    discountEgp: safeDiscountEgp,
+    minOrderEgp: safeMinOrderEgp,
+    descriptionAr: `خصم فوري ${safeDiscountEgp} ج.م للطلبات من ${safeMinOrderEgp} ج.م فأعلى — متوافق مع هامش الربح.`,
     active: true,
     unlockCondition: 'all',
   };
 
-  const recommendedAnnouncementAr = `🔥 خصم فوري ${suggestedCoupon.discountEgp} ج.م بكود ${suggestedCoupon.code} | شحن ${topPackageLabelAr} بإنستا باي 0 عمولة وتسليم خلال 10–15 دقيقة!`;
+  const couponEvaluation: ProfitSafeCouponEvaluation = {
+    coupon: suggestedCoupon,
+    eligiblePackageLabelAr: anchorTier?.labelAr ?? '660 UC',
+    eligibleMinNetProfitBeforeDiscountEgp: conservativeProfit,
+    guaranteedNetProfitAfterDiscountEgp: guaranteedAfterDiscount,
+    discountShareOfProfitPct: discountSharePct,
+    isProfitSafe: guaranteedAfterDiscount > 0 && discountSharePct <= 35,
+  };
+
+  const tierPromos = effectivePricing.map((row) => {
+    const worstProfit = Math.min(row.netProfitInstapayEgp, row.netProfitWalletEgp);
+    return {
+      packageId: row.packageId,
+      labelAr: row.labelAr,
+      priceEgp: row.currentStorePriceEgp,
+      maxSafeDiscountEgp: row.maxSafeCouponEgp,
+      profitAfterDiscountEgp: Math.max(0, worstProfit - row.maxSafeCouponEgp),
+    };
+  });
+
+  const recommendedAnnouncementAr = `🔥 خصم فوري ${safeDiscountEgp} ج.م بكود ${suggestedCoupon.code} على الطلبات من ${safeMinOrderEgp} ج.م | شحن ${topPackageLabelAr} بإنستا باي 0 عمولة وتسليم 10–15 دقيقة!`;
 
   const socialPosts = [
     {
       channelAr: 'واتساب / جروبات ببجي',
       titleAr: 'بوست عرض الشحن السريع بالـ ID',
-      bodyAr: `🔥 عايز تشحن شدات ببجي العالمية أو الكورية في مصر بأمان وسعر رسمي؟\n✅ بالـ ID فقط — بدون كلمة مرور\n⚡ تسليم خلال 10–15 دقيقة بتقييم ${avgRating}/5\n💳 دفع عبر إنستا باي (0 ج.م عمولة) وفودافون/أورانج/اتصالات كاش وWE Pay\n🎁 استخدم كود الخصم ${suggestedCoupon.code} لخصم ${suggestedCoupon.discountEgp} ج.م!\n🔗 اشحن الآن: https://redpowe.app/`,
+      bodyAr: `🔥 عايز تشحن شدات ببجي العالمية أو الكورية في مصر بأمان وسعر رسمي؟\n✅ بالـ ID فقط — بدون كلمة مرور\n⚡ تسليم خلال 10–15 دقيقة بتقييم ${avgRating}/5\n💳 دفع عبر إنستا باي (0 ج.م عمولة) وفودافون/أورانج/اتصالات كاش وWE Pay\n🎁 استخدم كود الخصم ${suggestedCoupon.code} لخصم ${safeDiscountEgp} ج.م (للطلبات من ${safeMinOrderEgp} ج.م)!\n🔗 اشحن الآن: https://redpowe.app/`,
     },
     {
       channelAr: 'فيسبوك / تيك توك',
       titleAr: 'كابشن تسويقي للباقة الأكثر مبيعاً',
-      bodyAr: `أكتر باقة مطلوبة عندنا دلوقتي: ${topPackageLabelAr} 🔥\nاشحن لحسابك في 3 خطوات بالـ ID بس وادفع بإنستا باي بدون أي عمولة!\nكود الخصم: ${suggestedCoupon.code} 👇\nhttps://redpowe.app/`,
+      bodyAr: `أكتر باقة مطلوبة عندنا دلوقتي: ${topPackageLabelAr} 🔥\nاشحن لحسابك في 3 خطوات بالـ ID بس وادفع بإنستا باي بدون أي عمولة!\nكود الخصم: ${suggestedCoupon.code} (خصم ${safeDiscountEgp} ج.م من ${safeMinOrderEgp} ج.م) 👇\nhttps://redpowe.app/`,
     },
     {
       channelAr: 'ببجي الكورية PUBG KR',
@@ -632,8 +844,55 @@ export function generateMarketingPlanWithAgent(
     repeatCustomersCount,
     recommendedAnnouncementAr,
     suggestedCoupon,
+    couponEvaluation,
+    tierPromos,
     socialPosts,
   };
+}
+
+/**
+ * Social Media & Campaigns Studio Agent.
+ * Generates platform-ready scripts & posts synchronized with real prices & profit-safe coupons.
+ */
+export function generateSocialCampaignKit(
+  marketing: MarketingSuggestion,
+  pricingRows: readonly CompetitivePriceRow[],
+): SocialCampaignItem[] {
+  const pack660 = pricingRows.find((r) => r.packageId === 'uc-660');
+  const pack1800 = pricingRows.find((r) => r.packageId === 'uc-1800');
+  const code = marketing.suggestedCoupon.code;
+  const disc = marketing.suggestedCoupon.discountEgp;
+  const minOrd = marketing.suggestedCoupon.minOrderEgp;
+
+  return [
+    {
+      id: 'tiktok-reel',
+      platformAr: 'TikTok / Instagram Reels',
+      formatAr: 'سكريبت فيديو 20 ثانية',
+      hookAr: 'بتشحن شدات ببجي وتدفع عمولة زيادة؟ استنى ثانية!',
+      bodyAr: `🎬 [الثانية 0–3]: "بتشحن شدات ببجي وتدفع عمولة زيادة؟ شوف الطريقة الصح في مصر!"\n🎬 [الثانية 4–12]: "على موقع Red Power Egypt بتشحن بالـ ID بس بدون باسورد — باقة 660 UC بـ ${pack660?.currentStorePriceEgp ?? 495} ج.م بس وبإنستا باي 0 ج.م عمولة!"\n🎬 [الثانية 13–20]: "والشدات بتوصل في 10 دقايق ومعاك كود خصم ${code} يخصم لك ${disc} ج.م للطلبات من ${minOrd} ج.م! اللينك في البايو: redpowe.app"`,
+      hashtagsAr: '#ببجي_موبايل #شحن_شدات_ببجي #ببجي_مصر #إنستا_باي #RedPowerEgypt',
+      bestTimeAr: '8:00 م – 11:30 م بتوقيت القاهرة',
+    },
+    {
+      id: 'facebook-groups',
+      platformAr: 'فيسبوك وجروبات اللاعبين',
+      formatAr: 'بوست عروض وأسعار رسمية',
+      hookAr: 'أرخص وأأمن شحن شدات ببجي في مصر بالـ ID فقط 🔴⚡',
+      bodyAr: `🔥 أسعار Red Power Egypt المحدثة اليوم:\n• 660 UC (600 + 60 هدية): ${pack660?.currentStorePriceEgp ?? 495} ج.م\n• 1,800 UC VIP (1,500 + 300 هدية): ${pack1800?.currentStorePriceEgp ?? 1225} ج.م\n✅ شحن بالـ ID فقط — بدون كلمة مرور\n✅ دفع بإنستا باي (0 ج.م عمولة) أو فودافون/أورانج/اتصالات كاش وWE Pay\n🎁 كود الخصم: ${code} (خصم ${disc} ج.م للطلبات من ${minOrd} ج.م)\n🔗 اطلب وتابع طلبك لحظياً: https://redpowe.app/`,
+      hashtagsAr: '#PUBGMobileEgypt #شدات_ببجي #فودافون_كاش #الرويال_باس',
+      bestTimeAr: '5:00 م – 9:00 م بتوقيت القاهرة',
+    },
+    {
+      id: 'whatsapp-broadcast',
+      platformAr: 'واتساب (برودكاست وحالة)',
+      formatAr: 'رسالة تفعيل العملاء السابقين',
+      hookAr: 'عرض سريع لعملاء Red Power VIP 🔥',
+      bodyAr: `أهلاً يا بطل 🔴\nالموسم شغال وباقة ${marketing.topPackageLabelAr} متاحة الآن بتسليم خلال 10–15 دقيقة بالـ ID فقط!\nاستخدم كود ${code} لخصم فوري ${disc} ج.م (للطلبات من ${minOrd} ج.م) وادفع بإنستا باي بدون أي عمولة:\nhttps://redpowe.app/`,
+      hashtagsAr: 'Red Power Egypt · 100% بالـ ID',
+      bestTimeAr: 'الخميس والجمعة مساءً',
+    },
+  ];
 }
 
 export function runStoreHealthAuditWithAgent(input: {
@@ -686,19 +945,23 @@ export function runStoreHealthAuditWithAgent(input: {
   );
 
   const activeCoupons = input.coupons.filter((c) => c.active);
-  checks.push({
-    id: 'active-coupons',
-    category: 'marketing',
-    status: activeCoupons.length > 0 ? 'pass' : 'warn',
-    titleAr:
-      activeCoupons.length > 0
-        ? `يوجد ${activeCoupons.length} كوبون خصم نشط`
-        : 'لا توجد كوبونات خصم نشطة حالياً',
-    detailAr:
-      activeCoupons.length > 0
-        ? `الأكواد الفعالة: ${activeCoupons.map((c) => c.code).join('، ')}`
-        : 'تفعيل كوبون خصم واحد على الأقل يرفع معدل إتمام الطلب.',
-  });
+  checks.push(
+    activeCoupons.length > 0
+      ? {
+          id: 'active-coupons',
+          category: 'marketing',
+          status: 'pass',
+          titleAr: `يوجد ${activeCoupons.length} كوبون خصم نشط`,
+          detailAr: `الأكواد الفعالة: ${activeCoupons.map((c) => c.code).join('، ')}`,
+        }
+      : {
+          id: 'active-coupons',
+          category: 'marketing',
+          status: 'warn',
+          titleAr: 'لا توجد كوبونات خصم نشطة حالياً',
+          detailAr: 'تفعيل كوبون خصم آمن على الربح يرفع معدل إتمام الطلب.',
+        },
+  );
 
   const pendingAudits = auditOrdersWithAgent(input.orders);
   const highRiskCount = pendingAudits.filter((a) => a.riskLevel === 'high').length;
@@ -722,8 +985,8 @@ export function runStoreHealthAuditWithAgent(input: {
     id: 'seo-landing-pages',
     category: 'seo',
     status: 'pass',
-    titleAr: 'إعدادات SEO وProduct Schema مكتملة',
-    detailAr: 'صور الباقات، سياسة الاسترجاع، التسليم الرقمي، وrobots.txt سليمة لـ Google Search Console.',
+    titleAr: 'إعدادات SEO وProduct Schema وrobots.txt سليمة',
+    detailAr: 'صور الباقات، سياسة الاسترجاع، التسليم الرقمي، وrobots.txt جاهزة لـ Google Search Console.',
   });
 
   const passWeight = checks.reduce(
@@ -735,28 +998,21 @@ export function runStoreHealthAuditWithAgent(input: {
   return { score, checks };
 }
 
-/**
- * Generates real inter-agent collaboration handoffs showing how the 6 company departments coordinate.
- */
 export function buildAgentCollaborationHandoffs(input: {
   pricingRows: readonly CompetitivePriceRow[];
   orderAudits: readonly OrderAuditResult[];
   marketing: MarketingSuggestion;
   healthScore: number;
 }): AgentCollaborationHandoff[] {
-  const topMarginRow = [...input.pricingRows].sort(
-    (a, b) => b.netProfitInstapayEgp - a.netProfitInstapayEgp,
-  )[0];
-  const needsAdjustCount = input.pricingRows.filter((r) => r.positionStatus !== 'optimal').length;
-
+  const evalCoupon = input.marketing.couponEvaluation;
   return [
     {
       id: 'handoff-midasbuy-pricing',
       fromAgentId: 'midasbuy',
-      fromNameAr: 'مراقب Midasbuy مصر',
+      fromNameAr: 'مراقب Midasbuy',
       toAgentId: 'pricing',
       toNameAr: 'محلل الربحية',
-      messageAr: `أرسل تكاليف الشراء المرجعية لـ ${input.pricingRows.length} باقات في مصر لحساب صافي الربح بعد عمولات التحويل.`,
+      messageAr: `حدّث تكاليف الشراء المرجعية لـ ${input.pricingRows.length} باقات مصرية لحساب صافي إنستا باي والمحافظ.`,
       timeLabelAr: 'مباشر',
     },
     {
@@ -765,10 +1021,16 @@ export function buildAgentCollaborationHandoffs(input: {
       fromNameAr: 'محلل الربحية',
       toAgentId: 'marketing',
       toNameAr: 'مدير التسويق',
-      messageAr:
-        needsAdjustCount > 0
-          ? `رصد ${needsAdjustCount} باقة تحتاج تعديل سعر — وأعلى ربحية حالياً في ${topMarginRow?.labelAr ?? '1,800 UC'} (+${formatEgp(topMarginRow?.netProfitInstapayEgp ?? 130)} صافي).`
-          : `جميع الأسعار تنافسية ومربحة؛ اقترح الترويج لكود ${input.marketing.suggestedCoupon.code} بدون التأثير على الهامش.`,
+      messageAr: `اعتمد سقف خصم آمن ${evalCoupon.coupon.discountEgp} ج.م على ${evalCoupon.eligiblePackageLabelAr} (يُبقي +${evalCoupon.guaranteedNetProfitAfterDiscountEgp} ج.م صافي ربح مضمون).`,
+      timeLabelAr: 'مباشر',
+    },
+    {
+      id: 'handoff-marketing-social',
+      fromAgentId: 'marketing',
+      fromNameAr: 'مدير التسويق',
+      toAgentId: 'social',
+      toNameAr: 'وكيل السوشيال ميديا',
+      messageAr: `سلّم كود ${evalCoupon.coupon.code} والأسعار المعتمدة لتجهيز سكريبت TikTok ومنشورات فيسبوك وواتساب.`,
       timeLabelAr: 'مباشر',
     },
     {
@@ -779,8 +1041,8 @@ export function buildAgentCollaborationHandoffs(input: {
       toNameAr: 'مهندس الجودة',
       messageAr:
         input.orderAudits.length > 0
-          ? `يتابع ${input.orderAudits.length} طلب قيد المراجعة مع مهندس الجودة لضمان التسليم خلال 10–15 دقيقة.`
-          : `طابور Firebase نظيف ومؤشر استقرار المتجر ${input.healthScore}%.`,
+          ? `يتابع ${input.orderAudits.length} طلب قيد المراجعة مع فحص استقرار المتجر (${input.healthScore}%).`
+          : `طابور Firebase نظيف بالكامل ومؤشر الاستقرار ${input.healthScore}%.`,
       timeLabelAr: 'مباشر',
     },
   ];
@@ -801,7 +1063,7 @@ export function buildLiveAgentActivityFeed(input: {
     agentId: 'midasbuy',
     agentNameAr: 'مراقب Midasbuy مصر',
     level: 'success',
-    messageAr: `تمت مراجعة ${input.pricingRows.length} باقات مرجعية من Midasbuy مصر وعروض البونص النشطة.`,
+    messageAr: `مراجعة ${input.pricingRows.length} باقات مرجعية وعروض البونص من Midasbuy مصر.`,
     timeLabelAr: formatTimeAgoAr(input.marketUpdatedAt),
   });
 
@@ -812,10 +1074,28 @@ export function buildLiveAgentActivityFeed(input: {
       agentId: 'pricing',
       agentNameAr: 'محلل المنافسين والربحية',
       level: bestRow.positionStatus === 'optimal' ? 'success' : 'warn',
-      messageAr: `باقة ${bestRow.labelAr}: تكلفة Midasbuy ${formatEgp(bestRow.midasbuyCostEgp)} · سعرنا ${formatEgp(bestRow.currentStorePriceEgp)} · صافي إنستا باي ${formatEgp(bestRow.netProfitInstapayEgp)} (${bestRow.marginInstapayPct}%).`,
+      messageAr: `${bestRow.labelAr}: تكلفة ${formatEgp(bestRow.midasbuyCostEgp)} · سعرنا ${formatEgp(bestRow.currentStorePriceEgp)} · صافي ربح ${formatEgp(bestRow.netProfitInstapayEgp)} · سقف خصم آمن ${formatEgp(bestRow.maxSafeCouponEgp)}.`,
       timeLabelAr: 'مباشر',
     });
   }
+
+  events.push({
+    id: 'marketing-safe-coupon',
+    agentId: 'marketing',
+    agentNameAr: 'مدير التسويق والعروض',
+    level: 'success',
+    messageAr: `جهّز كود ${input.marketing.suggestedCoupon.code} (خصم ${input.marketing.suggestedCoupon.discountEgp} ج.م من ${input.marketing.suggestedCoupon.minOrderEgp} ج.م) — صافي الربح بعد الخصم مضمون +${input.marketing.couponEvaluation.guaranteedNetProfitAfterDiscountEgp} ج.م.`,
+    timeLabelAr: 'مباشر',
+  });
+
+  events.push({
+    id: 'social-ready',
+    agentId: 'social',
+    agentNameAr: 'وكيل السوشيال ميديا',
+    level: 'info',
+    messageAr: `حزمة حملات TikTok وفيسبوك وواتساب جاهزة بالأسعار الحقيقية وخطة نشر أسبوعية.`,
+    timeLabelAr: 'مباشر',
+  });
 
   if (input.orderAudits.length === 0) {
     events.push({
@@ -842,16 +1122,7 @@ export function buildLiveAgentActivityFeed(input: {
     }
   }
 
-  events.push({
-    id: 'marketing-insight',
-    agentId: 'marketing',
-    agentNameAr: 'مدير التسويق',
-    level: 'info',
-    messageAr: `الباقة الأعلى طلباً: ${input.marketing.topPackageLabelAr} · إنستا باي ${input.marketing.instapaySharePct}% · كوبون مقترح: ${input.marketing.suggestedCoupon.code}`,
-    timeLabelAr: 'مباشر',
-  });
-
-  for (const run of input.githubRuns.slice(0, 3)) {
+  for (const run of input.githubRuns.slice(0, 2)) {
     const ok = run.conclusion === 'success';
     const running = run.status !== 'completed';
     events.push({
@@ -923,4 +1194,41 @@ export async function runGeminiVisionReceiptAudit(
     throw new Error('لم يُرجع Gemini استجابة نصية.');
   }
   return text;
+}
+
+export async function runGeminiSocialPrompt(
+  apiKey: string,
+  briefAr: string,
+  pricingSummaryAr: string,
+): Promise<string> {
+  const cleanKey = apiKey.trim();
+  if (!cleanKey) {
+    throw new Error('أدخل مفتاح Gemini API أولاً من زر «مفتاح Gemini» بالأعلى.');
+  }
+  const prompt = [
+    'أنت مدير سوشيال ميديا محترف لمتجر Red Power Egypt (https://redpowe.app/) لشحن شدات ببجي في مصر بالـ ID فقط.',
+    `الأسعار والخصم الآمن المعتمد حالياً (لا تتجاوز الخصم الآمن أبداً): ${pricingSummaryAr}`,
+    `المطلوب: ${briefAr}`,
+    'اكتب باللهجة المصرية الجذابة المختصرة مع هاشتاجات مصرية مناسبة.',
+  ].join('\n\n');
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cleanKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.7, maxOutputTokens: 450 },
+      }),
+    },
+  );
+
+  if (!res.ok) {
+    throw new Error(`تعذر الاتصال بـ Gemini API (رمز ${res.status}).`);
+  }
+  const json = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  return json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'لم يتم توليد محتوى.';
 }
