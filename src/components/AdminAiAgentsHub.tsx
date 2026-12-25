@@ -1,10 +1,29 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Crown, Sparkles, X } from 'lucide-react';
+import Chip from '@mui/material/Chip';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import IconButton from '@mui/material/IconButton';
+import LinearProgress from '@mui/material/LinearProgress';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
+import Tooltip from '@mui/material/Tooltip';
+import {
+  ClipboardList,
+  Crown,
+  LayoutGrid,
+  RefreshCw,
+  Sparkles,
+  Terminal,
+  Workflow,
+  X,
+} from 'lucide-react';
 import {
   PricingEngine,
   WORKFORCE_AGENT_ORDER,
   WORKFORCE_AGENT_PROFILES,
   createInitialWorkspaceState,
+  getTotalExecutableSkillsCount,
   type AgentHandoff,
   type CommandRoutingOutcome,
   type HeartbeatPhase,
@@ -80,6 +99,7 @@ import { AdminCeoMissionBoard } from './workforce/AdminCeoMissionBoard';
 import { AdminLiveMeshVisualizer } from './workforce/AdminLiveMeshVisualizer';
 import { AdminWorkforceAgentView } from './workforce/AdminWorkforceAgentView';
 import { AdminWorkforceCommandConsole } from './workforce/AdminWorkforceCommandConsole';
+import { WorkforceMuiProvider } from './workforce/WorkforceMuiProvider';
 
 const LazyAdminCompetitorsIntelPanel = lazy(() =>
   import('./AdminCompetitorsIntelPanel').then((m) => ({ default: m.AdminCompetitorsIntelPanel })),
@@ -149,6 +169,8 @@ interface AdminAiAgentsHubProps {
   onSaveSiteContent?: (next: SiteContentConfig) => void;
 }
 
+type WarRoomTopTab = 'hq' | 'missions' | 'mesh' | 'console';
+
 export function AdminAiAgentsHub({
   orders,
   coupons,
@@ -160,6 +182,7 @@ export function AdminAiAgentsHub({
   onSaveSiteContent,
 }: AdminAiAgentsHubProps) {
   const [activeAgentId, setActiveAgentId] = useState<string | null>(null);
+  const [warRoomTab, setWarRoomTab] = useState<WarRoomTopTab>('hq');
   const [pricingViewMode, setPricingViewMode] = useState<'side_by_side' | 'luxury_cards'>(
     'side_by_side',
   );
@@ -1188,7 +1211,11 @@ export function AdminAiAgentsHub({
     return undefined;
   };
 
+  const openTasksTotal = workforceState.tasks.filter((t) => t.status !== 'completed').length;
+  const pendingApprovalsCount = workforceState.pendingApprovals.filter((a) => a.status === 'pending').length;
+
   return (
+    <WorkforceMuiProvider>
     <div className="space-y-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         {/* MAIN WORKSPACE CONTENT (RIGHT/CENTER IN RTL) */}
@@ -1216,52 +1243,135 @@ export function AdminAiAgentsHub({
 
           {activeAgentId === null ? (
             <div className="space-y-4">
-              {/* Visual HQ Floor: CEO -> Unified 8 Core Agents + Custom Agents -> Live Mesh Handoffs -> Add New */}
-              <AdminAiOfficeCanvas
-                ceoStation={ceoStation}
-                stations={[...coreStations, ...customStations]}
-                handoffs={officeHandoffs}
-                loadingCloud={loadingCloud}
-                onRefresh={() => void refreshCloudTelemetry(true)}
-                onOpenAgent={(id) => setActiveAgentId(id)}
-                onOpenHireModal={() => setShowHireModal(true)}
-              />
+              {/* CLEAN MATERIAL UI TOP TAB BAR (Houses HQ, Daily Missions, AnimatedBeam Mesh, and Command/Analytics — ZERO vertical sprawl underneath!) */}
+              <div className="overflow-hidden rounded-[22px] border border-[#14171F]/10 bg-white/90 shadow-2xs backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/90">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-4">
+                  <Tabs
+                    value={warRoomTab}
+                    onChange={(_, val: WarRoomTopTab) => setWarRoomTab(val)}
+                    variant="scrollable"
+                    scrollButtons="auto"
+                    allowScrollButtonsMobile
+                    aria-label="تبويبات غرفة عمليات الوكلاء"
+                    sx={{ flex: 1, minWidth: 0 }}
+                  >
+                    <Tab
+                      value="hq"
+                      icon={<LayoutGrid className="h-4 w-4" />}
+                      iconPosition="start"
+                      label={`المقر والفريق (${coreStations.length + customStations.length + 1})`}
+                    />
+                    <Tab
+                      value="missions"
+                      icon={<ClipboardList className="h-4 w-4" />}
+                      iconPosition="start"
+                      label={
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>المهام اليومية</span>
+                          <Chip
+                            size="small"
+                            color={pendingApprovalsCount > 0 ? 'error' : 'default'}
+                            label={openTasksTotal}
+                            sx={{ height: 19, fontSize: '0.64rem', '& .MuiChip-label': { px: 0.8 } }}
+                          />
+                        </span>
+                      }
+                    />
+                    <Tab
+                      value="mesh"
+                      icon={<Workflow className="h-4 w-4" />}
+                      iconPosition="start"
+                      label={`التدفق والسلاسل (${workforceState.handoffs.length})`}
+                    />
+                    <Tab
+                      value="console"
+                      icon={<Terminal className="h-4 w-4" />}
+                      iconPosition="start"
+                      label="الأوامر والتقارير"
+                    />
+                  </Tabs>
 
-              {/* Phase 4: Unified Executive Command Console (Natural Arabic/English Router across all 9 Agents) */}
-              <AdminWorkforceCommandConsole
-                busy={busyKey !== null}
-                lastOutcome={lastCommandOutcome}
-                onSubmitCommand={(cmd) => void handleRunExecutiveCommand(cmd)}
-                onOpenAgent={(target) => setActiveAgentId(target)}
-              />
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Tooltip title="تحديث أسعار Midasbuy وحالة الوكلاء">
+                      <IconButton
+                        size="small"
+                        onClick={() => void refreshCloudTelemetry(true)}
+                        disabled={loadingCloud}
+                        aria-label="تحديث البيانات الحية"
+                      >
+                        <RefreshCw className={`h-4 w-4 ${loadingCloud ? 'animate-spin text-[#B5141C]' : ''}`} />
+                      </IconButton>
+                    </Tooltip>
+                  </div>
+                </div>
+                {(loadingCloud || busyKey !== null) && <LinearProgress color="primary" sx={{ height: 2 }} />}
+              </div>
 
-              {/* Phase 2: Live Inter-Agent Mesh Visualizer + 24/7 Cloud Heartbeat & Auto-SLA Status */}
-              <AdminLiveMeshVisualizer
-                state={workforceState}
-                cloudTelemetry={cloudTelemetry}
-                firestoreSynced={firestoreSynced}
-                backendConnected={backendConnected}
-                autoSlaWatchEnabled={autoSlaWatchEnabled}
-                activeChainProgress={activeChainProgress}
-                onToggleAutoSlaWatch={setAutoSlaWatchEnabled}
-                onRunChain={(chainId) => void handleRunChain(chainId)}
-                onOpenAgent={(target) => setActiveAgentId(target)}
-              />
+              {/* TAB 1: HQ FLOOR & UNIFIED 9-AGENT MAGIC CARDS */}
+              {warRoomTab === 'hq' && (
+                <AdminAiOfficeCanvas
+                  ceoStation={ceoStation}
+                  stations={[...coreStations, ...customStations]}
+                  handoffs={officeHandoffs}
+                  totalSkillsCount={getTotalExecutableSkillsCount()}
+                  midasbuyDiscountPct={p60?.midasbuyDiscountPct ?? 5.88}
+                  delayedOrdersCount={delayedOrdersCount}
+                  onOpenAgent={(id) => setActiveAgentId(id)}
+                  onOpenHireModal={() => setShowHireModal(true)}
+                  onJumpToMeshTab={() => setWarRoomTab('mesh')}
+                />
+              )}
 
-              {/* Autonomous CEO War Room Mission Board (22+ Daily Tasks + 4 Heartbeats + 3 Chains + Owner Approvals) */}
-              <AdminCeoMissionBoard
-                state={workforceState}
-                busyKey={busyKey}
-                backendConnected={backendConnected}
-                onRunStandup={(goal, count) => void handleRunStandup(goal, count)}
-                onRunHeartbeat={(phase) => void handleRunHeartbeat(phase)}
-                onRunChain={(chainId) => void handleRunChain(chainId)}
-                onExecuteTaskSkill={(task) => void handleExecuteTaskSkill(task)}
-                onToggleTaskStatus={(taskId, st) => void handleToggleTaskStatus(taskId, st)}
-                onResolveApproval={(item, dec) => void handleResolveApproval(item, dec)}
-                onUpdateOwnerFocus={(f, g) => void handleUpdateOwnerFocus(f, g)}
-                onOpenAgent={(target) => setActiveAgentId(target)}
-              />
+              {/* TAB 2: AUTONOMOUS CEO MISSION BOARD (22+ Daily Tasks + 4 Heartbeats + Tier-2 Approvals) */}
+              {warRoomTab === 'missions' && (
+                <AdminCeoMissionBoard
+                  state={workforceState}
+                  busyKey={busyKey}
+                  backendConnected={backendConnected}
+                  onRunStandup={(goal, count) => void handleRunStandup(goal, count)}
+                  onRunHeartbeat={(phase) => void handleRunHeartbeat(phase)}
+                  onRunChain={(chainId) => void handleRunChain(chainId)}
+                  onExecuteTaskSkill={(task) => void handleExecuteTaskSkill(task)}
+                  onToggleTaskStatus={(taskId, st) => void handleToggleTaskStatus(taskId, st)}
+                  onResolveApproval={(item, dec) => void handleResolveApproval(item, dec)}
+                  onUpdateOwnerFocus={(f, g) => void handleUpdateOwnerFocus(f, g)}
+                  onOpenAgent={(target) => setActiveAgentId(target)}
+                />
+              )}
+
+              {/* TAB 3: MAGIC UI ANIMATED BEAM MESH + 3 CHAINS + HANDOFFS + 24/7 HEARTBEAT */}
+              {warRoomTab === 'mesh' && (
+                <AdminLiveMeshVisualizer
+                  state={workforceState}
+                  cloudTelemetry={cloudTelemetry}
+                  firestoreSynced={firestoreSynced}
+                  backendConnected={backendConnected}
+                  autoSlaWatchEnabled={autoSlaWatchEnabled}
+                  busyKey={busyKey}
+                  activeChainProgress={activeChainProgress}
+                  onToggleAutoSlaWatch={setAutoSlaWatchEnabled}
+                  onRunChain={(chainId) => void handleRunChain(chainId)}
+                  onOpenAgent={(target) => setActiveAgentId(target)}
+                />
+              )}
+
+              {/* TAB 4: EXECUTIVE COMMAND CONSOLE + P&L ANALYTICS & EXCEL EXPORT */}
+              {warRoomTab === 'console' && (
+                <div className="space-y-4">
+                  <AdminWorkforceCommandConsole
+                    busy={busyKey !== null}
+                    lastOutcome={lastCommandOutcome}
+                    onSubmitCommand={(cmd) => void handleRunExecutiveCommand(cmd)}
+                    onOpenAgent={(target) => setActiveAgentId(target)}
+                  />
+                  <Suspense fallback={StudioLoadingFallback}>
+                    <LazyAdminExecutiveAnalyticsPanel
+                      liveContext={liveContext}
+                      pricingConfig={workforceState.pricingConfig}
+                    />
+                  </Suspense>
+                </div>
+              )}
             </div>
           ) : isWorkforceAgentId(activeAgentId) ? (
             <AdminWorkforceAgentView
@@ -1344,99 +1454,98 @@ export function AdminAiAgentsHub({
         />
       </div>
 
-      {/* HIRE NEW GAME / SUBSCRIPTION AGENT MODAL */}
-      {showHireModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="تعيين موظف لعبة أو اشتراك جديد"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0D12]/65 p-4 backdrop-blur-sm"
-          onClick={() => setShowHireModal(false)}
-        >
-          <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[24px] border border-[#14171F]/12 bg-white p-5 text-[#14171F] shadow-2xl dark:border-white/12 dark:bg-[#141822] dark:text-[#F2F4F8]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-              <div className="flex items-center gap-2">
-                <Crown className="h-4.5 w-4.5 text-[#B5141C]" />
-                <h3 className="font-display text-sm font-black">تعيين موظف للعبة أو اشتراك جديد في مصر</h3>
+      {/* HIRE NEW GAME / SUBSCRIPTION AGENT — MATERIAL UI DIALOG */}
+      <Dialog
+        open={showHireModal}
+        onClose={() => setShowHireModal(false)}
+        maxWidth="md"
+        fullWidth
+        slotProps={{
+          paper: {
+            sx: {
+              borderRadius: '24px',
+              border: '1px solid rgba(148,163,184,0.2)',
+            },
+          },
+        }}
+      >
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1.5 }}>
+          <span className="inline-flex items-center gap-2 font-display text-sm font-black">
+            <Crown className="h-4.5 w-4.5 text-[#B5141C]" />
+            <span>تعيين موظف للعبة أو اشتراك جديد في مصر</span>
+          </span>
+          <IconButton size="small" onClick={() => setShowHireModal(false)} aria-label="إغلاق">
+            <X className="h-4 w-4" />
+          </IconButton>
+        </DialogTitle>
+
+        <DialogContent dividers>
+          <div className="space-y-4">
+            <div>
+              <p className="mb-2 text-xs font-extrabold text-[#B5141C]">تعيين سريع من الأقسام الأعلى ربحاً في مصر:</p>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {EGYPT_EXPANSION_BLUEPRINTS.map((bp) => (
+                  <button
+                    key={bp.id}
+                    type="button"
+                    onClick={() => handleHireFromBlueprint(bp)}
+                    className="rp-admin-subcard tap-press rounded-2xl p-3 text-right hover:border-[#B5141C]/45"
+                  >
+                    <p className="font-display text-xs font-black">{bp.roleTitleAr}</p>
+                    <p className="mt-0.5 text-[11px] text-[#6C7689]">{bp.targetProductAr}</p>
+                    <p className="mt-1 text-[10.5px] font-extrabold text-[#15803D]">{bp.demandLevelAr}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2.5 border-t border-[#14171F]/8 pt-4 dark:border-white/10">
+              <p className="text-xs font-extrabold">أو أنشئ موظفاً مخصصاً لأي لعبة أو اشتراك آخر:</p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={customRoleDraft}
+                  onChange={(e) => setCustomRoleDraft(e.target.value)}
+                  placeholder="المسمى (مثلاً: موظف شحن Roblox)"
+                  className="min-h-[38px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs dark:border-white/12 dark:bg-[#1B202D]"
+                />
+                <input
+                  type="text"
+                  value={customProductDraft}
+                  onChange={(e) => setCustomProductDraft(e.target.value)}
+                  placeholder="الباقات / الاشتراكات (مثلاً: 800 Robux)"
+                  className="min-h-[38px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs dark:border-white/12 dark:bg-[#1B202D]"
+                />
+                <input
+                  type="number"
+                  dir="ltr"
+                  value={customCostDraft}
+                  onChange={(e) => setCustomCostDraft(e.target.value)}
+                  placeholder="متوسط التكلفة ج.م"
+                  className="font-mono-num min-h-[38px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs dark:border-white/12 dark:bg-[#1B202D]"
+                />
+                <input
+                  type="number"
+                  dir="ltr"
+                  value={customPriceDraft}
+                  onChange={(e) => setCustomPriceDraft(e.target.value)}
+                  placeholder="سعر البيع ج.م"
+                  className="font-mono-num min-h-[38px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs dark:border-white/12 dark:bg-[#1B202D]"
+                />
               </div>
               <button
                 type="button"
-                onClick={() => setShowHireModal(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F7F8FA] dark:bg-[#1B202D]"
+                onClick={handleHireCustomAgent}
+                className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white"
               >
-                <X className="h-4 w-4" />
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>تعيين وإضافة للمقر</span>
               </button>
             </div>
-
-            <div className="mt-4 space-y-4">
-              <div>
-                <p className="mb-2 text-xs font-extrabold text-[#B5141C]">تعيين سريع من الأقسام الأعلى ربحاً في مصر:</p>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {EGYPT_EXPANSION_BLUEPRINTS.map((bp) => (
-                    <button
-                      key={bp.id}
-                      type="button"
-                      onClick={() => handleHireFromBlueprint(bp)}
-                      className="rp-admin-subcard tap-press rounded-2xl p-3 text-right hover:border-[#B5141C]/45"
-                    >
-                      <p className="font-display text-xs font-black">{bp.roleTitleAr}</p>
-                      <p className="mt-0.5 text-[11px] text-[#6C7689]">{bp.targetProductAr}</p>
-                      <p className="mt-1 text-[10.5px] font-extrabold text-[#15803D]">{bp.demandLevelAr}</p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2.5 border-t border-[#14171F]/8 pt-4 dark:border-white/10">
-                <p className="text-xs font-extrabold">أو أنشئ موظفاً مخصصاً لأي لعبة أو اشتراك آخر:</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    value={customRoleDraft}
-                    onChange={(e) => setCustomRoleDraft(e.target.value)}
-                    placeholder="المسمى (مثلاً: موظف شحن Roblox)"
-                    className="min-h-[38px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs dark:border-white/12 dark:bg-[#1B202D]"
-                  />
-                  <input
-                    type="text"
-                    value={customProductDraft}
-                    onChange={(e) => setCustomProductDraft(e.target.value)}
-                    placeholder="الباقات / الاشتراكات (مثلاً: 800 Robux)"
-                    className="min-h-[38px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs dark:border-white/12 dark:bg-[#1B202D]"
-                  />
-                  <input
-                    type="number"
-                    dir="ltr"
-                    value={customCostDraft}
-                    onChange={(e) => setCustomCostDraft(e.target.value)}
-                    placeholder="متوسط التكلفة ج.م"
-                    className="font-mono-num min-h-[38px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs dark:border-white/12 dark:bg-[#1B202D]"
-                  />
-                  <input
-                    type="number"
-                    dir="ltr"
-                    value={customPriceDraft}
-                    onChange={(e) => setCustomPriceDraft(e.target.value)}
-                    placeholder="سعر البيع ج.م"
-                    className="font-mono-num min-h-[38px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs dark:border-white/12 dark:bg-[#1B202D]"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleHireCustomAgent}
-                  className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>تعيين وإضافة للمقر</span>
-                </button>
-              </div>
-            </div>
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
+    </WorkforceMuiProvider>
   );
 }

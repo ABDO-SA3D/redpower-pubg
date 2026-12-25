@@ -1,4 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import Chip from '@mui/material/Chip';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,6 +21,8 @@ import {
   Sparkles,
   Wrench,
 } from 'lucide-react';
+import { MagicCard } from '../magicui/magic-card';
+import { ShimmerButton } from '../magicui/shimmer-button';
 import {
   WORKFORCE_AGENT_ORDER,
   WORKFORCE_AGENT_PROFILES,
@@ -263,90 +268,67 @@ export function AdminWorkforceAgentView({
           )}
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {specializedWorkspace && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('workspace')}
-              className={`tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
-                activeTab === 'workspace'
-                  ? 'btn-crimson-gradient text-white'
-                  : 'bg-[#F4F6F9] text-[#5A6476] hover:text-[#14171F] dark:bg-[#1B202D] dark:text-[#A4AEBF]'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>مساحة القسم الحية</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('skills')}
-            className={`tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
-              activeTab === 'skills'
-                ? 'btn-crimson-gradient text-white'
-                : 'bg-[#F4F6F9] text-[#5A6476] hover:text-[#14171F] dark:bg-[#1B202D] dark:text-[#A4AEBF]'
-            }`}
+        {/* Material UI Contextual Navigation Tabs */}
+        <div className="mt-3 border-t border-[#14171F]/8 pt-2 dark:border-white/10">
+          <Tabs
+            value={activeTab}
+            onChange={(_, val: AgentViewTab) => setActiveTab(val)}
+            variant="scrollable"
+            scrollButtons="auto"
+            allowScrollButtonsMobile
+            aria-label="تبويبات مساحة الوكيل"
           >
-            <Wrench className="h-3.5 w-3.5" />
-            <span>المهارات التنفيذية ({profile.skills.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('incoming')}
-            className={`tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
-              activeTab === 'incoming'
-                ? 'btn-crimson-gradient text-white'
-                : 'bg-[#F4F6F9] text-[#5A6476] hover:text-[#14171F] dark:bg-[#1B202D] dark:text-[#A4AEBF]'
-            }`}
-          >
-            <Inbox className="h-3.5 w-3.5" />
-            <span>التسليمات الواردة ({incomingHandoffs.length})</span>
-            {pendingIncomingCount > 0 && (
-              <span className="rounded-md bg-white/25 px-1.5 text-[10px]">{pendingIncomingCount}</span>
+            {specializedWorkspace && (
+              <Tab
+                value="workspace"
+                icon={<Sparkles className="h-3.5 w-3.5" />}
+                iconPosition="start"
+                label="استوديو القسم"
+              />
             )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('sent')}
-            className={`tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
-              activeTab === 'sent'
-                ? 'btn-crimson-gradient text-white'
-                : 'bg-[#F4F6F9] text-[#5A6476] hover:text-[#14171F] dark:bg-[#1B202D] dark:text-[#A4AEBF]'
-            }`}
-          >
-            <Send className="h-3.5 w-3.5" />
-            <span>التسليمات الصادرة ({sentHandoffs.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('tasks')}
-            className={`tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
-              activeTab === 'tasks'
-                ? 'btn-crimson-gradient text-white'
-                : 'bg-[#F4F6F9] text-[#5A6476] hover:text-[#14171F] dark:bg-[#1B202D] dark:text-[#A4AEBF]'
-            }`}
-          >
-            <ClipboardCheck className="h-3.5 w-3.5" />
-            <span>المهام ({openTasksCount}/{agentTasks.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('history')}
-            className={`tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
-              activeTab === 'history'
-                ? 'btn-crimson-gradient text-white'
-                : 'bg-[#F4F6F9] text-[#5A6476] hover:text-[#14171F] dark:bg-[#1B202D] dark:text-[#A4AEBF]'
-            }`}
-          >
-            <History className="h-3.5 w-3.5" />
-            <span>سجل التشغيل ({agentExecutionHistory.length})</span>
-          </button>
+            <Tab
+              value="skills"
+              icon={<Wrench className="h-3.5 w-3.5" />}
+              iconPosition="start"
+              label={`المهارات (${profile.skills.length})`}
+            />
+            <Tab
+              value="incoming"
+              icon={<Inbox className="h-3.5 w-3.5" />}
+              iconPosition="start"
+              label={
+                <span className="inline-flex items-center gap-1.5">
+                  <span>الواردة ({incomingHandoffs.length})</span>
+                  {pendingIncomingCount > 0 && (
+                    <Chip
+                      size="small"
+                      color="error"
+                      label={pendingIncomingCount}
+                      sx={{ height: 18, fontSize: '0.62rem', '& .MuiChip-label': { px: 0.7 } }}
+                    />
+                  )}
+                </span>
+              }
+            />
+            <Tab
+              value="sent"
+              icon={<Send className="h-3.5 w-3.5" />}
+              iconPosition="start"
+              label={`الصادرة (${sentHandoffs.length})`}
+            />
+            <Tab
+              value="tasks"
+              icon={<ClipboardCheck className="h-3.5 w-3.5" />}
+              iconPosition="start"
+              label={`المهام (${openTasksCount}/${agentTasks.length})`}
+            />
+            <Tab
+              value="history"
+              icon={<History className="h-3.5 w-3.5" />}
+              iconPosition="start"
+              label={`السجل (${agentExecutionHistory.length})`}
+            />
+          </Tabs>
         </div>
       </div>
 
@@ -413,10 +395,8 @@ export function AdminWorkforceAgentView({
                   const lastLog = latestLogBySkill.get(skill.id);
 
                   return (
-                    <div
-                      key={skill.id}
-                      className="flex flex-col justify-between gap-3 rounded-[20px] border border-[#14171F]/10 bg-white/85 p-4 backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/85"
-                    >
+                    <MagicCard key={skill.id} className="h-full">
+                    <div className="flex h-full flex-col justify-between gap-3 p-4">
                       <div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${tier.cls}`}>
@@ -490,7 +470,7 @@ export function AdminWorkforceAgentView({
                         <span className="font-mono-num text-[10px] text-[#6C7689]">
                           {lastLog ? `آخر تشغيل: ${lastLog.latencyMs}ms` : 'جاهز للتشغيل المباشر'}
                         </span>
-                        <button
+                        <ShimmerButton
                           type="button"
                           disabled={busyKey !== null}
                           onClick={() => {
@@ -500,7 +480,7 @@ export function AdminWorkforceAgentView({
                             }
                             onExecuteSkill(agentId, skill.id, collected, enhanceWithAi);
                           }}
-                          className="tap-press btn-crimson-gradient inline-flex min-h-[32px] items-center gap-1.5 rounded-xl px-3.5 text-[11.5px] font-extrabold text-white"
+                          className="min-h-[32px] px-3.5 text-[11.5px]"
                         >
                           {running ? (
                             <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -508,7 +488,7 @@ export function AdminWorkforceAgentView({
                             <Play className="h-3.5 w-3.5" />
                           )}
                           <span>{running ? 'جاري التنفيذ...' : 'تشغيل المهارة'}</span>
-                        </button>
+                        </ShimmerButton>
                       </div>
 
                       {/* Rich Structured Execution Output (Rendered Inline After Running) */}
@@ -648,6 +628,7 @@ export function AdminWorkforceAgentView({
                         </div>
                       )}
                     </div>
+                    </MagicCard>
                   );
                 })}
               </div>

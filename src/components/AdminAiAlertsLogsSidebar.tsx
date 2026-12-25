@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import Chip from '@mui/material/Chip';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import { motion } from 'motion/react';
 import {
   Bell,
@@ -54,51 +57,51 @@ export function AdminAiAlertsLogsSidebar({
       aria-label="قائمة الإشعارات والسجل"
       className="rp-admin-surface flex w-full flex-col overflow-hidden rounded-[22px] lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:w-[238px] lg:shrink-0 xl:w-[260px]"
     >
-      {/* Fixed Top Switcher Header: الإشعارات + السجل */}
-      <div className="shrink-0 border-b border-[#14171F]/8 p-3 dark:border-white/10">
-        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#F4F6F9] p-1 dark:bg-[#0E1118]">
-          <button
-            type="button"
-            onClick={() => setActiveTab('alerts')}
-            className={`tap-press inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-extrabold transition-all ${
-              activeTab === 'alerts'
-                ? 'bg-white text-[#14171F] shadow-2xs dark:bg-[#1B202D] dark:text-[#F2F4F8]'
-                : 'text-[#5A6476] hover:text-[#14171F] dark:text-[#94A0B4] dark:hover:text-[#F2F4F8]'
-            }`}
-          >
-            <Bell
-              className={`h-3.5 w-3.5 ${activeTab === 'alerts' ? 'text-[#B5141C]' : ''}`}
-              strokeWidth={2.1}
-            />
-            <span>الإشعارات</span>
-            {alerts.length > 0 && (
-              <span className="font-mono-num rounded-md bg-[#B5141C]/12 px-1.5 py-0.5 text-[10px] font-black text-[#B5141C] dark:bg-[#B5141C]/25 dark:text-[#F28489]">
-                {alerts.length}
+      {/* Fixed Top Switcher Header: Material UI Tabs (الإشعارات + السجل) */}
+      <div className="shrink-0 border-b border-[#14171F]/8 px-2 pt-2 pb-2 dark:border-white/10">
+        <Tabs
+          value={activeTab}
+          onChange={(_, val: LeftPanelTab) => setActiveTab(val)}
+          variant="fullWidth"
+          aria-label="تبديل الإشعارات والسجل"
+          sx={{ minHeight: 38 }}
+        >
+          <Tab
+            value="alerts"
+            sx={{ minHeight: 38, px: 1, fontSize: '0.73rem' }}
+            label={
+              <span className="inline-flex items-center gap-1">
+                <Bell className="h-3.5 w-3.5" strokeWidth={2.1} />
+                <span>الإشعارات</span>
+                {alerts.length > 0 && (
+                  <Chip
+                    size="small"
+                    color="error"
+                    label={alerts.length}
+                    sx={{ height: 17, fontSize: '0.6rem', '& .MuiChip-label': { px: 0.6 } }}
+                  />
+                )}
               </span>
-            )}
-          </button>
+            }
+          />
+          <Tab
+            value="logs"
+            sx={{ minHeight: 38, px: 1, fontSize: '0.73rem' }}
+            label={
+              <span className="inline-flex items-center gap-1">
+                <ClipboardList className="h-3.5 w-3.5" strokeWidth={2.1} />
+                <span>السجل</span>
+                <Chip
+                  size="small"
+                  label={liveLogs.length}
+                  sx={{ height: 17, fontSize: '0.6rem', '& .MuiChip-label': { px: 0.6 } }}
+                />
+              </span>
+            }
+          />
+        </Tabs>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('logs')}
-            className={`tap-press inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-extrabold transition-all ${
-              activeTab === 'logs'
-                ? 'bg-white text-[#14171F] shadow-2xs dark:bg-[#1B202D] dark:text-[#F2F4F8]'
-                : 'text-[#5A6476] hover:text-[#14171F] dark:text-[#94A0B4] dark:hover:text-[#F2F4F8]'
-            }`}
-          >
-            <ClipboardList
-              className={`h-3.5 w-3.5 ${activeTab === 'logs' ? 'text-[#B5141C]' : ''}`}
-              strokeWidth={2.1}
-            />
-            <span>السجل</span>
-            <span className="font-mono-num rounded-md bg-[#14171F]/[0.06] px-1.5 py-0.5 text-[10px] font-bold text-[#5A6476] dark:bg-white/10 dark:text-[#94A0B4]">
-              {liveLogs.length}
-            </span>
-          </button>
-        </div>
-
-        <p className="mt-2 text-center text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+        <p className="mt-1.5 text-center text-[10px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
           Midasbuy + {competitorsCount} منافس · مزامنة تلقائية
         </p>
       </div>
