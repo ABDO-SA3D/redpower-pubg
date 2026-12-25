@@ -8,8 +8,7 @@ function readIsDarkMode(): boolean {
 
 /**
  * Material UI ThemeProvider synchronized automatically with Red Power's
- * Light Frost / Dark Obsidian toggle (`document.documentElement.classList`)
- * and RTL Arabic Cairo/Tajawal typography.
+ * Light / Dark mode toggle (`document.documentElement.classList`) and RTL Arabic typography.
  */
 export function WorkforceMuiProvider({ children }: { children: ReactNode }) {
   const [isDark, setIsDark] = useState<boolean>(readIsDarkMode);
@@ -33,28 +32,28 @@ export function WorkforceMuiProvider({ children }: { children: ReactNode }) {
         palette: {
           mode: isDark ? 'dark' : 'light',
           primary: {
-            main: isDark ? '#E03E47' : '#990F17',
+            main: isDark ? '#D6363F' : '#8C0C10',
             light: '#F28489',
-            dark: '#6E0A10',
+            dark: '#5A060A',
           },
           secondary: {
-            main: isDark ? '#E3BE68' : '#9E741F',
+            main: isDark ? '#DFB962' : '#9A6E1B',
           },
           success: {
             main: isDark ? '#4ADE80' : '#15803D',
           },
           background: {
-            default: isDark ? '#0B0D12' : '#F4F6FA',
+            default: isDark ? '#0B0D12' : '#F3F5F8',
             paper: isDark ? '#141822' : '#FFFFFF',
           },
           text: {
-            primary: isDark ? '#F2F4F8' : '#0F172A',
-            secondary: isDark ? '#94A0B4' : '#5B6478',
+            primary: isDark ? '#F2F4F8' : '#14171F',
+            secondary: isDark ? '#94A0B4' : '#5A6476',
           },
-          divider: isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.08)',
+          divider: isDark ? 'rgba(255,255,255,0.09)' : 'rgba(20,23,31,0.09)',
         },
         shape: {
-          borderRadius: 16,
+          borderRadius: 14,
         },
         typography: {
           fontFamily: "'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif",
@@ -84,7 +83,6 @@ export function WorkforceMuiProvider({ children }: { children: ReactNode }) {
                 borderRadius: 12,
                 paddingInline: 14,
                 paddingBlock: 8,
-                transition: 'all 160ms ease',
               },
             },
           },
@@ -93,25 +91,6 @@ export function WorkforceMuiProvider({ children }: { children: ReactNode }) {
               root: {
                 fontWeight: 800,
                 borderRadius: 10,
-              },
-            },
-          },
-          MuiDrawer: {
-            styleOverrides: {
-              paper: {
-                backgroundImage: 'none',
-                backgroundColor: isDark ? '#121620' : '#FFFFFF',
-                borderRight: isDark
-                  ? '1px solid rgba(255,255,255,0.1)'
-                  : '1px solid rgba(15,23,42,0.08)',
-              },
-            },
-          },
-          MuiDialog: {
-            styleOverrides: {
-              paper: {
-                backgroundImage: 'none',
-                borderRadius: 24,
               },
             },
           },

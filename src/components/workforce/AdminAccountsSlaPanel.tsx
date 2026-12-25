@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import Chip from '@mui/material/Chip';
 import {
   AlertTriangle,
   Check,
@@ -17,8 +16,6 @@ import {
   type PricingEngineConfig,
 } from '../../../shared/workforce/index';
 import type { StoreOrder } from '../../utils/storeData';
-import { MagicCard } from '../magicui/magic-card';
-import { ShimmerButton } from '../magicui/shimmer-button';
 
 interface AdminAccountsSlaPanelProps {
   orders: readonly StoreOrder[];
@@ -120,72 +117,71 @@ export function AdminAccountsSlaPanel({
   };
 
   return (
-    <div data-testid="accounts-sla-command-panel" className="mx-auto max-w-5xl space-y-4">
+    <div data-testid="accounts-sla-command-panel" className="space-y-4">
       {/* Row 1: Today's Smart Buying Brief + 10-Second Financial Digest */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <MagicCard>
-        <div className="p-4">
+        <div className="rounded-[22px] border border-[#14171F]/10 bg-white/85 p-4 backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/85">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Zap className="h-4 w-4 text-[#9E741F] dark:text-[#E3BE68]" />
-              <h3 className="font-display text-xs font-black text-[#0F172A] dark:text-[#F2F4F8]">
+              <Zap className="h-4 w-4 text-[#9A6E1B] dark:text-[#DFB962]" />
+              <h3 className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
                 ملخص الشراء الذكي اليوم (أرخص مصدر فوري)
               </h3>
             </div>
-            <Chip size="small" color="success" variant="outlined" label="Midasbuy مصر" sx={{ height: 22 }} />
+            <span className="rounded-lg bg-[#15803D]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
+              Midasbuy مصر المباشر
+            </span>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-[#5B6478] dark:text-[#A4AEBF]">
-            أرخص وأضمن مسار شراء اليوم هو <strong className="text-[#0F172A] dark:text-white">Midasbuy مصر</strong> بخصم حي{' '}
+          <p className="mt-2 text-xs leading-relaxed text-[#5A6476] dark:text-[#A4AEBF]">
+            أرخص وأضمن مسار شراء اليوم هو <strong className="text-[#14171F] dark:text-white">Midasbuy مصر</strong> بخصم حي{' '}
             <strong className="text-[#15803D] dark:text-[#86EFAC]">-{p660?.midasbuyDiscountPct ?? 5.88}%</strong>:
             تكلفة 60 UC هي <strong className="font-mono-num">{p60?.effectiveLandedCostEgp ?? 47.99} ج.م</strong> وتكلفة 660 UC هي{' '}
             <strong className="font-mono-num">{p660?.effectiveLandedCostEgp ?? 479.99} ج.م</strong>. استخدم تحصيلات إنستا باي أولاً لتفادي عمولة سحب المحافظ ({pricingConfig.walletCashoutFeePct}%).
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <ShimmerButton
+            <button
               type="button"
               onClick={onRunChainB}
-              className="min-h-[34px] px-3 text-[11.5px]"
+              className="tap-press btn-crimson-gradient inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 text-[11.5px] font-extrabold text-white"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>تشغيل سلسلة إنقاذ الطلبات (Chain B)</span>
-            </ShimmerButton>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#14171F]/10 bg-[#F4F6FA] px-2.5 py-1.5 text-[11px] font-bold text-[#5B6478] dark:border-white/10 dark:bg-[#1B202D] dark:text-[#A4AEBF]">
+            </button>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#14171F]/10 bg-[#F7F8FA] px-2.5 py-1.5 text-[11px] font-bold text-[#5A6476] dark:border-white/10 dark:bg-[#1B202D] dark:text-[#A4AEBF]">
               <input
                 type="checkbox"
                 checked={autoApproveReassurance}
                 onChange={(e) => onToggleAutoReassurance(e.target.checked)}
-                className="accent-[#990F17]"
+                className="accent-[#B5141C]"
               />
               <span>موافقة تلقائية لرسائل الطمأنة</span>
             </label>
           </div>
         </div>
-        </MagicCard>
 
-        <MagicCard>
-        <div className="p-4">
+        <div className="rounded-[22px] border border-[#14171F]/10 bg-white/85 p-4 backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/85">
           <div className="flex items-center gap-2">
             <Wallet className="h-4 w-4 text-[#15803D]" />
-            <h3 className="font-display text-xs font-black text-[#0F172A] dark:text-[#F2F4F8]">
+            <h3 className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
               الملخص المالي السريع (10 ثوانٍ · {financialDigest.completedCount} طلب مكتمل)
             </h3>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div className="rounded-xl bg-[#F4F6FA] p-2.5 text-center dark:bg-[#0E1118]">
-              <span className="block text-[10px] font-bold text-[#64748B]">إنستا باي</span>
+            <div className="rounded-xl bg-[#F4F6F9] p-2.5 text-center dark:bg-[#0E1118]">
+              <span className="block text-[10px] font-bold text-[#6C7689]">إنستا باي</span>
               <span className="font-mono-num text-xs font-black text-[#15803D] dark:text-[#86EFAC]">
                 {financialDigest.instapay.toLocaleString('en-US')} ج.م
               </span>
             </div>
-            <div className="rounded-xl bg-[#F4F6FA] p-2.5 text-center dark:bg-[#0E1118]">
-              <span className="block text-[10px] font-bold text-[#64748B]">المحافظ</span>
-              <span className="font-mono-num text-xs font-black text-[#0F172A] dark:text-[#F2F4F8]">
+            <div className="rounded-xl bg-[#F4F6F9] p-2.5 text-center dark:bg-[#0E1118]">
+              <span className="block text-[10px] font-bold text-[#6C7689]">المحافظ</span>
+              <span className="font-mono-num text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
                 {financialDigest.wallet.toLocaleString('en-US')} ج.م
               </span>
             </div>
-            <div className="rounded-xl bg-[#F4F6FA] p-2.5 text-center dark:bg-[#0E1118]">
-              <span className="block text-[10px] font-bold text-[#64748B]">تكلفة الشراء</span>
-              <span className="font-mono-num text-xs font-black text-[#5B6478] dark:text-[#A4AEBF]">
+            <div className="rounded-xl bg-[#F4F6F9] p-2.5 text-center dark:bg-[#0E1118]">
+              <span className="block text-[10px] font-bold text-[#6C7689]">تكلفة الشراء</span>
+              <span className="font-mono-num text-xs font-black text-[#5A6476] dark:text-[#A4AEBF]">
                 {financialDigest.spend.toLocaleString('en-US')} ج.م
               </span>
             </div>
@@ -197,7 +193,6 @@ export function AdminAccountsSlaPanel({
             </div>
           </div>
         </div>
-        </MagicCard>
       </div>
 
       {/* Row 2: Urgent SLA Delay Watchdog */}

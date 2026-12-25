@@ -1,7 +1,4 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
-import Chip from '@mui/material/Chip';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
 import {
   ArrowRight,
   Check,
@@ -28,10 +25,6 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { BorderBeam } from './magicui/border-beam';
-import { MagicCard } from './magicui/magic-card';
-import { NumberTicker } from './magicui/number-ticker';
-import { ShimmerButton } from './magicui/shimmer-button';
 import type { AppUser } from '../lib/auth';
 import {
   createManagedAccount,
@@ -232,10 +225,10 @@ export function AdminPricesPanel({
   siteContent: SiteContentConfig;
   onSaveSiteContent: (next: SiteContentConfig) => void;
 }) {
-  const [selectedGame, setSelectedGame] = useState<'pubg-global' | 'pubg-kr' | 'other-games'>(
-    'pubg-global',
+  const [selectedGame, setSelectedGame] = useState<'pubg-global' | 'pubg-kr' | 'other-games' | null>(
+    null,
   );
-  const [selectedSection, setSelectedSection] = useState<PriceSectionId>('uc');
+  const [selectedSection, setSelectedSection] = useState<PriceSectionId | null>(null);
   const [draftOverrides, setDraftOverrides] = useState<Record<string, PackageOverride>>(
     () => ({ ...siteContent.packageOverrides }),
   );
@@ -428,155 +421,148 @@ export function AdminPricesPanel({
   const krCount = UC_KR_CATALOG.length + customPackages.filter((p) => p.gameId === 'pubg-kr').length;
 
   return (
-    <section className="mx-auto max-w-5xl space-y-4 text-right">
-      {/* COMPACT LIFTED & CENTERED TOP CONTROL STRIP (Material UI Tabs + Section Chips) */}
-      <div className="rounded-[24px] border border-[#14171F]/10 bg-white/95 p-3.5 shadow-xs backdrop-blur-md sm:p-4 dark:border-white/10 dark:bg-[#141822]/92">
-        {/* Row 1: Centered Game Switcher Tabs */}
-        <div className="flex flex-col items-center gap-2.5">
-          <Tabs
-            value={selectedGame}
-            onChange={(_, nextGame: 'pubg-global' | 'pubg-kr' | 'other-games') => {
-              setSelectedGame(nextGame);
-              setSelectedSection('uc');
-              setShowAddForm(false);
-            }}
-            variant="scrollable"
-            scrollButtons="auto"
-            allowScrollButtonsMobile
-            aria-label="اختيار اللعبة"
-            sx={{ '& .MuiTabs-flexContainer': { justifyContent: 'center' }, minHeight: 38 }}
-          >
-            <Tab
-              value="pubg-global"
-              label={`ببجي العالمية (${globalCount})`}
-              sx={{ minHeight: 38, py: 0.75 }}
-            />
-            <Tab
-              value="pubg-kr"
-              label={`ببجي الكورية (${krCount})`}
-              sx={{ minHeight: 38, py: 0.75 }}
-            />
-            <Tab
-              value="other-games"
-              label="ألعاب أخرى (توسعة)"
-              sx={{ minHeight: 38, py: 0.75 }}
-            />
-          </Tabs>
+    <section className="mx-auto max-w-5xl text-right">
+      {/* CENTERED STAGE CARD */}
+      <div className="rp-admin-surface space-y-5 rounded-[26px] p-5 sm:p-6">
+        {/* Top Breadcrumb + Utility & Save Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#14171F]/8 pb-4 dark:border-white/10">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedGame(null);
+                setSelectedSection(null);
+                setShowAddForm(false);
+              }}
+              className={`tap-press rounded-lg px-3 py-1.5 transition-colors ${
+                !selectedGame
+                  ? 'rp-red-glass-card text-white'
+                  : 'bg-[#EAEDF2] text-[#475061] hover:text-[#14171F] dark:bg-[#1B202D] dark:text-[#B4BCCB]'
+              }`}
+            >
+              1. اختر اللعبة
+            </button>
 
-          {/* Row 2: Centered Compact Section Chips + Inline KPI Pills */}
-          {selectedGame !== 'other-games' && (
-            <div className="flex flex-wrap items-center justify-center gap-1.5">
-              {(selectedGame === 'pubg-kr' ? KR_SECTIONS : GLOBAL_SECTIONS).map((sec) => {
-                const base = selectedGame === 'pubg-kr' ? UC_KR_CATALOG : UC_CATALOG;
-                const count = [...base, ...customPackages.filter((p) => p.gameId === selectedGame)].filter(
-                  (p) => matchesSection(p, sec.id),
-                ).length;
-                const active = selectedSection === sec.id;
-                return (
-                  <Chip
-                    key={sec.id}
-                    clickable
-                    size="small"
-                    color={active ? 'primary' : 'default'}
-                    variant={active ? 'filled' : 'outlined'}
-                    label={`${sec.titleAr} (${count})`}
-                    onClick={() => {
-                      setSelectedSection(sec.id);
-                      setShowAddForm(false);
-                    }}
-                    sx={{ fontSize: '0.73rem', height: 28, px: 0.5 }}
-                  />
-                );
-              })}
-            </div>
-          )}
-
-          {/* Row 3: Compact Centered Actions + Mini Stats */}
-          <div className="flex w-full flex-wrap items-center justify-center gap-2 border-t border-[#14171F]/8 pt-3 dark:border-white/10">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-              <Chip size="small" label={`ظاهرة: ${pricingStats.visible}`} sx={{ height: 24, fontSize: '0.67rem' }} />
-              <Chip
-                size="small"
-                color="primary"
-                variant="outlined"
-                label={`بخصم: ${pricingStats.discounted}`}
-                sx={{ height: 24, fontSize: '0.67rem' }}
-              />
-              {pricingStats.hidden > 0 && (
-                <Chip
-                  size="small"
-                  color="warning"
-                  variant="outlined"
-                  label={`مخفية: ${pricingStats.hidden}`}
-                  sx={{ height: 24, fontSize: '0.67rem' }}
-                />
-              )}
-            </div>
-
-            <span className="hidden h-5 w-px bg-[#14171F]/10 sm:block dark:bg-white/10" />
-
-            <div className="flex flex-wrap items-center justify-center gap-1.5">
-              {selectedGame !== 'other-games' && (
+            {selectedGame && (
+              <>
+                <span className="text-[#6C7689]">/</span>
                 <button
                   type="button"
-                  onClick={() => setShowAddForm((prev) => !prev)}
-                  className={`tap-press inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition ${
-                    showAddForm
-                      ? 'border-[#990F17]/40 bg-[#990F17]/10 text-[#990F17] dark:text-[#F28489]'
-                      : 'border-[#14171F]/12 bg-[#F4F6FA] text-[#0F172A] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]'
+                  onClick={() => {
+                    setSelectedSection(null);
+                    setShowAddForm(false);
+                  }}
+                  className={`tap-press rounded-lg px-3 py-1.5 transition-colors ${
+                    !selectedSection
+                      ? 'rp-red-glass-card text-white'
+                      : 'bg-[#EAEDF2] text-[#475061] hover:text-[#14171F] dark:bg-[#1B202D] dark:text-[#B4BCCB]'
                   }`}
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>{showAddForm ? 'إغلاق الإضافة' : 'باقة جديدة'}</span>
+                  {selectedGame === 'pubg-global'
+                    ? 'ببجي العالمية'
+                    : selectedGame === 'pubg-kr'
+                      ? 'ببجي الكورية'
+                      : 'ألعاب أخرى'}
                 </button>
-              )}
+              </>
+            )}
 
-              <button
-                type="button"
-                onClick={() => setShowBulkTool((prev) => !prev)}
-                className={`tap-press inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
-                  showBulkTool
-                    ? 'border-[#990F17]/35 bg-[#990F17]/10 text-[#990F17] dark:text-[#F28489]'
-                    : 'border-[#14171F]/12 bg-[#F4F6FA] text-[#475569] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#B4BCCB]'
-                }`}
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span>تعديل جماعي</span>
-              </button>
+            {selectedSection && (
+              <>
+                <span className="text-[#6C7689]">/</span>
+                <span className="rp-red-glass-card rounded-lg px-3 py-1.5 text-white">
+                  {(selectedGame === 'pubg-kr' ? KR_SECTIONS : GLOBAL_SECTIONS).find(
+                    (s) => s.id === selectedSection,
+                  )?.titleAr ?? selectedSection}
+                </span>
+              </>
+            )}
+          </div>
 
-              <button
-                type="button"
-                onClick={handleResetPrices}
-                title="استعادة الافتراضي"
-                className="tap-press inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-[#F4F6FA] px-3 text-xs font-bold text-[#475569] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#B4BCCB]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">الافتراضي</span>
-              </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowBulkTool((prev) => !prev)}
+              className={`tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
+                showBulkTool
+                  ? 'border-[#8C0C10]/35 bg-[#8C0C10]/10 text-[#8C0C10] dark:text-[#F28489]'
+                  : 'border-[#14171F]/12 bg-white text-[#475061] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#B4BCCB]'
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>تعديل جماعي للأسعار</span>
+            </button>
 
-              <ShimmerButton
-                type="button"
-                onClick={handleSave}
-                data-testid="admin-save-prices-btn"
-                className="min-h-[34px] px-4 text-xs"
-              >
-                <Save className="h-3.5 w-3.5" />
-                <span>حفظ ونشر الأسعار</span>
-              </ShimmerButton>
-            </div>
+            <button
+              type="button"
+              onClick={handleResetPrices}
+              title="استعادة الافتراضي"
+              className="tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-white px-3 text-xs font-bold text-[#475061] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#B4BCCB]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">الافتراضي</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSave}
+              data-testid="admin-save-prices-btn"
+              className="tap-press btn-crimson-gradient inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white shadow-xs"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>حفظ ونشر الأسعار</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Pricing Overview Strip */}
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="rp-admin-subcard rounded-2xl px-3.5 py-2.5">
+            <p className="text-[10.5px] font-bold text-[#6C7689] dark:text-[#848FA3]">الباقات الظاهرة</p>
+            <p className="font-mono-num mt-0.5 text-lg font-black text-[#14171F] dark:text-[#F2F4F8]">
+              {pricingStats.visible}
+            </p>
+          </div>
+          <div className="rp-admin-subcard rounded-2xl px-3.5 py-2.5">
+            <p className="text-[10.5px] font-bold text-[#6C7689] dark:text-[#848FA3]">باقات عليها خصم</p>
+            <p className="font-mono-num mt-0.5 text-lg font-black text-[#8C0C10] dark:text-[#F28489]">
+              {pricingStats.discounted}
+            </p>
+          </div>
+          <div className="rp-admin-subcard rounded-2xl px-3.5 py-2.5">
+            <p className="text-[10.5px] font-bold text-[#6C7689] dark:text-[#848FA3]">باقات مخصصة</p>
+            <p className="font-mono-num mt-0.5 text-lg font-black text-[#9A6E1B] dark:text-[#DFB962]">
+              {pricingStats.custom}
+            </p>
+          </div>
+          <div className="rp-admin-subcard rounded-2xl px-3.5 py-2.5">
+            <p className="text-[10.5px] font-bold text-[#6C7689] dark:text-[#848FA3]">باقات مخفية</p>
+            <p className="font-mono-num mt-0.5 text-lg font-black text-[#6C7689] dark:text-[#A8B0BE]">
+              {pricingStats.hidden}
+            </p>
           </div>
         </div>
 
         {/* USEFUL EXTRA SECTION: BULK EXCHANGE-RATE & DISCOUNT ADJUSTER */}
         {showBulkTool && (
-          <div className="rp-admin-subcard mt-3 space-y-3 rounded-2xl border border-[#990F17]/20 p-4">
+          <div className="rp-admin-subcard space-y-3 rounded-2xl border border-[#8C0C10]/20 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-display text-xs font-extrabold text-[#0F172A] dark:text-[#F2F4F8]">
+                <p className="font-display text-xs font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
                   أداة تعديل الأسعار الجماعي (تعديل سريع مع تغير سعر الصرف أو العروض)
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#64748B] dark:text-[#848FA3]">
-                  ينطبق على السكشن المفتوح حالياً مع تقريب تلقائي لأقرب 5 ج.م.
+                <p className="mt-0.5 text-[11px] text-[#6C7689] dark:text-[#848FA3]">
+                  ينطبق على:{' '}
+                  <strong className="text-[#14171F] dark:text-white">
+                    {selectedSection
+                      ? 'السكشن المفتوح حالياً فقط'
+                      : selectedGame === 'pubg-global'
+                        ? 'كل باقات ببجي العالمية'
+                        : selectedGame === 'pubg-kr'
+                          ? 'كل باقات ببجي الكورية'
+                          : 'جميع باقات المتجر'}
+                  </strong>{' '}
+                  مع تقريب تلقائي لأقرب 5 ج.م.
                 </p>
               </div>
               <button
@@ -590,7 +576,7 @@ export function AdminPricesPanel({
 
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-white px-2.5 py-1 dark:border-white/12 dark:bg-[#141822]">
-                <Percent className="h-3.5 w-3.5 text-[#990F17]" />
+                <Percent className="h-3.5 w-3.5 text-[#8C0C10]" />
                 <input
                   type="number"
                   min={1}
@@ -598,19 +584,19 @@ export function AdminPricesPanel({
                   dir="ltr"
                   value={bulkPct}
                   onChange={(e) => setBulkPct(e.target.value)}
-                  className="font-mono-num w-12 bg-transparent text-center text-xs font-extrabold text-[#0F172A] focus:outline-none dark:text-white"
+                  className="font-mono-num w-12 bg-transparent text-center text-xs font-extrabold text-[#14171F] focus:outline-none dark:text-white"
                 />
                 <button
                   type="button"
                   onClick={() => applyBulkPriceAdjust('percent', Math.abs(Number(bulkPct) || 5))}
-                  className="tap-press rounded-lg bg-[#0F172A] px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#0F172A]"
+                  className="tap-press rounded-lg bg-[#14171F] px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
                 >
                   زيادة +{Math.abs(Number(bulkPct) || 5)}%
                 </button>
                 <button
                   type="button"
                   onClick={() => applyBulkPriceAdjust('percent', -Math.abs(Number(bulkPct) || 5))}
-                  className="tap-press rounded-lg border border-[#14171F]/15 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] dark:border-white/15 dark:text-[#F2F4F8]"
+                  className="tap-press rounded-lg border border-[#14171F]/15 px-2.5 py-1 text-[11px] font-bold text-[#14171F] dark:border-white/15 dark:text-[#F2F4F8]"
                 >
                   تخفيض -{Math.abs(Number(bulkPct) || 5)}%
                 </button>
@@ -619,21 +605,21 @@ export function AdminPricesPanel({
               <button
                 type="button"
                 onClick={() => applyBulkPriceAdjust('fixed', 10)}
-                className="tap-press rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-[11px] font-bold text-[#0F172A] dark:border-white/12 dark:bg-[#141822] dark:text-[#F2F4F8]"
+                className="tap-press rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-[11px] font-bold text-[#14171F] dark:border-white/12 dark:bg-[#141822] dark:text-[#F2F4F8]"
               >
                 +10 ج.م للكل
               </button>
               <button
                 type="button"
                 onClick={() => applyBulkPriceAdjust('fixed', -10)}
-                className="tap-press rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-[11px] font-bold text-[#0F172A] dark:border-white/12 dark:bg-[#141822] dark:text-[#F2F4F8]"
+                className="tap-press rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-[11px] font-bold text-[#14171F] dark:border-white/12 dark:bg-[#141822] dark:text-[#F2F4F8]"
               >
                 -10 ج.م للكل
               </button>
               <button
                 type="button"
                 onClick={() => applyAutoCompareDiscounts(10)}
-                className="tap-press rounded-xl bg-[#9E741F]/15 px-3 py-1.5 text-[11px] font-bold text-[#9E741F] dark:text-[#E3BE68]"
+                className="tap-press rounded-xl bg-[#B8862B]/15 px-3 py-1.5 text-[11px] font-bold text-[#8A6116] dark:text-[#DFB962]"
               >
                 إظهار خصم 10% (سعر قبل الخصم)
               </button>
@@ -642,53 +628,227 @@ export function AdminPricesPanel({
         )}
 
         {savedNotice && (
-          <p className="mt-3 rounded-xl bg-[#15803D]/12 px-4 py-2 text-center text-xs font-extrabold text-[#15803D] dark:bg-[#15803D]/20 dark:text-[#86EFAC]">
+          <p className="rounded-xl bg-[#14171F] px-4 py-2.5 text-xs font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]">
             {savedNotice}
           </p>
         )}
-      </div>
 
-      <div className="space-y-4">
-        {/* OTHER GAMES VIEW */}
-        {selectedGame === 'other-games' && (
-          <div className="rounded-[24px] border border-[#14171F]/10 bg-white/95 p-5 shadow-xs dark:border-white/10 dark:bg-[#141822]/92">
-            <div className="flex flex-col items-center gap-2 text-center">
-              <span className="btn-crimson-gradient flex h-11 w-11 items-center justify-center rounded-xl text-white">
-                <Gamepad2 className="h-5 w-5" />
-              </span>
-              <div>
-                <h3 className="font-display text-sm font-black text-[#0F172A] dark:text-[#F2F4F8]">
-                  توسعة الألعاب والخدمات الأخرى في المتجر
-                </h3>
-                <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#848FA3]">
-                  مساحة جاهزة لإضافة ألعاب شحن جديدة وربط إيراداتها تلقائياً بلوحة الإحصائيات والوكلاء.
-                </p>
-              </div>
+        {/* STEP 1: CENTERED GAME CARDS */}
+        {!selectedGame && (
+          <div className="space-y-4 pt-1">
+            <div className="text-center">
+              <h2 className="font-display text-base font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                اختر اللعبة لتعديل أسعارها وباقاتها
+              </h2>
+              <p className="mt-1 text-xs text-[#6C7689] dark:text-[#848FA3]">
+                تقدر تعدل السعر، الخصم، الهدية، الأيقونة، أو تضيف باقات جديدة بالكامل
+              </p>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {[
-                { name: 'Free Fire Diamonds', desc: 'جواهر فري فاير بالـ ID المباشر', tag: 'جاهز للتفعيل' },
-                { name: 'Valorant Points (VP)', desc: 'نقاط فالورانت — أوروبا والشرق الأوسط', tag: 'جاهز للتفعيل' },
-                { name: 'Call of Duty Mobile CP', desc: 'نقاط CP كول أوف ديوتي موبايل', tag: 'جاهز للتفعيل' },
+                {
+                  id: 'pubg-global' as const,
+                  title: 'ببجي موبايل العالمية',
+                  en: 'PUBG Mobile Global',
+                  desc: 'شدات UC · رويال باس · برايم وبرايم بلس · عروض WOW',
+                  count: `${globalCount} باقة`,
+                  bg: PUBG_OFFICIAL_SQUAD_ASSET,
+                  icon: UC_600_ASSET,
+                },
+                {
+                  id: 'pubg-kr' as const,
+                  title: 'ببجي موبايل الكورية',
+                  en: 'PUBG Mobile KR',
+                  desc: 'شدات الكورية المباشرة · ميداليات وعروض KR الحصرية',
+                  count: `${krCount} باقة`,
+                  bg: PUBG_OFFICIAL_SUBZERO_ASSET,
+                  icon: KR_DONKATSU_BUNDLE_ASSET,
+                },
+                {
+                  id: 'other-games' as const,
+                  title: 'ألعاب أخرى (قريباً)',
+                  en: 'Free Fire · Valorant · CODM',
+                  desc: 'مساحة التوسعة المستقبلية لإضافة ألعاب جديدة للمتجر',
+                  count: 'جاهز للتوسعة',
+                  bg: PUBG_OFFICIAL_AKM_CHARGE_ASSET,
+                  icon: PUBG_GAME_ICON_ASSET,
+                },
               ].map((game) => (
-                <MagicCard key={game.name}>
-                  <div className="p-4 text-center">
-                    <Chip size="small" color="primary" label={game.tag} sx={{ height: 22, fontSize: '0.65rem' }} />
-                    <p className="font-brand-en mt-2.5 text-sm font-extrabold text-[#0F172A] dark:text-[#F2F4F8]">
-                      {game.name}
-                    </p>
-                    <p className="mt-1 text-xs text-[#64748B] dark:text-[#848FA3]">{game.desc}</p>
+                <button
+                  key={game.id}
+                  type="button"
+                  onClick={() => setSelectedGame(game.id)}
+                  className="rp-admin-subcard tap-press group relative flex min-h-[215px] flex-col justify-between overflow-hidden rounded-[22px] border border-[#14171F]/10 p-5 text-right transition-all hover:-translate-y-0.5 hover:border-[#8C0C10]/45 dark:border-white/10"
+                >
+                  <img
+                    src={game.bg}
+                    alt=""
+                    aria-hidden="true"
+                    style={LEFT_FADE_MASK}
+                    className="pointer-events-none absolute inset-y-0 left-0 h-full w-[78%] object-cover object-left opacity-[0.22] transition-transform duration-300 group-hover:scale-105 dark:opacity-[0.28]"
+                  />
+
+                  <div className="relative z-10 flex items-center justify-between gap-2">
+                    <span className="btn-crimson-gradient rounded-lg px-2.5 py-1 text-[11px] font-bold text-white">
+                      {game.count}
+                    </span>
+                    <img
+                      src={game.icon}
+                      alt={game.title}
+                      className="h-14 w-14 rounded-xl object-contain drop-shadow"
+                    />
                   </div>
-                </MagicCard>
+
+                  <div className="relative z-10 mt-5">
+                    <p className="font-brand-en text-[11px] font-bold text-[#6C7689] dark:text-[#848FA3]">
+                      {game.en}
+                    </p>
+                    <h3 className="font-display mt-0.5 text-lg font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                      {game.title}
+                    </h3>
+                    <p className="mt-1 text-xs text-[#475061] dark:text-[#B4BCCB]">{game.desc}</p>
+                    <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#8C0C10] dark:text-[#F28489]">
+                      <span>ادخل عدّل الباقات</span>
+                      <ArrowRight className="h-3.5 w-3.5 rotate-180" />
+                    </span>
+                  </div>
+                </button>
               ))}
             </div>
           </div>
         )}
 
-        {/* PACKAGES STAGE (DIRECTLY VISIBLE UNDER COMPACT CENTERED HEADER) */}
-        {selectedGame !== 'other-games' && (
+        {/* OTHER GAMES VIEW */}
+        {selectedGame === 'other-games' && (
           <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="btn-crimson-gradient flex h-11 w-11 items-center justify-center rounded-xl text-white">
+                <Gamepad2 className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="font-display text-sm font-bold text-[#14171F] dark:text-[#F2F4F8]">
+                  توسعة الألعاب الأخرى في المتجر
+                </h3>
+                <p className="mt-0.5 text-xs text-[#6C7689] dark:text-[#848FA3]">
+                  مساحة جاهزة لإضافة ألعاب شحن جديدة وربط إيراداتها تلقائياً بلوحة الإحصائيات.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+              {[
+                { name: 'Free Fire Diamonds', desc: 'جواهر فري فاير بالـ ID المباشر', tag: 'جاهز للتفعيل' },
+                { name: 'Valorant Points (VP)', desc: 'نقاط فالورانت — أوروبا والشرق الأوسط', tag: 'جاهز للتفعيل' },
+                { name: 'Call of Duty Mobile CP', desc: 'نقاط CP كول أوف ديوتي موبايل', tag: 'جاهز للتفعيل' },
+              ].map((game) => (
+                <div key={game.name} className="rp-admin-subcard rounded-2xl p-4">
+                  <span className="inline-block rounded-lg bg-[#14171F] px-2.5 py-0.5 text-[10.5px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]">
+                    {game.tag}
+                  </span>
+                  <p className="font-brand-en mt-2.5 text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                    {game.name}
+                  </p>
+                  <p className="mt-1 text-xs text-[#6C7689] dark:text-[#848FA3]">{game.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2: CHOOSE SECTION CARDS INSIDE SELECTED GAME */}
+        {selectedGame && selectedGame !== 'other-games' && !selectedSection && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                هتعدّل في أي سكشن داخل{' '}
+                {selectedGame === 'pubg-global' ? 'ببجي العالمية' : 'ببجي الكورية'}؟
+              </p>
+              <button
+                type="button"
+                onClick={() => setSelectedGame(null)}
+                className="tap-press inline-flex items-center gap-1 rounded-lg border border-[#14171F]/12 bg-white px-3 py-1.5 text-xs font-bold text-[#14171F] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+              >
+                <ArrowRight className="h-3.5 w-3.5" />
+                <span>تغيير اللعبة</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {(selectedGame === 'pubg-kr' ? KR_SECTIONS : GLOBAL_SECTIONS).map((sec) => {
+                const base = selectedGame === 'pubg-kr' ? UC_KR_CATALOG : UC_CATALOG;
+                const count = [...base, ...customPackages.filter((p) => p.gameId === selectedGame)].filter(
+                  (p) => matchesSection(p, sec.id),
+                ).length;
+
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => setSelectedSection(sec.id)}
+                    className="rp-admin-subcard tap-press group relative flex min-h-[175px] flex-col justify-between overflow-hidden rounded-[20px] border border-[#14171F]/10 p-4 text-right transition-all hover:-translate-y-0.5 hover:border-[#8C0C10]/45 dark:border-white/10"
+                  >
+                    <img
+                      src={sec.bg}
+                      alt=""
+                      aria-hidden="true"
+                      style={LEFT_FADE_MASK}
+                      className="pointer-events-none absolute inset-y-0 left-0 h-full w-[76%] object-cover object-left opacity-[0.2] transition-transform duration-300 group-hover:scale-105 dark:opacity-[0.26]"
+                    />
+
+                    <div className="relative z-10 flex items-center justify-between">
+                      <span className="rounded-lg bg-[#14171F] px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]">
+                        {count} باقة
+                      </span>
+                      <img src={sec.icon} alt="" className="h-12 w-12 object-contain drop-shadow" />
+                    </div>
+
+                    <div className="relative z-10 mt-4">
+                      <h3 className="font-display text-base font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                        {sec.titleAr}
+                      </h3>
+                      <p className="mt-0.5 text-[11.5px] text-[#475061] dark:text-[#B4BCCB]">
+                        {sec.descAr}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3: EDIT PACKAGES IN SECTION + ADD NEW PACKAGE */}
+        {selectedGame && selectedGame !== 'other-games' && selectedSection && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedSection(null);
+                    setShowAddForm(false);
+                  }}
+                  className="tap-press inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-3 text-xs font-bold text-[#14171F] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+                >
+                  <ArrowRight className="h-3.5 w-3.5" />
+                  <span>رجوع للأقسام</span>
+                </button>
+                <span className="text-xs font-bold text-[#6C7689] dark:text-[#848FA3]">
+                  {sectionPackages.length} باقة في هذا السكشن
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowAddForm((prev) => !prev)}
+                className="rp-red-glass-card tap-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{showAddForm ? 'إغلاق نموذج الإضافة' : 'إضافة باقة جديدة على بياض'}</span>
+              </button>
+            </div>
+
             {/* ADD NEW PACKAGE FROM SCRATCH */}
             {showAddForm && (
               <div className="rp-admin-subcard rounded-[20px] border border-[#14171F]/10 p-5 dark:border-white/10">
@@ -1359,181 +1519,168 @@ export function AdminAccountsPanel({
         </p>
       )}
 
-      {/* ==================== CENTERED MATERIAL UI TOP NAVIGATION BAR ==================== */}
-      <div className="rounded-[22px] border border-[#14171F]/10 bg-white/95 px-3.5 py-2 shadow-xs backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/92">
-        <div className="grid grid-cols-1 items-center gap-2 md:grid-cols-12">
-          <div className="hidden md:col-span-3 md:flex">
-            <Chip
-              size="small"
-              color="primary"
-              variant="outlined"
-              label={`${accountStats.total + customerStats.totalIds} سجل نشط`}
-              sx={{ fontSize: '0.68rem' }}
-            />
-          </div>
-
-          <div className="flex justify-center md:col-span-6">
-            <Tabs
-              value={viewMode}
-              onChange={(_, nextMode: 'hub' | 'accounts' | 'customers') => {
-                setViewMode(nextMode);
-                setSelectedAccountUid(null);
-                setSelectedCustomerKey(null);
-                setSearchQuery('');
-              }}
-              variant="scrollable"
-              scrollButtons="auto"
-              sx={{ '& .MuiTabs-flexContainer': { justifyContent: 'center' }, minHeight: 38 }}
-            >
-              <Tab value="hub" label="نظرة عامة" sx={{ minHeight: 38, py: 0.75 }} />
-              <Tab
-                value="accounts"
-                label={`الحسابات المسجّلة (${accountStats.total})`}
-                sx={{ minHeight: 38, py: 0.75 }}
-              />
-              <Tab
-                value="customers"
-                label={`العملاء والأيديهات (${customerStats.totalIds})`}
-                sx={{ minHeight: 38, py: 0.75 }}
-              />
-            </Tabs>
-          </div>
-
-          <div className="flex justify-end md:col-span-3">
+      {/* ==================== ENTRY HUB: 2 DISTINCT CARDS (CENTERED VERTICALLY) ==================== */}
+      {viewMode === 'hub' && (
+        <div className="flex min-h-[calc(100dvh-200px)] flex-col justify-center gap-5 py-2">
+          <div className="flex flex-col items-center gap-2.5 text-center">
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
+              title="إضافة حساب يدوي"
               aria-label="إضافة حساب جديد"
-              className="tap-press inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-[#F4F6FA] px-3 text-[11px] font-extrabold text-[#0F172A] transition hover:border-[#990F17]/45 hover:text-[#990F17] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+              className="tap-press inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-white px-3 text-[11px] font-bold text-[#14171F] shadow-2xs transition-colors hover:border-[#8C0C10]/45 hover:text-[#8C0C10] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
             >
               <UserPlus className="h-3.5 w-3.5" />
-              <span>إضافة حساب</span>
+              <span>إضافة حساب يدوي</span>
+            </button>
+            <div>
+              <h2 className="font-display text-base font-extrabold text-[#14171F] sm:text-lg dark:text-[#F2F4F8]">
+                اختر السجل الذي تريد استعراضه
+              </h2>
+              <p className="mt-1 text-xs text-[#6C7689] dark:text-[#848FA3]">
+                فصل كامل بين الحسابات المسجّلة بدخول فعلي وبين سجل عمليات الشحن للأيديهات
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {/* CARD 1: REGISTERED ACCOUNTS (Dark Obsidian + Deep Crimson Theme) */}
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('accounts');
+                setSearchQuery('');
+              }}
+              className="tap-press group relative flex min-h-[350px] flex-col justify-between overflow-hidden rounded-[26px] border border-[#8C0C10]/30 bg-[#121620] p-5 text-right text-white shadow-[0_20px_50px_-24px_rgba(15,19,28,0.6)] transition-all hover:-translate-y-1 hover:border-[#C21822]/70 sm:p-6"
+            >
+              <img
+                src={PUBG_OFFICIAL_PHARAOH_ASSET}
+                alt=""
+                aria-hidden="true"
+                style={LEFT_FADE_MASK}
+                className="pointer-events-none absolute inset-y-0 left-0 h-full w-[78%] object-cover object-left opacity-35 transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#121620] via-[#121620]/80 to-[#121620]/25" />
+
+              <div className="relative z-10 flex w-full flex-col items-center text-center">
+                {/* Centered rectangle label section */}
+                <span className="rp-red-glass-card inline-flex w-full max-w-[320px] items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-[11.5px] font-extrabold tracking-wide text-white">
+                  <Shield className="h-4 w-4 shrink-0" />
+                  <span>حسابات مسجّلة بدخول Google</span>
+                </span>
+
+                <p className="font-mono-num mt-4 text-4xl font-black leading-none text-white">
+                  {accountStats.total}
+                </p>
+                <p className="mt-1.5 text-[10.5px] font-bold text-white/55">
+                  إجمالي الحسابات المسجّلة
+                </p>
+
+                <h3 className="font-display mt-3 text-xl font-extrabold text-white">الحسابات</h3>
+                <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-white/72">
+                  قائمة الحسابات المسجّلة في المتجر مع إحصائيات الإنفاق، عدد الطلبات، وتفاصيل كل حساب.
+                </p>
+
+                <div className="mt-4 grid w-full grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-white/[0.06] p-3 text-center backdrop-blur-xs">
+                  <div>
+                    <p className="text-[10px] font-semibold text-white/60">حسابات نشطة</p>
+                    <p className="font-mono-num mt-0.5 text-sm font-black text-white">
+                      {accountStats.activeWithOrders}
+                    </p>
+                  </div>
+                  <div className="border-x border-white/10 px-1.5">
+                    <p className="text-[10px] font-semibold text-white/60">شدات الحسابات</p>
+                    <p className="font-mono-num mt-0.5 text-sm font-black text-[#DFB962]">
+                      {formatUc(accountStats.totalUc)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold text-white/60">إجمالي الإنفاق</p>
+                    <p className="font-mono-num mt-0.5 text-sm font-black text-white">
+                      {formatEgp(accountStats.totalSpend)}
+                    </p>
+                  </div>
+                </div>
+
+                <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#F28489]">
+                  <span>فتح قائمة الحسابات</span>
+                  <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
+                </span>
+              </div>
+            </button>
+
+            {/* CARD 2: ID TOP-UP CUSTOMERS (Cool Platinum / Graphite + Muted Gold Theme) */}
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('customers');
+                setSearchQuery('');
+              }}
+              className="rp-admin-surface tap-press group relative flex min-h-[350px] flex-col justify-between overflow-hidden rounded-[26px] border border-[#14171F]/12 p-5 text-right transition-all hover:-translate-y-1 hover:border-[#B8862B]/55 sm:p-6 dark:border-white/12"
+            >
+              <img
+                src={PUBG_OFFICIAL_SQUAD_ASSET}
+                alt=""
+                aria-hidden="true"
+                style={LEFT_FADE_MASK}
+                className="pointer-events-none absolute inset-y-0 left-0 h-full w-[78%] object-cover object-left opacity-[0.2] transition-transform duration-500 group-hover:scale-105 dark:opacity-[0.26]"
+              />
+
+              <div className="relative z-10 flex w-full flex-col items-center text-center">
+                {/* Centered rounded-rectangle label section */}
+                <span className="inline-flex w-full max-w-[320px] items-center justify-center gap-2 rounded-2xl border border-[#B8862B]/30 bg-[#B8862B]/12 px-4 py-2.5 text-[11.5px] font-extrabold tracking-wide text-[#8A6116] backdrop-blur-xs dark:border-[#DFB962]/30 dark:bg-[#DFB962]/10 dark:text-[#DFB962]">
+                  <Users className="h-4 w-4 shrink-0" />
+                  <span>سجل شحن الأيديهات (ID)</span>
+                </span>
+
+                <p className="font-mono-num mt-4 text-4xl font-black leading-none text-[#14171F] dark:text-[#F2F4F8]">
+                  {customerStats.totalIds}
+                </p>
+                <p className="mt-1.5 text-[10.5px] font-bold text-[#6C7689] dark:text-[#848FA3]">
+                  إجمالي الأيديهات المشحونة
+                </p>
+
+                <h3 className="font-display mt-3 text-xl font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                  العملاء
+                </h3>
+                <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[#475061] dark:text-[#A8B0BE]">
+                  آخر عمليات الشحن للأيديهات الفريدة في المتجر، مرتّبة حسب أحدث شحنة مع إجمالي الشدات.
+                </p>
+
+                <div className="rp-admin-subcard mt-4 grid w-full grid-cols-3 gap-2 rounded-2xl p-3 text-center">
+                  <div>
+                    <p className="text-[10px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+                      عمليات الشحن
+                    </p>
+                    <p className="font-mono-num mt-0.5 text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
+                      {customerStats.totalOrders}
+                    </p>
+                  </div>
+                  <div className="border-x border-[#14171F]/8 px-1.5 dark:border-white/10">
+                    <p className="text-[10px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+                      عملاء VIP
+                    </p>
+                    <p className="font-mono-num mt-0.5 text-sm font-black text-[#9A6E1B] dark:text-[#DFB962]">
+                      {customerStats.vipCount}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+                      إجمالي الشدات
+                    </p>
+                    <p className="font-mono-num mt-0.5 text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
+                      {formatUc(customerStats.totalUc)}
+                    </p>
+                  </div>
+                </div>
+
+                <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#8A6116] dark:text-[#DFB962]">
+                  <span>فتح قائمة العملاء والأيديهات</span>
+                  <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
+                </span>
+              </div>
             </button>
           </div>
-        </div>
-      </div>
-
-      {/* ==================== ENTRY HUB: 2 SYMMETRICAL ADAPTIVE MAGIC CARDS ==================== */}
-      {viewMode === 'hub' && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {/* CARD 1: REGISTERED ACCOUNTS (Adaptive Light Frost / Dark Obsidian — Zero Forced Dark Card!) */}
-          <MagicCard
-            onClick={() => {
-              setViewMode('accounts');
-              setSearchQuery('');
-            }}
-            gradientFrom="#990F17"
-            gradientTo="#E3BE68"
-            className="hover:-translate-y-0.5"
-          >
-            <BorderBeam size={110} duration={11} colorFrom="#990F17" colorTo="#E3BE68" borderWidth={1.5} />
-            <div className="relative flex min-h-[290px] flex-col items-center justify-between overflow-hidden p-5 text-center sm:p-6">
-              <Chip
-                icon={<Shield className="h-3.5 w-3.5" />}
-                color="primary"
-                variant="outlined"
-                label="حسابات مسجّلة بدخول Google"
-                sx={{ fontSize: '0.72rem' }}
-              />
-
-              <div className="my-3">
-                <p className="font-mono-num text-4xl font-black leading-none text-[#0F172A] dark:text-white">
-                  <NumberTicker value={accountStats.total} />
-                </p>
-                <h3 className="font-display mt-2 text-lg font-black text-[#0F172A] dark:text-[#F2F4F8]">
-                  الحسابات المسجّلة
-                </h3>
-                <p className="mx-auto mt-1 max-w-xs text-xs text-[#5B6478] dark:text-[#94A0B4]">
-                  متابعة الحسابات، صلاحيات المشرفين، وإحصائيات الإنفاق لكل مستخدم.
-                </p>
-              </div>
-
-              <div className="grid w-full grid-cols-3 gap-2 rounded-2xl bg-[#F4F6FA] p-3 text-center dark:bg-[#0E1118]">
-                <div>
-                  <p className="text-[10px] font-bold text-[#64748B]">حسابات نشطة</p>
-                  <p className="font-mono-num mt-0.5 text-sm font-black text-[#0F172A] dark:text-white">
-                    {accountStats.activeWithOrders}
-                  </p>
-                </div>
-                <div className="border-x border-[#14171F]/8 px-1.5 dark:border-white/10">
-                  <p className="text-[10px] font-bold text-[#64748B]">شدات الحسابات</p>
-                  <p className="font-mono-num mt-0.5 text-sm font-black text-[#9E741F] dark:text-[#E3BE68]">
-                    {formatUc(accountStats.totalUc)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-[#64748B]">إجمالي الإنفاق</p>
-                  <p className="font-mono-num mt-0.5 text-sm font-black text-[#990F17] dark:text-[#F28489]">
-                    {formatEgp(accountStats.totalSpend)}
-                  </p>
-                </div>
-              </div>
-
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-[#990F17] dark:text-[#F28489]">
-                <span>فتح قائمة الحسابات</span>
-                <ChevronLeft className="h-4 w-4" />
-              </span>
-            </div>
-          </MagicCard>
-
-          {/* CARD 2: ID TOP-UP CUSTOMERS */}
-          <MagicCard
-            onClick={() => {
-              setViewMode('customers');
-              setSearchQuery('');
-            }}
-            gradientFrom="#9E741F"
-            gradientTo="#15803D"
-            className="hover:-translate-y-0.5"
-          >
-            <div className="relative flex min-h-[290px] flex-col items-center justify-between overflow-hidden p-5 text-center sm:p-6">
-              <Chip
-                icon={<Users className="h-3.5 w-3.5" />}
-                color="secondary"
-                variant="outlined"
-                label="سجل شحن الأيديهات (ID)"
-                sx={{ fontSize: '0.72rem' }}
-              />
-
-              <div className="my-3">
-                <p className="font-mono-num text-4xl font-black leading-none text-[#0F172A] dark:text-white">
-                  <NumberTicker value={customerStats.totalIds} />
-                </p>
-                <h3 className="font-display mt-2 text-lg font-black text-[#0F172A] dark:text-[#F2F4F8]">
-                  العملاء والأيديهات
-                </h3>
-                <p className="mx-auto mt-1 max-w-xs text-xs text-[#5B6478] dark:text-[#94A0B4]">
-                  سجل اللاعبين مرتّب بأحدث شحنة مع تفاصيل كل عميل وكبار الـ VIP.
-                </p>
-              </div>
-
-              <div className="grid w-full grid-cols-3 gap-2 rounded-2xl bg-[#F4F6FA] p-3 text-center dark:bg-[#0E1118]">
-                <div>
-                  <p className="text-[10px] font-bold text-[#64748B]">عمليات الشحن</p>
-                  <p className="font-mono-num mt-0.5 text-sm font-black text-[#0F172A] dark:text-white">
-                    {customerStats.totalOrders}
-                  </p>
-                </div>
-                <div className="border-x border-[#14171F]/8 px-1.5 dark:border-white/10">
-                  <p className="text-[10px] font-bold text-[#64748B]">عملاء VIP</p>
-                  <p className="font-mono-num mt-0.5 text-sm font-black text-[#9E741F] dark:text-[#E3BE68]">
-                    {customerStats.vipCount}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-[#64748B]">إجمالي الشدات</p>
-                  <p className="font-mono-num mt-0.5 text-sm font-black text-[#15803D] dark:text-[#86EFAC]">
-                    {formatUc(customerStats.totalUc)}
-                  </p>
-                </div>
-              </div>
-
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-[#9E741F] dark:text-[#E3BE68]">
-                <span>فتح قائمة العملاء والأيديهات</span>
-                <ChevronLeft className="h-4 w-4" />
-              </span>
-            </div>
-          </MagicCard>
         </div>
       )}
 
@@ -1916,137 +2063,144 @@ export function AdminAccountsPanel({
       {/* ==================== VIEW 2: ID BUYERS / CUSTOMERS (LIST OR DETAIL PAGE) ==================== */}
       {viewMode === 'customers' && (
         selectedCustomer ? (
-          /* -------- CUSTOMER DETAIL PAGE (BALANCED 3-ZONE + MAGIC UI CARDS) -------- */
+          /* -------- CUSTOMER DETAIL PAGE (INLINE, MODE-AWARE) -------- */
           <div className="space-y-4">
-            {/* Balanced 3-Zone Header Bar (Back RIGHT | Title CENTER | WhatsApp LEFT) */}
-            <div className="grid grid-cols-1 items-center gap-3 rounded-[22px] border border-[#14171F]/10 bg-white/95 px-4 py-3 shadow-xs backdrop-blur-md sm:grid-cols-12 dark:border-white/10 dark:bg-[#141822]/92">
-              <div className="flex items-center justify-start sm:col-span-4">
+            {/* Page Header Bar */}
+            <div className="rp-admin-surface flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-4 py-3">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setSelectedCustomerKey(null)}
-                  className="tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#14171F]/12 bg-[#F4F6FA] px-3.5 text-xs font-extrabold text-[#0F172A] transition hover:border-[#990F17]/45 hover:text-[#990F17] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+                  className="tap-press inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-3 text-xs font-bold text-[#14171F] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
                 >
-                  <ArrowRight className="h-3.5 w-3.5 text-[#990F17]" />
+                  <ArrowRight className="h-3.5 w-3.5" />
                   <span>رجوع للقائمة</span>
                 </button>
-              </div>
-
-              <div className="text-center sm:col-span-4">
-                <h2 className="font-display text-sm font-black text-[#0F172A] dark:text-[#F2F4F8]">
-                  تفاصيل العميل وسجل الشحن
+                <h2 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                  ملف العميل وسجل الشحن
                 </h2>
               </div>
 
-              <div className="flex items-center justify-end sm:col-span-4">
-                {selectedCustomer.phone && buildWhatsAppUrl(selectedCustomer.phone) && (
-                  <a
-                    href={buildWhatsAppUrl(selectedCustomer.phone) ?? '#'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="tap-press inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-3.5 text-xs font-extrabold text-white transition hover:bg-[#166534]"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>واتساب العميل</span>
-                  </a>
-                )}
+              {selectedCustomer.phone && buildWhatsAppUrl(selectedCustomer.phone) && (
+                <a
+                  href={buildWhatsAppUrl(selectedCustomer.phone) ?? '#'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tap-press inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-3 text-[11px] font-bold text-white transition-colors hover:bg-[#166534]"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  <span>مراسلة العميل على واتساب</span>
+                </a>
+              )}
+            </div>
+
+            {/* Identity Card */}
+            <div className="rp-admin-surface relative overflow-hidden rounded-[24px] p-5 sm:p-6">
+              <img
+                src={PUBG_OFFICIAL_SQUAD_ASSET}
+                alt=""
+                aria-hidden="true"
+                style={LEFT_FADE_MASK}
+                className="pointer-events-none absolute inset-y-0 left-0 h-full w-[70%] object-cover object-left opacity-[0.10] dark:opacity-[0.18]"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-white/95 via-white/85 to-white/40 dark:from-[#141822] dark:via-[#141822]/88 dark:to-[#141822]/50" />
+
+              <div dir="ltr" className="relative z-10 flex items-center gap-4 sm:gap-5">
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-[#14171F]/10 bg-[#F4F6F9] sm:h-24 sm:w-24 dark:border-white/12 dark:bg-[#1B202D]">
+                  <img
+                    src={PUBG_GAME_ICON_ASSET}
+                    alt="PUBG"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div dir="rtl" className="min-w-0 flex-1 text-right">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-display truncate text-lg font-extrabold text-[#14171F] sm:text-xl dark:text-[#F2F4F8]">
+                      {selectedCustomer.playerName}
+                    </h3>
+                    {selectedCustomer.totalEgp >= 1000 && (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#B8862B]/15 px-2 py-0.5 text-[10px] font-bold text-[#8A6116] dark:bg-[#DFB962]/12 dark:text-[#DFB962]">
+                        <Crown className="h-3 w-3" />
+                        VIP
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span
+                      dir="ltr"
+                      className="font-mono-num inline-flex items-center rounded-lg border border-[#14171F]/8 bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-bold text-[#475061] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#B4BCCB]"
+                    >
+                      ID: {selectedCustomer.playerId}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(selectedCustomer.playerId).catch(() => {});
+                        setCopiedId(selectedCustomer.playerId);
+                        window.setTimeout(() => setCopiedId(null), 1500);
+                      }}
+                      title="نسخ الـ ID"
+                      aria-label="نسخ الـ ID"
+                      className="rounded-lg border border-[#14171F]/8 bg-[#F7F8FA] p-1 text-[#6C7689] transition-colors hover:text-[#14171F] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#848FA3] dark:hover:text-[#F2F4F8]"
+                    >
+                      {copiedId === selectedCustomer.playerId ? (
+                        <Check className="h-3.5 w-3.5 text-[#1F6B45] dark:text-[#8FD3AC]" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold">
+                    <span className="rounded-lg border border-[#14171F]/8 bg-[#F7F8FA] px-2 py-0.5 text-[#475061] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#B4BCCB]">
+                      {selectedCustomer.gameTitleAr}
+                    </span>
+                    {selectedCustomer.phone && (
+                      <span
+                        dir="ltr"
+                        className="font-mono-num rounded-lg border border-[#14171F]/8 bg-[#F7F8FA] px-2 py-0.5 text-[#475061] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#B4BCCB]"
+                      >
+                        {selectedCustomer.phone}
+                      </span>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Identity MagicCard + BorderBeam */}
-            <MagicCard gradientFrom="#9E741F" gradientTo="#990F17">
-              <BorderBeam size={100} duration={11} colorFrom="#9E741F" colorTo="#990F17" borderWidth={1.4} />
-              <div className="relative overflow-hidden p-5 sm:p-6">
-                <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-right">
-                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-[#14171F]/10 bg-[#F4F6FA] shadow-xs sm:h-22 sm:w-22 dark:border-white/12 dark:bg-[#1B202D]">
-                    <img
-                      src={PUBG_GAME_ICON_ASSET}
-                      alt="PUBG"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                      <h3 className="font-display truncate text-lg font-black text-[#0F172A] sm:text-xl dark:text-[#F2F4F8]">
-                        {selectedCustomer.playerName}
-                      </h3>
-                      {selectedCustomer.totalEgp >= 1000 && (
-                        <Chip
-                          size="small"
-                          color="secondary"
-                          icon={<Crown className="h-3 w-3" />}
-                          label="عميل VIP"
-                          sx={{ height: 22, fontSize: '0.66rem' }}
-                        />
-                      )}
-                    </div>
-
-                    <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(selectedCustomer.playerId).catch(() => {});
-                          setCopiedId(selectedCustomer.playerId);
-                          window.setTimeout(() => setCopiedId(null), 1500);
-                        }}
-                        className="font-mono-num tap-press inline-flex items-center gap-1.5 rounded-xl border border-[#14171F]/10 bg-[#F4F6FA] px-2.5 py-1 text-xs font-extrabold text-[#0F172A] transition hover:border-[#990F17]/40 dark:border-white/10 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
-                      >
-                        <span dir="ltr">ID: {selectedCustomer.playerId}</span>
-                        {copiedId === selectedCustomer.playerId ? (
-                          <Check className="h-3.5 w-3.5 text-[#15803D]" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5 text-[#64748B]" />
-                        )}
-                      </button>
-
-                      <Chip size="small" variant="outlined" label={selectedCustomer.gameTitleAr} sx={{ height: 26 }} />
-                      {selectedCustomer.phone && (
-                        <Chip
-                          size="small"
-                          variant="outlined"
-                          label={selectedCustomer.phone}
-                          sx={{ height: 26, direction: 'ltr' }}
-                        />
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </MagicCard>
-
-            {/* 4 Animated MagicCard KPIs */}
+            {/* Stats */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <MagicCard>
-                <div className="p-4 text-center">
-                  <p className="text-[11px] font-bold text-[#64748B] dark:text-[#848FA3]">عمليات الشحن</p>
-                  <p className="font-mono-num mt-1 text-2xl font-black text-[#0F172A] dark:text-[#F2F4F8]">
-                    <NumberTicker value={selectedCustomer.ordersCount} />
-                  </p>
-                </div>
-              </MagicCard>
-              <MagicCard>
-                <div className="p-4 text-center">
-                  <p className="text-[11px] font-bold text-[#64748B] dark:text-[#848FA3]">شحنات مكتملة</p>
-                  <p className="font-mono-num mt-1 text-2xl font-black text-[#15803D] dark:text-[#86EFAC]">
-                    <NumberTicker value={selectedCustomer.completedCount} />
-                  </p>
-                </div>
-              </MagicCard>
-              <MagicCard>
-                <div className="p-4 text-center">
-                  <p className="text-[11px] font-bold text-[#64748B] dark:text-[#848FA3]">إجمالي الشدات</p>
-                  <p className="font-mono-num mt-1 text-2xl font-black text-[#9E741F] dark:text-[#E3BE68]">
-                    <NumberTicker value={selectedCustomer.totalUc} />
-                  </p>
-                </div>
-              </MagicCard>
-              <MagicCard>
-                <div className="p-4 text-center">
-                  <p className="text-[11px] font-bold text-[#64748B] dark:text-[#848FA3]">إجمالي الإنفاق</p>
-                  <p className="font-mono-num mt-1 text-2xl font-black text-[#990F17] dark:text-[#F28489]">
-                    {formatEgp(selectedCustomer.totalEgp)}
-                  </p>
-                </div>
-              </MagicCard>
+              <div className="rp-admin-subcard rounded-[18px] p-4">
+                <p className="text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+                  عمليات الشحن
+                </p>
+                <p className="font-mono-num mt-1 text-xl font-black text-[#14171F] dark:text-[#F2F4F8]">
+                  {selectedCustomer.ordersCount}
+                </p>
+              </div>
+              <div className="rp-admin-subcard rounded-[18px] p-4">
+                <p className="text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+                  شحنات مكتملة
+                </p>
+                <p className="font-mono-num mt-1 text-xl font-black text-[#1F6B45] dark:text-[#8FD3AC]">
+                  {selectedCustomer.completedCount}
+                </p>
+              </div>
+              <div className="rp-admin-subcard rounded-[18px] p-4">
+                <p className="text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+                  إجمالي الشدات
+                </p>
+                <p className="font-mono-num mt-1 text-xl font-black text-[#9A6E1B] dark:text-[#DFB962]">
+                  {formatUc(selectedCustomer.totalUc)}
+                </p>
+              </div>
+              <div className="rp-admin-subcard rounded-[18px] p-4">
+                <p className="text-[11px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
+                  إجمالي الإنفاق
+                </p>
+                <p className="font-mono-num mt-1 text-xl font-black text-[#14171F] dark:text-[#F2F4F8]">
+                  {formatEgp(selectedCustomer.totalEgp)}
+                </p>
+              </div>
             </div>
 
             {/* Orders Ledger */}

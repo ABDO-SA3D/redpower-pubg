@@ -1022,26 +1022,31 @@ export function AdminAiAgentsHub({
     if (id === 'pricing') {
       return (
         <div className="space-y-4">
-          {/* Centered Material UI Sub-Navigation for Pricing & Competitors */}
-          <div className="flex justify-center">
-            <div className="inline-flex overflow-hidden rounded-2xl border border-[#14171F]/10 bg-white/90 px-2 py-1 shadow-2xs backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/90">
-              <Tabs
-                value={pricingViewMode}
-                onChange={(_, val: 'side_by_side' | 'luxury_cards') => setPricingViewMode(val)}
-                aria-label="تبديل وضع التسعير"
-                sx={{ minHeight: 38 }}
+          {/* Clean Switcher between Side-by-Side Midasbuy Matrix AND Luxury PUBG 20+ Competitors Cards */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#14171F]/10 bg-white/85 p-2 backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/85">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPricingViewMode('side_by_side')}
+                className={`tap-press rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+                  pricingViewMode === 'side_by_side'
+                    ? 'btn-crimson-gradient text-white'
+                    : 'text-[#5A6476] hover:text-[#14171F] dark:text-[#A4AEBF]'
+                }`}
               >
-                <Tab
-                  value="side_by_side"
-                  label="خريطة التسعير وكروت Midasbuy"
-                  sx={{ minHeight: 38, py: 0.75 }}
-                />
-                <Tab
-                  value="luxury_cards"
-                  label={`رادار الـ ${allCompetitors.length} منافس`}
-                  sx={{ minHeight: 38, py: 0.75 }}
-                />
-              </Tabs>
+                جدول Midasbuy المقارن جنباً إلى جنب
+              </button>
+              <button
+                type="button"
+                onClick={() => setPricingViewMode('luxury_cards')}
+                className={`tap-press rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+                  pricingViewMode === 'luxury_cards'
+                    ? 'btn-crimson-gradient text-white'
+                    : 'text-[#5A6476] hover:text-[#14171F] dark:text-[#A4AEBF]'
+                }`}
+              >
+                كروت ببجي الفاخرة + رادار الـ {allCompetitors.length} منافس
+              </button>
             </div>
           </div>
 
@@ -1058,7 +1063,7 @@ export function AdminAiAgentsHub({
                     'pricing',
                     'graphic',
                     'تسليم مصفوفة الأسعار المدققة لتصميم العروض',
-                    `تم اعتماد ${matrix.length} باقات — جاهز لإنتاج تصاميم بـ QR Code ومنشورات الذروة.`,
+                    `تم اعتماد ${matrix.length} باقات — جاهز لإنتاج تصاميم بألوان غير مكررة ومنشورات الذروة.`,
                     { matrixCount: matrix.length },
                   )
                 }
@@ -1238,69 +1243,55 @@ export function AdminAiAgentsHub({
 
           {activeAgentId === null ? (
             <div className="space-y-4">
-              {/* CLEAN CENTERED MATERIAL UI TOP TAB BAR (Balanced 3-Zone Header) */}
-              <div className="overflow-hidden rounded-[22px] border border-[#14171F]/10 bg-white/95 shadow-xs backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/92">
-                <div className="grid grid-cols-1 items-center gap-2 px-3 py-2 sm:px-4 md:grid-cols-12">
-                  {/* RIGHT ZONE (Start in RTL): Compact Live Sync Pill */}
-                  <div className="hidden items-center gap-1.5 md:col-span-2 md:flex">
-                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#15803D]/10 px-2.5 py-1 text-[10.5px] font-extrabold text-[#15803D] dark:bg-[#15803D]/20 dark:text-[#86EFAC]">
-                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#15803D] dark:bg-[#86EFAC]" />
-                      <span>{firestoreSynced ? 'مزامنة حية' : 'نشط'}</span>
-                    </span>
-                  </div>
+              {/* CLEAN MATERIAL UI TOP TAB BAR (Houses HQ, Daily Missions, AnimatedBeam Mesh, and Command/Analytics — ZERO vertical sprawl underneath!) */}
+              <div className="overflow-hidden rounded-[22px] border border-[#14171F]/10 bg-white/90 shadow-2xs backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/90">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-4">
+                  <Tabs
+                    value={warRoomTab}
+                    onChange={(_, val: WarRoomTopTab) => setWarRoomTab(val)}
+                    variant="scrollable"
+                    scrollButtons="auto"
+                    allowScrollButtonsMobile
+                    aria-label="تبويبات غرفة عمليات الوكلاء"
+                    sx={{ flex: 1, minWidth: 0 }}
+                  >
+                    <Tab
+                      value="hq"
+                      icon={<LayoutGrid className="h-4 w-4" />}
+                      iconPosition="start"
+                      label={`المقر والفريق (${coreStations.length + customStations.length + 1})`}
+                    />
+                    <Tab
+                      value="missions"
+                      icon={<ClipboardList className="h-4 w-4" />}
+                      iconPosition="start"
+                      label={
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>المهام اليومية</span>
+                          <Chip
+                            size="small"
+                            color={pendingApprovalsCount > 0 ? 'error' : 'default'}
+                            label={openTasksTotal}
+                            sx={{ height: 19, fontSize: '0.64rem', '& .MuiChip-label': { px: 0.8 } }}
+                          />
+                        </span>
+                      }
+                    />
+                    <Tab
+                      value="mesh"
+                      icon={<Workflow className="h-4 w-4" />}
+                      iconPosition="start"
+                      label={`التدفق والسلاسل (${workforceState.handoffs.length})`}
+                    />
+                    <Tab
+                      value="console"
+                      icon={<Terminal className="h-4 w-4" />}
+                      iconPosition="start"
+                      label="الأوامر والتقارير"
+                    />
+                  </Tabs>
 
-                  {/* CENTER ZONE: Centered Material UI Tabs */}
-                  <div className="flex justify-center md:col-span-8">
-                    <Tabs
-                      value={warRoomTab}
-                      onChange={(_, val: WarRoomTopTab) => setWarRoomTab(val)}
-                      variant="scrollable"
-                      scrollButtons="auto"
-                      allowScrollButtonsMobile
-                      aria-label="تبويبات غرفة عمليات الوكلاء"
-                      sx={{
-                        '& .MuiTabs-flexContainer': { justifyContent: 'center' },
-                      }}
-                    >
-                      <Tab
-                        value="hq"
-                        icon={<LayoutGrid className="h-4 w-4" />}
-                        iconPosition="start"
-                        label={`المقر والفريق (${coreStations.length + customStations.length + 1})`}
-                      />
-                      <Tab
-                        value="missions"
-                        icon={<ClipboardList className="h-4 w-4" />}
-                        iconPosition="start"
-                        label={
-                          <span className="inline-flex items-center gap-1.5">
-                            <span>المهام اليومية</span>
-                            <Chip
-                              size="small"
-                              color={pendingApprovalsCount > 0 ? 'error' : 'default'}
-                              label={openTasksTotal}
-                              sx={{ height: 19, fontSize: '0.64rem', '& .MuiChip-label': { px: 0.8 } }}
-                            />
-                          </span>
-                        }
-                      />
-                      <Tab
-                        value="mesh"
-                        icon={<Workflow className="h-4 w-4" />}
-                        iconPosition="start"
-                        label={`التدفق والسلاسل (${workforceState.handoffs.length})`}
-                      />
-                      <Tab
-                        value="console"
-                        icon={<Terminal className="h-4 w-4" />}
-                        iconPosition="start"
-                        label="الأوامر والتقارير"
-                      />
-                    </Tabs>
-                  </div>
-
-                  {/* LEFT ZONE (End in RTL): Refresh Action */}
-                  <div className="flex items-center justify-end gap-1.5 md:col-span-2">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <Tooltip title="تحديث أسعار Midasbuy وحالة الوكلاء">
                       <IconButton
                         size="small"
@@ -1308,7 +1299,7 @@ export function AdminAiAgentsHub({
                         disabled={loadingCloud}
                         aria-label="تحديث البيانات الحية"
                       >
-                        <RefreshCw className={`h-4 w-4 ${loadingCloud ? 'animate-spin text-[#990F17]' : ''}`} />
+                        <RefreshCw className={`h-4 w-4 ${loadingCloud ? 'animate-spin text-[#B5141C]' : ''}`} />
                       </IconButton>
                     </Tooltip>
                   </div>
