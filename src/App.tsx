@@ -37,6 +37,7 @@ import {
   syncFirebaseSession,
   updateServerOrderStatus,
 } from './services/localApi';
+import { fetchPublicReviewsFast } from './services/reviewsPublicApi';
 import { applyViewSeo, syncReviewsStructuredData } from './utils/seo';
 import { playConfirmChime } from './utils/soundEffects';
 import { useTheme } from './utils/theme';
@@ -453,17 +454,25 @@ export default function App() {
       .catch(() => {});
   }, []);
 
-  // Fetch real cloud Firestore reviews reliably on Home mount and when Reviews section becomes visible
+  // Fetch real cloud Firestore reviews reliably on Home mount (~80ms REST first, SDK fallback)
   const hydrateCloudReviews = useCallback((force = false) => {
     if (reviewsHydratedRef.current && !force) return;
     reviewsHydratedRef.current = true;
-    void import('./services/orderService')
-      .then(({ fetchCloudReviewsOnce }) => fetchCloudReviewsOnce(8000))
-      .then((reviews) => {
-        if (reviews.length > 0) {
-          setCloudReviews(reviews);
+    void fetchPublicReviewsFast(4500)
+      .then(async (fastReviews) => {
+        if (fastReviews !== null) {
+          if (fastReviews.length > 0) {
+            setCloudReviews(fastReviews);
+          } else {
+            reviewsHydratedRef.current = false;
+          }
+          return;
+        }
+        const { fetchCloudReviewsOnce } = await import('./services/orderService');
+        const sdkReviews = await fetchCloudReviewsOnce(8000);
+        if (sdkReviews.length > 0) {
+          setCloudReviews(sdkReviews);
         } else {
-          // Allow retry later if collection was temporarily empty or timed out
           reviewsHydratedRef.current = false;
         }
       })
@@ -648,7 +657,9 @@ export default function App() {
 
   // Keep ProductGroup JSON-LD aggregateRating & reviews in strict live parity with real Firestore reviews
   useEffect(() => {
-    syncReviewsStructuredData(cloudReviews);
+    if (cloudReviews.length > 0) {
+      syncReviewsStructuredData(cloudReviews);
+    }
   }, [cloudReviews]);
 
   // Refresh server orders whenever signed-in user or admin state changes (when backend exists)

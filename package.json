@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "build": "node scripts/optimize-images.mjs && vite build",
+    "build": "node scripts/optimize-images.mjs && vite build && node scripts/sync-reviews-schema.mjs",
     "optimize:images": "node scripts/optimize-images.mjs",
     "agent:qa": "node scripts/qa-agent.mjs",
     "preview": "vite preview",

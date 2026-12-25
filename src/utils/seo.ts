@@ -175,7 +175,8 @@ export function buildLiveReviewsSchemaPayload(
 
 /**
  * Dynamically synchronizes live Firestore reviews into the homepage ProductGroup JSON-LD
- * so Googlebot sees exact parity between visible reviews and structured data.
+ * using Googlebot-recommended fresh `<script>` replacement (`createElement` + `replaceWith`)
+ * so crawlers always parse exact parity between visible reviews and structured data.
  */
 export function syncReviewsStructuredData(reviews: readonly CustomerReview[]): void {
   if (typeof document === 'undefined') return;
@@ -205,7 +206,11 @@ export function syncReviewsStructuredData(reviews: readonly CustomerReview[]): v
     }
 
     if (updated) {
-      scriptEl.textContent = JSON.stringify(parsed);
+      const freshScript = document.createElement('script');
+      freshScript.id = 'rp-structured-data';
+      freshScript.type = 'application/ld+json';
+      freshScript.textContent = JSON.stringify(parsed);
+      scriptEl.replaceWith(freshScript);
     }
   } catch {
     // Keep existing static JSON-LD untouched if malformed

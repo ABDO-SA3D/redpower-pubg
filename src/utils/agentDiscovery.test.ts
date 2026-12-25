@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildLiveReviewsSchemaPayload } from './seo';
+import { parseFirestoreReviewsRestPayload } from '../services/reviewsPublicApi';
 
 const ROOT = process.cwd();
 
@@ -127,4 +128,24 @@ test('index.html ProductGroup JSON-LD is valid and live reviews schema computes 
   assert.equal(livePayload.aggregateRating.ratingValue, '4.5');
   assert.equal(livePayload.aggregateRating.reviewCount, '2');
   assert.equal(livePayload.review.length, 2);
+
+  // Fast REST parser extracts real Firestore review documents accurately
+  const parsedRest = parseFirestoreReviewsRestPayload({
+    documents: [
+      {
+        name: 'projects/red-power-pubg/databases/(default)/documents/reviews/doc1',
+        fields: {
+          nameAr: { stringValue: 'محمود' },
+          commentAr: { stringValue: 'شحن ممتاز وسريع' },
+          rating: { integerValue: '5' },
+          packAr: { stringValue: '660 UC' },
+          deliveryMinutes: { integerValue: '10' },
+          createdAt: { timestampValue: '2026-12-25T03:54:16.205Z' },
+        },
+      },
+    ],
+  });
+  assert.equal(parsedRest.length, 1);
+  assert.equal(parsedRest[0].id, 'doc1');
+  assert.equal(parsedRest[0].rating, 5);
 });
