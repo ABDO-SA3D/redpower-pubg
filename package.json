@@ -6,13 +6,15 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "build": "node scripts/optimize-images.mjs && vite build",
+    "build": "node scripts/optimize-images.mjs && node scripts/seo-agent.mjs && vite build",
     "optimize:images": "node scripts/optimize-images.mjs",
+    "agent:seo": "node scripts/seo-agent.mjs",
+    "agent:qa": "node scripts/qa-agent.mjs",
     "preview": "vite preview",
     "clean": "node -e \"import('fs').then(fs=>{fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('server.js',{force:true});})\"",
     "lint": "tsc --noEmit",
     "rules:lint": "eslint firestore.rules",
-    "test": "tsx --test server/midasbuyLookup.test.ts src/utils/storeData.test.ts src/utils/responsiveImages.test.ts src/services/localApi.test.ts"
+    "test": "tsx --test server/midasbuyLookup.test.ts src/utils/storeData.test.ts src/utils/responsiveImages.test.ts src/utils/agentDiscovery.test.ts src/services/localApi.test.ts src/services/aiAgentsService.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

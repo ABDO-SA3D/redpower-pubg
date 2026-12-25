@@ -4,6 +4,7 @@ import {
   AlertCircle,
   ArrowUpLeft,
   BarChart3,
+  Bot,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -55,6 +56,7 @@ import bannedStampRed from '../assets/stamps/banned-stamp-red.png';
 import bannedStampWhite from '../assets/stamps/banned-stamp-white.png';
 import { RedPowerRibbonLogo } from './RedPowerLogo';
 import { AdminCouponsStudio } from './AdminCouponsStudio';
+import { AdminAiAgentsHub } from './AdminAiAgentsHub';
 import { AdminAccountsPanel, AdminPricesPanel } from './AdminSiteCmsPanels';
 import { AdminWebStudio } from './AdminWebStudio';
 import {
@@ -128,6 +130,7 @@ type TimeRange = 'today' | '7d' | '30d' | 'all';
 type AdminWorkspaceTab =
   | 'overview'
   | 'orders'
+  | 'ai_team'
   | 'prices'
   | 'accounts'
   | 'coupons'
@@ -258,6 +261,10 @@ const TAB_TITLES: Record<AdminWorkspaceTab, { title: string; subtitle: string }>
   orders: {
     title: 'طلبات الشحن',
     subtitle: 'الأولوية بالوقت (الأول فالأول) — معاينة ثابتة للإيصال وإرسال بطاقة التمام بضغطة زر',
+  },
+  ai_team: {
+    title: 'فريق الوكلاء الذكي (AI Agents)',
+    subtitle: 'موظفو الذكاء الاصطناعي لمراجعة الإيصالات، التسويق والعروض، تصدر بحث جوجل (SEO)، ومراقبة أخطاء المتجر',
   },
   prices: {
     title: 'الأسعار والباقات والألعاب',
@@ -1102,6 +1109,7 @@ export function AdminDashboardView({
           icon: ClipboardList,
           badge: analytics.allPending > 0 ? analytics.allPending : undefined,
         },
+        { id: 'ai_team', label: 'فريق الوكلاء الذكي', icon: Bot },
       ],
     },
     {
@@ -2809,6 +2817,19 @@ export function AdminDashboardView({
                 </div>
               </aside>
             </section>
+          )}
+
+          {adminTab === 'ai_team' && (
+            <AdminAiAgentsHub
+              orders={orders}
+              coupons={coupons}
+              reviews={reviews}
+              storeSettings={storeSettings}
+              siteContent={siteContent}
+              onJumpToOrder={handleJumpToOrder}
+              onSaveCoupon={onSaveCoupon}
+              onSaveSiteContent={onSaveSiteContent}
+            />
           )}
         </div>
       </main>

@@ -1,0 +1,45 @@
+name: QA & Auto-Audit Agent (Typecheck, Rules, Tests & SEO)
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qa-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript typecheck
+        run: npm run lint
+
+      - name: Firestore Security Rules lint
+        run: npm run rules:lint
+
+      - name: Run unit & discovery tests
+        run: npm test
+
+      - name: Production build (with SEO & image optimization)
+        env:
+          VITE_STATIC_HOST: "true"
+        run: npm run build
+
+      - name: Run QA & SEO integrity audit
+        run: npm run agent:qa

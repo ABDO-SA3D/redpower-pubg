@@ -1,0 +1,39 @@
+name: SEO Dominance Agent (Auto Landing Pages & Sitemap)
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  seo-refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run SEO Agent (Generate Landing Pages, Sitemap & llms.txt)
+        run: npm run agent:seo
+
+      - name: Verify SEO & Discovery Integrity
+        run: npm run agent:qa
+
+      - name: Commit and push updated SEO assets if changed
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "redpower-seo-agent[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/
+            git commit -m "chore(seo-agent): refresh crawlable SEO landing pages and sitemap"
+            git push
+          else
+            echo "SEO assets are already up to date."
+          fi
