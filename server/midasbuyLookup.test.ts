@@ -73,38 +73,38 @@ test('isSafeExternalLookupUrl blocks localhost, private ranges, and non-HTTPS UR
   assert.equal(isSafeExternalLookupUrl('https://10.0.0.5/api'), false);
 });
 
-test('parseMidasbuyPriceCardsFromText extracts live Midasbuy Egypt UC packages, promo discounts, and increases', () => {
+test('parseMidasbuyPriceCardsFromText extracts exact live Midasbuy Egypt UC prices, 5.88% promo discounts, and increases', () => {
   const parsed = parseMidasbuyPriceCardsFromText([
-    '60 UC EGP 50.99',
-    '300 + 25 UC EGP 254.99',
-    '600 + 60 UC 509.99 EGP',
-    '1500 + 300 UC 1,274.99 ج.م',
+    '60 UC EGP 52.05',
+    '300 + 25 UC EGP 260.25',
+    '600 + 60 UC 520.50 EGP',
+    '1500 + 300 UC 1,301.25 ج.م',
   ]);
 
   assert.equal(parsed.length, 4);
   assert.deepEqual(
     parsed.map((p) => [p.packageId, p.priceEgp]),
     [
-      ['uc-60', 51],
-      ['uc-325', 255],
-      ['uc-660', 510],
-      ['uc-1800', 1275],
+      ['uc-60', 52.05],
+      ['uc-325', 260.25],
+      ['uc-660', 520.5],
+      ['uc-1800', 1301.25],
     ],
   );
   assert.equal(summarizeMidasbuyLiveItems(parsed).priceChangeStatus, 'normal');
 
-  // Verify promo discount auto-detection from strikethrough original + sale price & -10% badge
+  // Verify exact decimal promo auto-detection (48.99 EGP with -5.88% promo!)
   const discounted = parseMidasbuyPriceCardsFromText([
-    '60 UC -10% EGP 50.99 EGP 45.89',
-    '600 + 60 UC 10% OFF EGP 509.99 EGP 458.99',
+    '60 UC -5.88% EGP 52.05 EGP 48.99',
+    '600 + 60 UC 5.88% OFF EGP 520.50 EGP 489.90',
   ]);
   assert.equal(discounted.length, 2);
-  assert.equal(discounted[0].priceEgp, 46);
-  assert.equal(discounted[0].originalPriceEgp, 51);
-  assert.equal(discounted[0].discountPct, 10);
+  assert.equal(discounted[0].priceEgp, 48.99);
+  assert.equal(discounted[0].originalPriceEgp, 52.05);
+  assert.equal(discounted[0].discountPct, 5.88);
   const promoSummary = summarizeMidasbuyLiveItems(discounted);
   assert.equal(promoSummary.priceChangeStatus, 'discount_detected');
-  assert.equal(promoSummary.detectedGlobalDiscountPct, 10);
+  assert.equal(promoSummary.detectedGlobalDiscountPct, 5.88);
 });
 
 test('parseCompetitorHtmlPrices extracts EGP UC prices from competitor JSON-LD and HTML text', () => {

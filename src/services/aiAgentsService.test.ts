@@ -122,14 +122,19 @@ test('analyzeCompetitivePricing computes net profit for InstaPay and Wallets and
   assert.ok(pack660.netProfitInstapayEgp > pack660.netProfitWalletEgp, 'InstaPay net profit should exceed wallet net profit after cashout fee');
   assert.ok(pack660.recommendedPriceEgp > pack660.midasbuyCostEgp, 'Recommended price must always protect profit above Midasbuy cost');
 
-  // Verify Midasbuy 10% promo discount reduces effective cost & increases net profit
+  // Verify Midasbuy exact decimal promo (48.99 EGP & 5.88% auto-detected) and higher 10% promo
+  const pack60 = rows.find((r) => r.packageId === 'uc-60');
+  assert.ok(pack60);
+  assert.equal(pack60.midasbuyCostEgp, 48.99);
+  assert.equal(pack60.midasbuyDiscountPct, 5.88);
+
   const promoRows = analyzeCompetitivePricing(DEFAULT_MARKET_INTEL, DEFAULT_SITE_CONTENT, {
     ...DEFAULT_PRICING_SETTINGS,
     midasbuyDiscountPct: 10,
   });
   const promo660 = promoRows.find((r) => r.packageId === 'uc-660');
   assert.ok(promo660);
-  assert.equal(promo660.midasbuyCostEgp, Math.round(promo660.baseMidasbuyCostEgp * 0.9));
+  assert.equal(promo660.midasbuyCostEgp, Math.round(promo660.baseMidasbuyCostEgp * 0.9 * 100) / 100);
   assert.ok(promo660.netProfitInstapayEgp > pack660.netProfitInstapayEgp);
 });
 
@@ -209,20 +214,8 @@ test('multi-competitor analytics scales across 20+ to 100+ stores with P25, Medi
   const merged = mergeAllCompetitors(DEFAULT_MARKET_INTEL.competitors, bulkParsed);
   assert.equal(merged.length, 105);
 
-  // Verify live detected 10% Midasbuy promo auto-applies & generates promo alert
-  const promoIntel = {
-    ...DEFAULT_MARKET_INTEL,
-    midasbuyOfficial: {
-      url: 'https://www.midasbuy.com/midasbuy/eg/buy/pubgm',
-      httpStatus: 200,
-      reachable: true,
-      checkedAt: new Date().toISOString(),
-      detectedGlobalDiscountPct: 10,
-      priceChangeStatus: 'discount_detected' as const,
-      liveItemsCount: 6,
-    },
-  };
-  const promoRows = analyzeCompetitivePricing(promoIntel, DEFAULT_SITE_CONTENT, {
+  // Verify automatic 5.88% Midasbuy promo applies out-of-the-box & generates promo alert
+  const promoRows = analyzeCompetitivePricing(DEFAULT_MARKET_INTEL, DEFAULT_SITE_CONTENT, {
     ...DEFAULT_PRICING_SETTINGS,
     autoApplyDetectedPromo: true,
     midasbuyDiscountPct: 0,
@@ -230,13 +223,13 @@ test('multi-competitor analytics scales across 20+ to 100+ stores with P25, Medi
   const p660 = promoRows.find((r) => r.packageId === 'uc-660');
   assert.ok(p660);
   assert.equal(p660.competitorCount, 20);
-  assert.equal(p660.midasbuyDiscountPct, 10);
-  assert.equal(p660.midasbuyCostEgp, Math.round(510 * 0.9));
+  assert.equal(p660.midasbuyDiscountPct, 5.88);
+  assert.equal(p660.midasbuyCostEgp, 489.9);
   assert.ok(p660.competitorP25Egp > 0 && p660.competitorMedianEgp >= p660.competitorP25Egp);
   assert.ok(p660.redPowerMarketRank >= 1 && p660.redPowerMarketRank <= 21);
 
   const promoAlerts = buildMarketPriceAlerts({
-    marketIntel: promoIntel,
+    marketIntel: DEFAULT_MARKET_INTEL,
     pricingRows: promoRows,
     settings: { ...DEFAULT_PRICING_SETTINGS, autoApplyDetectedPromo: true },
     allCompetitors: DEFAULT_COMPETITOR_DIRECTORY,
@@ -248,12 +241,12 @@ test('multi-competitor analytics scales across 20+ to 100+ stores with P25, Medi
     ...DEFAULT_SITE_CONTENT,
     packageOverrides: {
       ...(DEFAULT_SITE_CONTENT.packageOverrides ?? {}),
-      'uc-660': { priceEgp: 490 },
+      'uc-660': { priceEgp: 460 },
     },
   };
   const prevBaseline = {
     savedAt: new Date().toISOString(),
-    midasbuyCostsByPack: { 'uc-660': 490 },
+    midasbuyCostsByPack: { 'uc-660': 470 },
     detectedDiscountPct: 0,
   };
   const lossRows = analyzeCompetitivePricing(

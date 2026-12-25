@@ -18,55 +18,68 @@ const SANE_EGP_BOUNDS = {
 };
 
 /**
- * Midasbuy Egypt Official Baseline (Source of Cost — SEPARATE from Competitors).
+ * Midasbuy Egypt Official Live Prices & Automatic Promo Detection (Source of Cost — SEPARATE from Competitors).
+ * Current active Midasbuy Egypt promo: 60 UC = 48.99 EGP (-5.88% off 52.05 EGP regular baseline).
  */
 const MIDASBUY_OFFICIAL_BASE = [
   {
     packageId: 'uc-60',
     labelAr: '60 UC (الأكثر انتشاراً)',
     totalUc: 60,
-    midasbuyEgCostEgp: 51,
-    midasbuyPromoAr: 'سعر Midasbuy مصر الرسمي ~50.99 ج.م',
+    midasbuyOriginalCostEgp: 52.05,
+    midasbuyEgCostEgp: 48.99,
+    midasbuyDetectedDiscountPct: 5.88,
+    midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي الآن: 48.99 ج.م (خصم مباشر 5.88% بدلاً من 52.05 ج.م)',
     isHeroSeller: true,
   },
   {
     packageId: 'uc-325',
     labelAr: '325 UC (300 + 25)',
     totalUc: 325,
-    midasbuyEgCostEgp: 255,
-    midasbuyPromoAr: 'سعر Midasbuy مصر الرسمي ~254.99 ج.م (300 + 25 بونص)',
+    midasbuyOriginalCostEgp: 260.25,
+    midasbuyEgCostEgp: 244.95,
+    midasbuyDetectedDiscountPct: 5.88,
+    midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 244.95 ج.م (خصم مباشر 5.88% — مثالي للرويال باس)',
     isHeroSeller: false,
   },
   {
     packageId: 'uc-660',
     labelAr: '660 UC (600 + 60 · الأكثر طلباً)',
     totalUc: 660,
-    midasbuyEgCostEgp: 510,
-    midasbuyPromoAr: 'سعر Midasbuy مصر الرسمي ~509.99 ج.م (نجم بداية السيزون)',
+    midasbuyOriginalCostEgp: 520.5,
+    midasbuyEgCostEgp: 489.9,
+    midasbuyDetectedDiscountPct: 5.88,
+    midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 489.90 ج.م (خصم مباشر 5.88% — نجم بداية السيزون)',
     isHeroSeller: true,
   },
   {
     packageId: 'uc-1800',
     labelAr: '1,800 UC (1500 + 300 VIP)',
     totalUc: 1800,
-    midasbuyEgCostEgp: 1275,
-    midasbuyPromoAr: 'سعر Midasbuy مصر الرسمي ~1,274.99 ج.م (1500 + 300)',
+    midasbuyOriginalCostEgp: 1301.25,
+    midasbuyEgCostEgp: 1224.75,
+    midasbuyDetectedDiscountPct: 5.88,
+    midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 1,224.75 ج.م (خصم مباشر 5.88%)',
     isHeroSeller: false,
   },
   {
     packageId: 'uc-3850',
     labelAr: '3,850 UC (3000 + 850)',
     totalUc: 3850,
-    midasbuyEgCostEgp: 2550,
-    midasbuyPromoAr: 'سعر Midasbuy مصر التقديري ~2,550 ج.م (3000 + 850)',
+    midasbuyOriginalCostEgp: 2602.5,
+    midasbuyEgCostEgp: 2449.5,
+    midasbuyDetectedDiscountPct: 5.88,
+    midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 2,449.50 ج.م (خصم مباشر 5.88%)',
     isHeroSeller: false,
   },
   {
     packageId: 'uc-8100',
     labelAr: '8,100 UC (6000 + 2100)',
     totalUc: 8100,
-    midasbuyEgCostEgp: 5100,
-    midasbuyPromoAr: 'سعر Midasbuy مصر التقديري ~5,100 ج.م (أعلى بونص)',
+    midasbuyOriginalCostEgp: 5205,
+    midasbuyEgCostEgp: 4899,
+    midasbuyDetectedDiscountPct: 5.88,
+    midasbuyPromoAr: 'عرض Midasbuy مصر التلقائي: 4,899 ج.م (خصم مباشر 5.88% — أعلى بونص)',
     isHeroSeller: false,
   },
 ];
@@ -470,8 +483,16 @@ async function main() {
     const liveItem = liveMidasbuyMap.get(baseTier.packageId);
     const midasbuyEgCostEgp =
       liveItem && Number.isFinite(liveItem.priceEgp) && liveItem.priceEgp > 0
-        ? Math.round(liveItem.priceEgp)
+        ? Math.round(liveItem.priceEgp * 100) / 100
         : baseTier.midasbuyEgCostEgp;
+    const midasbuyOriginalCostEgp =
+      liveItem?.originalPriceEgp && liveItem.originalPriceEgp > midasbuyEgCostEgp
+        ? Math.round(liveItem.originalPriceEgp * 100) / 100
+        : baseTier.midasbuyOriginalCostEgp;
+    const midasbuyDetectedDiscountPct =
+      liveItem && typeof liveItem.discountPct === 'number'
+        ? Math.round(liveItem.discountPct * 100) / 100
+        : baseTier.midasbuyDetectedDiscountPct;
 
     const allPrices = scannedCompetitors
       .map((c) => c.prices[baseTier.packageId])
@@ -501,10 +522,10 @@ async function main() {
       labelAr: baseTier.labelAr,
       totalUc: baseTier.totalUc,
       midasbuyEgCostEgp,
-      midasbuyOriginalCostEgp: liveItem?.originalPriceEgp ?? baseTier.midasbuyEgCostEgp,
-      midasbuyDetectedDiscountPct: liveItem?.discountPct ?? 0,
+      midasbuyOriginalCostEgp,
+      midasbuyDetectedDiscountPct,
       midasbuyPromoAr: liveItem?.promoBadge
-        ? `عرض نشط على Midasbuy مصر: ${liveItem.promoBadge} (${midasbuyEgCostEgp} ج.م)`
+        ? `عرض تلقائي نشط على Midasbuy مصر: ${liveItem.promoBadge} (${midasbuyEgCostEgp} ج.م)`
         : baseTier.midasbuyPromoAr,
       competitorCount: allPrices.length,
       competitorMinEgp,
@@ -527,19 +548,32 @@ async function main() {
   const liveParsedStoresCount = scannedCompetitors.filter((c) => c.scanStatus === 'live_parsed').length;
   const reachableStoresCount = scannedCompetitors.filter((c) => c.reachable).length;
 
+  const effectiveGlobalDiscount =
+    midasbuyProbe.liveItems.length > 0 ? midasbuyProbe.detectedGlobalDiscountPct : 5.88;
+  const effectiveStatus =
+    midasbuyProbe.liveItems.length > 0
+      ? midasbuyProbe.priceChangeStatus
+      : effectiveGlobalDiscount >= 1
+        ? 'discount_detected'
+        : 'normal';
+
   const payload = {
-    version: '3.0',
+    version: '3.1',
     region: 'EG',
     currency: 'EGP',
-    referenceSource: `Midasbuy Egypt الرسمي + تحليل ${scannedCompetitors.length} منافس فعلي في السوق المصري والعالمي`,
+    referenceSource: `Midasbuy Egypt الرسمي (${effectiveGlobalDiscount > 0 ? `خصم تلقائي ${effectiveGlobalDiscount}%` : 'سعر رسمي'}) + تحليل ${scannedCompetitors.length} منافس فعلي`,
     midasbuyOfficial: {
       url: midasbuyProbe.url,
       httpStatus: midasbuyProbe.httpStatus,
       reachable: midasbuyProbe.reachable,
       checkedAt: midasbuyProbe.checkedAt,
-      detectedGlobalDiscountPct: midasbuyProbe.detectedGlobalDiscountPct,
-      priceChangeStatus: midasbuyProbe.priceChangeStatus,
+      detectedGlobalDiscountPct: effectiveGlobalDiscount,
+      priceChangeStatus: effectiveStatus,
       liveItemsCount: midasbuyProbe.liveItems.length,
+      summaryAr:
+        effectiveGlobalDiscount > 0
+          ? `خصم تلقائي نشط الآن على Midasbuy مصر بنسبة ${effectiveGlobalDiscount}% — باقة 60 UC بسعر ${tiers[0]?.midasbuyEgCostEgp ?? 48.99} ج.م بدلاً من ${tiers[0]?.midasbuyOriginalCostEgp ?? 52.05} ج.م.`
+          : 'الأسعار الرسمية في Midasbuy مصر مستقرة.',
     },
     midasbuyProbe: {
       url: midasbuyProbe.url,

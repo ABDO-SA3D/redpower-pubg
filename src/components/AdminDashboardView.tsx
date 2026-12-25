@@ -1228,12 +1228,29 @@ export function AdminDashboardView({
                           className={`h-[17px] w-[17px] shrink-0 ${
                             active
                               ? 'text-white'
-                              : 'text-[#6C7689] group-hover:text-[#14171F] dark:text-[#848FA3] dark:group-hover:text-white'
+                              : item.id === 'ai_team'
+                                ? 'text-[#B5141C]'
+                                : 'text-[#6C7689] group-hover:text-[#14171F] dark:text-[#848FA3] dark:group-hover:text-white'
                           }`}
                           strokeWidth={1.95}
                         />
                         {!compact && <span className="truncate">{item.label}</span>}
                       </span>
+                      {!compact && item.id === 'ai_team' && (
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-black tracking-wide ${
+                            active
+                              ? 'border border-[#DFB962]/55 bg-white/15 text-[#FCE7B2] shadow-[0_0_14px_rgba(223,185,98,0.55)]'
+                              : 'border border-[#B5141C]/35 bg-gradient-to-l from-[#B5141C]/15 via-[#DFB962]/15 to-[#B5141C]/15 text-[#B5141C] shadow-[0_0_12px_rgba(181,20,28,0.28)] dark:text-[#DFB962]'
+                          }`}
+                        >
+                          <span className="relative flex h-1.5 w-1.5">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#DFB962] opacity-85" />
+                            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#DFB962]" />
+                          </span>
+                          <span>AI LIVE</span>
+                        </span>
+                      )}
                       {!compact && item.badge !== undefined && (
                         <span
                           className={`tabular-nums rounded-md px-2 py-0.5 text-[10.5px] font-extrabold ${
@@ -1391,9 +1408,20 @@ export function AdminDashboardView({
                   <Menu className="h-5 w-5" />
                 </button>
                 <div>
-                  <h1 className="font-display text-lg font-extrabold text-[#14171F] sm:text-xl dark:text-[#F2F4F8]">
-                    {activeMeta.title}
-                  </h1>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="font-display text-lg font-extrabold text-[#14171F] sm:text-xl dark:text-[#F2F4F8]">
+                      {activeMeta.title}
+                    </h1>
+                    {adminTab === 'ai_team' && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DFB962]/50 bg-gradient-to-l from-[#B5141C] to-[#8C0C10] px-2.5 py-0.5 text-[10px] font-black text-[#FCE7B2] shadow-[0_0_18px_rgba(181,20,28,0.45)]">
+                        <span className="relative flex h-2 w-2">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#DFB962] opacity-85" />
+                          <span className="relative inline-flex h-2 w-2 rounded-full bg-[#DFB962]" />
+                        </span>
+                        <span>شغّال لايف · AI LIVE</span>
+                      </span>
+                    )}
+                  </div>
                   <p className="mt-0.5 text-[11.5px] text-[#6C7689] dark:text-[#848FA3]">
                     {activeMeta.subtitle}
                   </p>

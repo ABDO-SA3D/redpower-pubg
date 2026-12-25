@@ -68,12 +68,12 @@ const KNOWN_UC_TOTAL_TO_PACKAGE_ID: Readonly<Record<number, string>> = {
 };
 
 const OFFICIAL_EGYPT_BASELINE_EGP: Readonly<Record<string, number>> = {
-  'uc-60': 51,
-  'uc-325': 255,
-  'uc-660': 510,
-  'uc-1800': 1275,
-  'uc-3850': 2550,
-  'uc-8100': 5100,
+  'uc-60': 52.05,
+  'uc-325': 260.25,
+  'uc-660': 520.5,
+  'uc-1800': 1301.25,
+  'uc-3850': 2602.5,
+  'uc-8100': 5205,
 };
 
 const SANE_EGP_BOUNDS_BY_PACK: Readonly<Record<string, [number, number]>> = {
@@ -102,7 +102,7 @@ export function parseMidasbuyPriceCardsFromText(
     let m: RegExpExecArray | null;
     while ((m = priceRegex.exec(clean)) !== null) {
       const rawPriceNum = (m[1] || m[2] || '').replace(/,/g, '');
-      const val = Math.round(Number(rawPriceNum));
+      const val = Math.round(Number(rawPriceNum) * 100) / 100;
       if (Number.isFinite(val) && val >= 20 && val <= 25000) {
         matchedPrices.push(val);
         stripped = stripped.replace(m[0], ' ');
@@ -110,20 +110,21 @@ export function parseMidasbuyPriceCardsFromText(
     }
     if (matchedPrices.length === 0) continue;
 
-    // If multiple prices exist (e.g., original strikethrough 509.99 + discounted 458.99), lower is active price
+    // If multiple prices exist (e.g., original strikethrough 52.05 + discounted 48.99), lower is active price
     const sortedPrices = [...matchedPrices].sort((a, b) => a - b);
     const priceEgp = sortedPrices[0];
-    let originalPriceEgp = sortedPrices.length > 1 && sortedPrices[sortedPrices.length - 1] > priceEgp
-      ? sortedPrices[sortedPrices.length - 1]
-      : undefined;
+    let originalPriceEgp =
+      sortedPrices.length > 1 && sortedPrices[sortedPrices.length - 1] > priceEgp
+        ? sortedPrices[sortedPrices.length - 1]
+        : undefined;
 
-    // Detect explicit promo badge like "-10%", "10% OFF", "خصم 10%"
+    // Detect explicit promo badge like "-5.88%", "-10%", "10% OFF", "خصم 5.88%"
     const promoMatch =
-      /(?:-\s*(\d{1,2})\s*%|(\d{1,2})\s*%\s*(?:OFF|خصم|تخفيض)|(?:OFF|خصم|تخفيض)\s*(\d{1,2})\s*%)/i.exec(
+      /(?:-\s*(\d{1,2}(?:\.\d{1,2})?)\s*%|(\d{1,2}(?:\.\d{1,2})?)\s*%\s*(?:OFF|خصم|تخفيض)|(?:OFF|خصم|تخفيض)\s*(\d{1,2}(?:\.\d{1,2})?)\s*%)/i.exec(
         stripped,
       );
     const explicitDiscountPct = promoMatch
-      ? Number(promoMatch[1] || promoMatch[2] || promoMatch[3] || 0)
+      ? Math.round(Number(promoMatch[1] || promoMatch[2] || promoMatch[3] || 0) * 100) / 100
       : 0;
     const promoBadge = promoMatch ? promoMatch[0].trim() : undefined;
 
@@ -150,13 +151,13 @@ export function parseMidasbuyPriceCardsFromText(
     if (bounds && (priceEgp < bounds[0] || priceEgp > bounds[1])) continue;
 
     const baseline = OFFICIAL_EGYPT_BASELINE_EGP[packageId];
-    if (!originalPriceEgp && baseline && priceEgp <= baseline * 0.96) {
+    if (!originalPriceEgp && baseline && priceEgp <= baseline * 0.985) {
       originalPriceEgp = baseline;
     }
 
     const computedDiscountPct =
       originalPriceEgp && originalPriceEgp > priceEgp
-        ? Math.round(((originalPriceEgp - priceEgp) / originalPriceEgp) * 100)
+        ? Math.round(((originalPriceEgp - priceEgp) / originalPriceEgp) * 10000) / 100
         : 0;
     const discountPct = Math.max(
       0,
@@ -172,7 +173,7 @@ export function parseMidasbuyPriceCardsFromText(
         priceEgp,
         originalPriceEgp,
         discountPct,
-        promoBadge: promoBadge || (discountPct >= 3 ? `خصم ${discountPct}%` : undefined),
+        promoBadge: promoBadge || (discountPct >= 1 ? `خصم ${discountPct}%` : undefined),
         rawLabel: clean.slice(0, 90),
       });
     }
@@ -194,7 +195,7 @@ export function summarizeMidasbuyLiveItems(items: readonly MidasbuyLivePriceItem
     };
   }
 
-  const positiveDiscounts = items.map((i) => i.discountPct).filter((d) => d >= 3).sort((a, b) => a - b);
+  const positiveDiscounts = items.map((i) => i.discountPct).filter((d) => d >= 1).sort((a, b) => a - b);
   const detectedGlobalDiscountPct =
     positiveDiscounts.length > 0
       ? positiveDiscounts[Math.floor(positiveDiscounts.length / 2)]
@@ -202,14 +203,14 @@ export function summarizeMidasbuyLiveItems(items: readonly MidasbuyLivePriceItem
 
   const increasedCount = items.filter((item) => {
     const base = OFFICIAL_EGYPT_BASELINE_EGP[item.packageId];
-    return Boolean(base && item.priceEgp >= Math.round(base * 1.04));
+    return Boolean(base && item.priceEgp >= Math.round(base * 1.04 * 100) / 100);
   }).length;
 
-  if (detectedGlobalDiscountPct >= 3) {
+  if (detectedGlobalDiscountPct >= 1) {
     return {
       detectedGlobalDiscountPct,
       priceChangeStatus: 'discount_detected',
-      summaryAr: `تم اكتشاف خصم فعلي بنسبة ${detectedGlobalDiscountPct}% على Midasbuy مصر (${positiveDiscounts.length} باقات مخفضة الآن).`,
+      summaryAr: `تم اكتشاف خصم تلقائي بنسبة ${detectedGlobalDiscountPct}% على Midasbuy مصر (${positiveDiscounts.length} باقات مخفضة الآن).`,
     };
   }
 

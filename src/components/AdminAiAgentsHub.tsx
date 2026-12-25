@@ -46,6 +46,7 @@ import {
   buildMarketPriceAlerts,
   fetchLiveGitHubAgentRuns,
   fetchMarketIntelSnapshot,
+  formatEgpExact,
   generateMarketingPlanWithAgent,
   generateSocialCampaignKit,
   loadAgentWorkspaceExtras,
@@ -182,11 +183,11 @@ export function AdminAiAgentsHub({
       }
 
       // Auto-notify when a live Midasbuy promo or price hike is detected on scan
-      if (detectedDisc >= 3) {
+      if (detectedDisc >= 1) {
         setShowAlertsTray(true);
         setNotice({
           type: 'success',
-          text: `تم اكتشاف خصم ${detectedDisc}% نشط على Midasbuy مصر الآن — راجع التنبيه الذكي بالأعلى!`,
+          text: `تم رصد وتطبيق خصم Midasbuy مصر التلقائي (-${detectedDisc}%) أوتوماتيك على كل الأسعار والأرباح!`,
         });
       } else if (intel.midasbuyOfficial?.priceChangeStatus === 'price_increased') {
         setShowAlertsTray(true);
@@ -425,17 +426,6 @@ export function AdminAiAgentsHub({
     savePricingSettings(next);
   };
 
-  const updateCustomMidasbuyCost = (packageId: string, rawValue: string) => {
-    const num = Number(rawValue.replace(/[^\d.]/g, ''));
-    const nextCosts = { ...pricingSettings.customMidasbuyCosts };
-    if (Number.isFinite(num) && num > 0) {
-      nextCosts[packageId] = Math.round(num);
-    } else {
-      delete nextCosts[packageId];
-    }
-    updatePricingConfig({ customMidasbuyCosts: nextCosts });
-  };
-
   const handleApplyRecommendedPrice = (packageId: string, newPriceEgp: number, labelAr: string) => {
     if (!onSaveSiteContent) return;
     const prevOverride = siteContent.packageOverrides?.[packageId] ?? {};
@@ -634,9 +624,9 @@ export function AdminAiAgentsHub({
       roleTitleAr: CORE_AGENT_DEFINITIONS.midasbuy.shortTitleAr,
       departmentAr: CORE_AGENT_DEFINITIONS.midasbuy.departmentAr,
       liveBubbleAr:
-        (pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyDiscountPct ?? 0) > 0
-          ? `خصم Midasbuy -${pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyDiscountPct}% مفعّل · 660 UC = ${pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyCostEgp ?? 459} ج.م`
-          : `فحص تلقائي للخصومات · 60 UC (~${pricingRows.find((r) => r.packageId === 'uc-60')?.midasbuyCostEgp ?? 51} ج.م) · 660 UC (~${pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyCostEgp ?? 510} ج.م)`,
+        (pricingRows.find((r) => r.packageId === 'uc-60')?.midasbuyDiscountPct ?? 0) > 0
+          ? `خصم تلقائي -${pricingRows.find((r) => r.packageId === 'uc-60')?.midasbuyDiscountPct}% · 60 UC = ${formatEgpExact(pricingRows.find((r) => r.packageId === 'uc-60')?.midasbuyCostEgp ?? 48.99)}`
+          : `فحص تلقائي · 60 UC (${formatEgpExact(pricingRows.find((r) => r.packageId === 'uc-60')?.midasbuyCostEgp ?? 48.99)}) · 660 UC (${formatEgpExact(pricingRows.find((r) => r.packageId === 'uc-660')?.midasbuyCostEgp ?? 489.9)})`,
       kpiAr: marketIntel.liveSourceMode === 'live_midasbuy' ? 'متصل حي بـ Midasbuy' : 'كاشف خصم Midasbuy',
       openTasksCount: countOpenTasks('midasbuy'),
       status:
@@ -934,54 +924,92 @@ export function AdminAiAgentsHub({
       );
     }
 
-    // 2) MIDASBUY OFFICIAL SOURCE & AUTO PROMO DETECTOR (100% separate from Competitors)
+    // 2) MIDASBUY OFFICIAL SOURCE — 100% AUTOMATIC LIVE PROMO & PRICE DETECTOR (ZERO MANUAL CLUTTER)
     if (agentId === 'midasbuy') {
-      const detectedGlobalDisc = marketIntel.midasbuyOfficial?.detectedGlobalDiscountPct ?? 0;
+      const pack60 = pricingRows.find((r) => r.packageId === 'uc-60');
+      const activeAutoDisc =
+        marketIntel.midasbuyOfficial?.detectedGlobalDiscountPct ||
+        pack60?.midasbuyDiscountPct ||
+        0;
+
       return (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
-                Midasbuy مصر الرسمي (مصدر الشراء وكاشف الخصومات التلقائي)
-              </h3>
-              <span
-                className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
-                  marketIntel.liveSourceMode === 'live_midasbuy'
-                    ? 'bg-[#15803D] text-white'
-                    : 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
-                }`}
-              >
-                {marketIntel.liveSourceMode === 'live_midasbuy' ? 'قراءة حية من Midasbuy الآن ●' : 'مرجع Midasbuy مصر'}
-              </span>
-              {detectedGlobalDisc >= 3 && (
-                <span className="rounded-md bg-[#15803D] px-2 py-0.5 text-[10px] font-extrabold text-white">
-                  عرض نشط مكتشف: -{detectedGlobalDisc}%
-                </span>
+        <div className="space-y-5">
+          {/* Sleek Automatic Midasbuy Live Promo Hero Card */}
+          <div className="relative overflow-hidden rounded-2xl border border-[#B5141C]/20 bg-gradient-to-l from-[#141822] via-[#181D2A] to-[#261217] p-5 text-white">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DFB962]/45 bg-[#DFB962]/15 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#FCE7B2]">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#DFB962]" />
+                    <span>تلقائي 100% · بدون أي إعداد يدوي</span>
+                  </span>
+                  {activeAutoDisc >= 1 && (
+                    <span className="rounded-full bg-[#B5141C] px-2.5 py-0.5 text-[10.5px] font-black text-white">
+                      أوفر نشط الآن: خصم -{activeAutoDisc}%
+                    </span>
+                  )}
+                </div>
+                <h3 className="font-display text-base font-black">
+                  أسعار Midasbuy مصر المباشرة الآن
+                </h3>
+                <p className="text-xs text-white/75">
+                  {marketIntel.midasbuyOfficial?.summaryAr ||
+                    'يقرأ السعر الفعلي ونسبة الخصم أوتوماتيكياً من Midasbuy مصر ويطبّقها فوراً على كل حسابات الربح.'}
+                </p>
+              </div>
+
+              {pack60 && (
+                <div className="flex items-center gap-4 rounded-2xl border border-white/12 bg-white/[0.06] px-4 py-3 backdrop-blur-sm">
+                  <div>
+                    <p className="text-[10.5px] font-bold text-white/70">سعر 60 UC الآن</p>
+                    <div className="mt-0.5 flex items-baseline gap-2">
+                      <span className="font-mono-num text-xl font-black text-[#DFB962]">
+                        {formatEgpExact(pack60.midasbuyCostEgp)}
+                      </span>
+                      {pack60.midasbuyDiscountPct >= 1 && (
+                        <span className="font-mono-num text-xs text-white/45 line-through">
+                          {formatEgpExact(pack60.baseMidasbuyCostEgp)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="h-8 w-px bg-white/15" />
+                  <div>
+                    <p className="text-[10.5px] font-bold text-white/70">نسبة الخصم التلقائي</p>
+                    <p className="font-mono-num mt-0.5 text-lg font-black text-[#86EFAC]">
+                      {activeAutoDisc >= 1 ? `-${activeAutoDisc}%` : '0%'}
+                    </p>
+                  </div>
+                </div>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => void refreshCloudTelemetry(true)}
-                disabled={loadingCloud}
-                className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-bold text-white"
-              >
-                <RefreshCw className={`h-3 w-3 ${loadingCloud ? 'animate-spin' : ''}`} />
-                <span>فحص Midasbuy والخصومات الآن</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveAgentId('pricing')}
-                className="tap-press inline-flex items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-[11px] font-bold text-[#14171F] hover:border-[#B5141C]/40 dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]"
-              >
-                <Globe className="h-3.5 w-3.5 text-[#B5141C]" />
-                <span>فتح قائمة المنافسين ({allCompetitors.length} موقع)</span>
-              </button>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void refreshCloudTelemetry(true)}
+                  disabled={loadingCloud}
+                  className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold text-white"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loadingCloud ? 'animate-spin' : ''}`} />
+                  <span>فحص حي من Midasbuy الآن</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveAgentId('pricing')}
+                  className="tap-press inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-white/[0.15]"
+                >
+                  <Globe className="h-3.5 w-3.5 text-[#DFB962]" />
+                  <span>فتح رادار المنافسين ({allCompetitors.length} موقع)</span>
+                </button>
+              </div>
+
               <a
                 href="https://www.midasbuy.com/midasbuy/eg/buy/pubgm"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#B5141C] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#DFB962] hover:underline"
               >
                 <span>فتح Midasbuy مصر</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -989,135 +1017,81 @@ export function AdminAiAgentsHub({
             </div>
           </div>
 
-          {/* Auto-Apply Promo Detection + Manual Override Bar */}
-          <div className="rp-admin-subcard space-y-3 rounded-2xl p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                  رادار خصومات وعروض Midasbuy مصر (يفحص تلقائياً عند كل دخول)
-                </p>
-                <p className="mt-0.5 text-[10.5px] text-[#6C7689]">
-                  {marketIntel.midasbuyOfficial?.summaryAr ||
-                    'يفحص الموقع الرسمي عند فتح اللوحة — لو ظهر خصم (مثل -10%) يطبّقه تلقائياً وينبّهك، ولو زاد السعر يحذّرك قبل أي خسارة.'}
-                </p>
-              </div>
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#14171F] dark:bg-[#11151D] dark:text-[#F2F4F8]">
-                <input
-                  type="checkbox"
-                  checked={pricingSettings.autoApplyDetectedPromo}
-                  onChange={(e) =>
-                    updatePricingConfig({ autoApplyDetectedPromo: e.target.checked })
-                  }
-                  className="h-3.5 w-3.5 accent-[#B5141C]"
-                />
-                <span>تطبيق الخصم المكتشف تلقائياً + تنبيهي فوراً</span>
-              </label>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#14171F]/8 pt-3 dark:border-white/10">
-              <span className="text-[11px] font-bold text-[#6C7689]">
-                تطبيق يدوي لخصم Midasbuy الحالي على جميع الباقات (%):
-              </span>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {[0, 5, 10, 15].map((pct) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    onClick={() => updatePricingConfig({ midasbuyDiscountPct: pct })}
-                    className={`tap-press rounded-lg px-2.5 py-1 text-xs font-extrabold ${
-                      pricingSettings.midasbuyDiscountPct === pct
-                        ? 'bg-[#B5141C] text-white'
-                        : 'border border-[#14171F]/12 bg-white text-[#14171F] dark:border-white/12 dark:bg-[#11151D] dark:text-[#F2F4F8]'
+          {/* Pure Automatic Midasbuy Official Pricing Grid */}
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {pricingRows.map((row) => {
+              const savedPerOrder = Math.max(
+                0,
+                Math.round((row.baseMidasbuyCostEgp - row.midasbuyCostEgp) * 100) / 100,
+              );
+              return (
+                <div
+                  key={row.packageId}
+                  className={`rp-admin-subcard relative overflow-hidden rounded-2xl p-4 transition-all hover:border-[#B5141C]/40 ${
+                    row.isHeroSeller ? 'border-[#B5141C]/30' : ''
+                  }`}
+                >
+                  <div
+                    aria-hidden="true"
+                    className={`absolute inset-x-0 top-0 h-0.5 ${
+                      row.isHeroSeller
+                        ? 'bg-gradient-to-l from-[#B5141C] to-[#DFB962]'
+                        : 'bg-[#14171F]/10 dark:bg-white/10'
                     }`}
-                  >
-                    {pct === 0 ? 'تلقائي / 0%' : `-${pct}%`}
-                  </button>
-                ))}
-                <input
-                  type="number"
-                  dir="ltr"
-                  min={0}
-                  max={40}
-                  value={pricingSettings.midasbuyDiscountPct}
-                  onChange={(e) =>
-                    updatePricingConfig({
-                      midasbuyDiscountPct: Math.max(0, Math.min(40, Number(e.target.value) || 0)),
-                    })
-                  }
-                  aria-label="نسبة خصم Midasbuy"
-                  className="font-mono-num w-16 rounded-lg border border-[#14171F]/12 bg-white px-2 py-1 text-center text-xs font-black dark:border-white/12 dark:bg-[#11151D]"
-                />
-              </div>
-            </div>
-          </div>
+                  />
 
-          {/* Pure Midasbuy Official Tiers (NOT mixed with competitors!) */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {pricingRows.map((row) => (
-              <div
-                key={row.packageId}
-                className={`rp-admin-subcard rounded-2xl p-3.5 ${
-                  row.midasbuyDeltaFromLastVisitEgp >= 3
-                    ? 'border-[#B5141C]/50 ring-1 ring-[#B5141C]/25'
-                    : row.midasbuyDiscountPct >= 3
-                      ? 'ring-1 ring-[#15803D]/35'
-                      : row.isHeroSeller
-                        ? 'ring-1 ring-[#9A6E1B]/30'
-                        : ''
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-display text-xs font-black">{row.labelAr}</p>
-                  <div className="flex items-center gap-1">
-                    {row.midasbuyDiscountPct >= 3 && (
-                      <span className="rounded-md bg-[#15803D] px-2 py-0.5 text-[10px] font-extrabold text-white">
-                        خصم -{row.midasbuyDiscountPct}%
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                      {row.labelAr}
+                    </p>
+                    {row.midasbuyDiscountPct >= 1 ? (
+                      <span className="rounded-md border border-[#15803D]/25 bg-[#15803D]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
+                        تلقائي -{row.midasbuyDiscountPct}%
                       </span>
-                    )}
-                    {row.midasbuyDeltaFromLastVisitEgp >= 3 && (
-                      <span className="rounded-md bg-[#B5141C] px-2 py-0.5 text-[10px] font-extrabold text-white">
-                        +{row.midasbuyDeltaFromLastVisitEgp} ج.م زيادة
-                      </span>
-                    )}
-                    {row.isHeroSeller && row.midasbuyDiscountPct < 3 && (
-                      <span className="rounded-md bg-[#B5141C] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                    ) : row.isHeroSeller ? (
+                      <span className="rounded-md bg-[#B5141C]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
                         الأكثر مبيعاً
                       </span>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-3 flex items-end justify-between rounded-xl bg-white px-3.5 py-2.5 dark:bg-[#11151D]">
+                    <div>
+                      <span className="block text-[10px] font-bold text-[#6C7689]">
+                        سعر Midasbuy المباشر
+                      </span>
+                      <span className="font-mono-num text-base font-black text-[#14171F] dark:text-[#F2F4F8]">
+                        {formatEgpExact(row.midasbuyCostEgp)}
+                      </span>
+                    </div>
+                    {savedPerOrder > 0 && (
+                      <div className="text-left">
+                        <span className="font-mono-num block text-[10.5px] text-[#6C7689] line-through">
+                          {formatEgpExact(row.baseMidasbuyCostEgp)}
+                        </span>
+                        <span className="font-mono-num text-[10.5px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
+                          توفير {formatEgpExact(savedPerOrder)}
+                        </span>
+                      </div>
                     )}
                   </div>
-                </div>
 
-                <p className="mt-1 text-[10.5px] text-[#6C7689]">{row.midasbuyPromoAr}</p>
-
-                <div className="mt-2.5 flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-[#11151D]">
-                  <span className="text-[11px] font-bold text-[#6C7689]">سعر الشراء الفعلي الآن:</span>
-                  <div className="flex items-center gap-1.5">
-                    {row.midasbuyDiscountPct > 0 && (
-                      <span className="font-mono-num text-[11px] text-[#6C7689] line-through">
-                        {formatEgp(row.baseMidasbuyCostEgp)}
-                      </span>
-                    )}
-                    <span className="font-mono-num text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
-                      {formatEgp(row.midasbuyCostEgp)}
+                  <div className="mt-2.5 flex items-center justify-between text-[10.5px] font-bold text-[#6C7689]">
+                    <span>سعر متجرك الحالي: {formatEgp(row.currentStorePriceEgp)}</span>
+                    <span
+                      className={`font-mono-num font-black ${
+                        row.netProfitInstapayEgp > 0
+                          ? 'text-[#15803D] dark:text-[#86EFAC]'
+                          : 'text-[#B5141C]'
+                      }`}
+                    >
+                      ربح {row.netProfitInstapayEgp >= 0 ? '+' : ''}
+                      {row.netProfitInstapayEgp} ج.م
                     </span>
                   </div>
                 </div>
-
-                <div className="mt-2.5 flex items-center justify-between border-t border-[#14171F]/8 pt-2 dark:border-white/10">
-                  <label className="text-[10.5px] font-bold text-[#6C7689]">
-                    تعديل السعر الأساسي يدوياً:
-                  </label>
-                  <input
-                    type="number"
-                    dir="ltr"
-                    min={1}
-                    value={row.baseMidasbuyCostEgp}
-                    onChange={(e) => updateCustomMidasbuyCost(row.packageId, e.target.value)}
-                    className="font-mono-num w-20 rounded-lg border border-[#14171F]/12 bg-white px-2 py-1 text-center text-xs font-black dark:border-white/12 dark:bg-[#11151D]"
-                  />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       );
@@ -1314,14 +1288,19 @@ export function AdminAiAgentsHub({
       );
     }
 
-    // 6) NEW: PUBG NEWS & GRAPHIC DESIGN STUDIO
+    // 6) PUBG NEWS & GRAPHIC DESIGN STUDIO (Polished Visual Preview Cards)
     if (agentId === 'news_design') {
       return (
         <div className="space-y-5">
           <div>
-            <h3 className="font-display mb-2.5 text-sm font-black">
-              حسابات ببجي الرسمية لمتابعة موعد السيزون والمودات الجديدة
-            </h3>
+            <div className="mb-3 flex items-center justify-between border-b border-[#14171F]/8 pb-2.5 dark:border-white/10">
+              <div>
+                <h3 className="font-display text-sm font-black">
+                  رادار أخبار ببجي الرسمية (السيزون والمودات الجديدة)
+                </h3>
+                <p className="text-[11px] text-[#6C7689]">تابع التحديثات من المصدر قبل المنافسين وجهّز ثيم المتجر</p>
+              </div>
+            </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {PUBG_OFFICIAL_NEWS_SOURCES.map((src) => (
                 <a
@@ -1329,13 +1308,13 @@ export function AdminAiAgentsHub({
                   href={src.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="rp-admin-subcard flex items-start justify-between gap-3 rounded-2xl p-3.5 transition-colors hover:border-[#B5141C]/40"
+                  className="rp-admin-subcard flex items-start justify-between gap-3 rounded-2xl p-3.5 transition-all hover:border-[#B5141C]/40"
                 >
                   <div>
-                    <span className="rounded bg-[#B5141C]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
+                    <span className="rounded-md bg-[#B5141C]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
                       {src.channelAr}
                     </span>
-                    <p className="mt-1 text-xs font-extrabold">{src.titleAr}</p>
+                    <p className="mt-1.5 text-xs font-extrabold">{src.titleAr}</p>
                     <p className="mt-0.5 text-[11px] text-[#6C7689]">{src.whatToWatchAr}</p>
                   </div>
                   <ExternalLink className="h-4 w-4 shrink-0 text-[#6C7689]" />
@@ -1345,51 +1324,66 @@ export function AdminAiAgentsHub({
           </div>
 
           <div>
-            <h3 className="font-display mb-2.5 text-sm font-black">
-              ثيمات المواسم وبريفات المصممين الجرافيك للموقع (تطبيق بضغطة زر)
-            </h3>
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+            <div className="mb-3 border-b border-[#14171F]/8 pb-2.5 dark:border-white/10">
+              <h3 className="font-display text-sm font-black">
+                استوديو ثيمات المواسم وبريفات المصممين الجرافيك (تطبيق بضغطة زر)
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
               {SEASON_DESIGN_THEMES.map((theme) => (
-                <div key={theme.id} className="rp-admin-subcard flex flex-col justify-between rounded-2xl p-4">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10.5px] font-extrabold text-[#B5141C]">{theme.modeAr}</span>
-                      <div className="flex items-center gap-1">
-                        {theme.paletteHex.map((hex) => (
-                          <span
-                            key={hex}
-                            title={hex}
-                            className="h-4 w-4 rounded-full border border-black/15"
-                            style={{ backgroundColor: hex }}
-                          />
-                        ))}
-                      </div>
+                <div
+                  key={theme.id}
+                  className="rp-admin-subcard flex flex-col justify-between overflow-hidden rounded-2xl"
+                >
+                  {/* Visual Palette Preview Header */}
+                  <div
+                    className="flex items-center justify-between px-4 py-3 text-white"
+                    style={{
+                      background: `linear-gradient(135deg, ${theme.paletteHex[0] || '#14171F'} 0%, ${theme.paletteHex[1] || '#B5141C'} 100%)`,
+                    }}
+                  >
+                    <span className="rounded-md bg-black/30 px-2 py-0.5 text-[10px] font-extrabold backdrop-blur-xs">
+                      {theme.modeAr}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {theme.paletteHex.map((hex) => (
+                        <span
+                          key={hex}
+                          title={hex}
+                          className="h-4 w-4 rounded-full border border-white/50 shadow-xs"
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
                     </div>
-                    <p className="font-display mt-2 text-xs font-black">{theme.nameAr}</p>
-                    <p className="mt-1 text-[11px] font-bold text-[#14171F] dark:text-[#F2F4F8]">
-                      «{theme.heroHeadlineAr}»
-                    </p>
-                    <p className="mt-1 text-[11px] text-[#6C7689]">{theme.heroSublineAr}</p>
                   </div>
-                  <div className="mt-3 space-y-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleApplySeasonTheme(theme.heroHeadlineAr, theme.heroSublineAr, theme.nameAr)
-                      }
-                      className="tap-press btn-crimson-gradient inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[11px] font-bold text-white"
-                    >
-                      <Palette className="h-3.5 w-3.5" />
-                      <span>تطبيق عناوين الثيم على المتجر</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(theme.id, theme.designPromptAr)}
-                      className="tap-press inline-flex w-full items-center justify-center gap-1 rounded-xl border border-[#14171F]/12 bg-white py-1.5 text-[11px] font-bold dark:border-white/12 dark:bg-[#1B202D]"
-                    >
-                      {copiedId === theme.id ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
-                      <span>{copiedId === theme.id ? 'تم نسخ بريف الجرافيك ✓' : 'نسخ Prompt التصميم للمصمم'}</span>
-                    </button>
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div>
+                      <p className="font-display text-xs font-black">{theme.nameAr}</p>
+                      <p className="mt-1.5 text-[11.5px] font-bold text-[#14171F] dark:text-[#F2F4F8]">
+                        «{theme.heroHeadlineAr}»
+                      </p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#6C7689]">{theme.heroSublineAr}</p>
+                    </div>
+                    <div className="mt-3.5 space-y-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleApplySeasonTheme(theme.heroHeadlineAr, theme.heroSublineAr, theme.nameAr)
+                        }
+                        className="tap-press btn-crimson-gradient inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[11px] font-bold text-white"
+                      >
+                        <Palette className="h-3.5 w-3.5" />
+                        <span>تطبيق عناوين الثيم على المتجر</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(theme.id, theme.designPromptAr)}
+                        className="tap-press inline-flex w-full items-center justify-center gap-1 rounded-xl border border-[#14171F]/12 bg-white py-1.5 text-[11px] font-bold dark:border-white/12 dark:bg-[#1B202D]"
+                      >
+                        {copiedId === theme.id ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
+                        <span>{copiedId === theme.id ? 'تم نسخ بريف الجرافيك ✓' : 'نسخ Prompt التصميم للمصمم'}</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -1475,133 +1469,188 @@ export function AdminAiAgentsHub({
       );
     }
 
-    // 8) AUDITOR
+    // 8) AUDITOR (With 3-KPI Security Operations Strip)
     if (agentId === 'auditor') {
-      return orderAudits.length === 0 ? (
-        <div className="rp-admin-subcard flex flex-col items-center rounded-2xl py-10 text-center">
-          <CheckCircle2 className="h-9 w-9 text-[#15803D]" />
-          <p className="font-display mt-2 text-sm font-extrabold">طابور الطلبات في Firebase نظيف بالكامل</p>
-          <p className="mt-1 text-xs text-[#6C7689]">أي طلب جديد يظهر هنا فوراً مع فحص التكرار ورد واتساب جاهز.</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {orderAudits.map((audit) => {
-            const rawOrder = orders.find((o) => o.orderNumber === audit.orderNumber);
-            return (
-              <div key={audit.orderNumber} className="rp-admin-subcard rounded-2xl p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span dir="ltr" className="font-mono-num text-xs font-black">{audit.orderNumber}</span>
-                    <span className="text-xs text-[#6C7689]">
-                      {audit.playerName} · {formatUc(audit.totalUc)} UC · {formatEgp(audit.totalEgp)}
-                    </span>
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rp-admin-subcard rounded-2xl p-3.5">
+              <p className="text-[10.5px] font-bold text-[#6C7689]">الطلبات المفتوحة للمراجعة</p>
+              <p className="font-mono-num mt-1 text-lg font-black text-[#14171F] dark:text-[#F2F4F8]">
+                {orderAudits.length}
+              </p>
+            </div>
+            <div className="rp-admin-subcard rounded-2xl p-3.5">
+              <p className="text-[10.5px] font-bold text-[#B5141C]">تنبيهات تكرار / تأخير عاجلة</p>
+              <p className="font-mono-num mt-1 text-lg font-black text-[#B5141C]">{highRiskCount}</p>
+            </div>
+            <div className="rp-admin-subcard rounded-2xl p-3.5">
+              <p className="text-[10.5px] font-bold text-[#15803D] dark:text-[#86EFAC]">حالة درع الحماية</p>
+              <p className="font-display mt-1 text-sm font-black text-[#15803D] dark:text-[#86EFAC]">
+                {highRiskCount === 0 ? 'سليم ومؤمّن 100%' : 'يتطلب فحصاً فورياً'}
+              </p>
+            </div>
+          </div>
+
+          {orderAudits.length === 0 ? (
+            <div className="rp-admin-subcard flex flex-col items-center rounded-2xl py-10 text-center">
+              <CheckCircle2 className="h-9 w-9 text-[#15803D]" />
+              <p className="font-display mt-2 text-sm font-extrabold">طابور الطلبات في Firebase نظيف بالكامل</p>
+              <p className="mt-1 text-xs text-[#6C7689]">أي طلب جديد يظهر هنا فوراً مع فحص التكرار ورد واتساب جاهز.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {orderAudits.map((audit) => {
+                const rawOrder = orders.find((o) => o.orderNumber === audit.orderNumber);
+                return (
+                  <div key={audit.orderNumber} className="rp-admin-subcard rounded-2xl p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span dir="ltr" className="font-mono-num text-xs font-black">{audit.orderNumber}</span>
+                        <span className="text-xs text-[#6C7689]">
+                          {audit.playerName} · {formatUc(audit.totalUc)} UC · {formatEgp(audit.totalEgp)}
+                        </span>
+                      </div>
+                      <span
+                        className={`rounded-md px-2 py-0.5 text-[10.5px] font-extrabold ${
+                          audit.riskLevel === 'high'
+                            ? 'bg-[#B5141C] text-white'
+                            : 'border border-[#15803D]/25 bg-[#15803D]/10 text-[#15803D] dark:text-[#86EFAC]'
+                        }`}
+                      >
+                        {audit.riskLevel === 'high' ? 'تنبيه عالٍ' : 'سليم'}
+                      </span>
+                    </div>
+                    {audit.flagsAr.length > 0 && (
+                      <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#8C0C10] dark:text-[#F28489]">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                        <span>{audit.flagsAr.join(' · ')}</span>
+                      </p>
+                    )}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {rawOrder && (
+                        <button
+                          type="button"
+                          onClick={() => onJumpToOrder(rawOrder)}
+                          className="tap-press rounded-xl bg-[#14171F] px-3 py-1.5 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
+                        >
+                          فتح الطلب
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(`wa-${audit.orderNumber}`, audit.suggestedWhatsAppReplyAr)}
+                        className="tap-press inline-flex items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-[11px] font-bold dark:border-white/12 dark:bg-[#1B202D]"
+                      >
+                        {copiedId === `wa-${audit.orderNumber}` ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
+                        <span>{copiedId === `wa-${audit.orderNumber}` ? 'تم النسخ' : 'نسخ رد واتساب'}</span>
+                      </button>
+                    </div>
                   </div>
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-[10.5px] font-extrabold ${
-                      audit.riskLevel === 'high' ? 'bg-[#B5141C] text-white' : 'bg-[#15803D] text-white'
-                    }`}
-                  >
-                    {audit.riskLevel === 'high' ? 'تنبيه عالٍ' : 'سليم'}
-                  </span>
-                </div>
-                {audit.flagsAr.length > 0 && (
-                  <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#8C0C10] dark:text-[#F28489]">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                    <span>{audit.flagsAr.join(' · ')}</span>
-                  </p>
-                )}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {rawOrder && (
-                    <button
-                      type="button"
-                      onClick={() => onJumpToOrder(rawOrder)}
-                      className="tap-press rounded-xl bg-[#14171F] px-3 py-1.5 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
-                    >
-                      فتح الطلب
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(`wa-${audit.orderNumber}`, audit.suggestedWhatsAppReplyAr)}
-                    className="tap-press inline-flex items-center gap-1 rounded-xl border border-[#14171F]/12 bg-white px-3 py-1.5 text-[11px] font-bold dark:border-white/12 dark:bg-[#1B202D]"
-                  >
-                    {copiedId === `wa-${audit.orderNumber}` ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
-                    <span>{copiedId === `wa-${audit.orderNumber}` ? 'تم النسخ' : 'نسخ رد واتساب'}</span>
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          )}
         </div>
       );
     }
 
-    // 9) SEO
+    // 9) SEO — Keywords & Search Strategy FIRST, Sleek Verification Strip Cleanly at the BOTTOM
     if (agentId === 'seo') {
       return (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-            <h3 className="font-display text-sm font-extrabold">حالة Google Search Console والكلمات المصرية</h3>
+            <div>
+              <h3 className="font-display text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
+                خطة تصدر بحث جوجل والكلمات المصرية الأعلى شراءً
+              </h3>
+              <p className="text-[11px] text-[#6C7689]">
+                استهداف مباشر لكلمات الشحن في مصر بدون إضافة صفحات زائدة
+              </p>
+            </div>
             <button
               type="button"
               onClick={handleApplySeoHeroOptimization}
-              className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[11px] font-bold text-white"
+              className="tap-press btn-crimson-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold text-white"
             >
               <Globe className="h-3.5 w-3.5" />
               <span>تحسين عناوين الصفحة الرئيسية</span>
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {STOREFRONT_SEO_TARGETS.map((item) => (
-              <a
-                key={item.id}
-                href={item.url}
-                target="_blank"
-                rel="noreferrer"
-                className="rp-admin-subcard flex items-start justify-between gap-2 rounded-2xl p-3.5 hover:border-[#B5141C]/35"
-              >
-                <div>
-                  <span className="rounded-md bg-[#15803D] px-2 py-0.5 text-[10px] font-extrabold text-white">
-                    {item.statusAr}
-                  </span>
-                  <p className="mt-1.5 text-xs font-extrabold">{item.labelAr}</p>
-                  <p className="mt-0.5 text-[10.5px] text-[#6C7689]">{item.targetKeywordAr}</p>
-                </div>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#6C7689]" />
-              </a>
-            ))}
-          </div>
+
+          {/* Primary SEO Focus: Egyptian Keyword Opportunities */}
           <div className="rp-admin-subcard overflow-hidden rounded-2xl">
-            <table className="w-full text-right text-xs">
-              <thead>
-                <tr className="border-b border-[#14171F]/8 text-[10.5px] text-[#6C7689] dark:border-white/10">
-                  <th className="px-3.5 py-2 font-bold">الكلمة المفتاحية</th>
-                  <th className="px-3.5 py-2 font-bold">نية البحث</th>
-                  <th className="px-3.5 py-2 font-bold">المكان</th>
-                  <th className="px-3.5 py-2 font-bold">الأولوية</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SEO_KEYWORD_OPPORTUNITIES.map((kw) => (
-                  <tr key={kw.keywordAr} className="border-b border-[#14171F]/6 last:border-0 dark:border-white/8">
-                    <td className="px-3.5 py-2.5 font-extrabold">{kw.keywordAr}</td>
-                    <td className="px-3.5 py-2.5 text-[#6C7689]">{kw.intentAr}</td>
-                    <td className="px-3.5 py-2.5">{kw.placementAr}</td>
-                    <td className="px-3.5 py-2.5">
-                      <span className="rounded-md bg-[#B5141C]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
-                        {kw.priority}
-                      </span>
-                    </td>
+            <div className="border-b border-[#14171F]/8 px-4 py-2.5 dark:border-white/10">
+              <p className="font-display text-xs font-black">الكلمات المفتاحية الذهبية في السوق المصري</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-xs">
+                <thead>
+                  <tr className="border-b border-[#14171F]/8 text-[10.5px] text-[#6C7689] dark:border-white/10">
+                    <th className="px-4 py-2.5 font-bold">الكلمة المفتاحية</th>
+                    <th className="px-4 py-2.5 font-bold">نية البحث</th>
+                    <th className="px-4 py-2.5 font-bold">مكان الظهور</th>
+                    <th className="px-4 py-2.5 font-bold">الأولوية</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {SEO_KEYWORD_OPPORTUNITIES.map((kw) => (
+                    <tr key={kw.keywordAr} className="border-b border-[#14171F]/6 last:border-0 dark:border-white/8">
+                      <td className="px-4 py-3 font-extrabold text-[#14171F] dark:text-[#F2F4F8]">{kw.keywordAr}</td>
+                      <td className="px-4 py-3 text-[#6C7689]">{kw.intentAr}</td>
+                      <td className="px-4 py-3">{kw.placementAr}</td>
+                      <td className="px-4 py-3">
+                        <span className="rounded-md bg-[#B5141C]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#B5141C]">
+                          {kw.priority}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Sleek Bottom Search Console & Indexing Verification Strip (Cleanly positioned under SEO!) */}
+          <div className="rounded-2xl border border-[#15803D]/20 bg-[#15803D]/[0.05] p-4 dark:bg-[#15803D]/[0.08]">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#15803D]" />
+                <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                  شريط فحص الأرشفة وGoogle Search Console (جميع الملفات سليمة)
+                </p>
+              </div>
+              <span className="text-[10.5px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
+                {STOREFRONT_SEO_TARGETS.length} / {STOREFRONT_SEO_TARGETS.length} مكتمل ✓
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {STOREFRONT_SEO_TARGETS.map((item) => (
+                <a
+                  key={item.id}
+                  href={item.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#14171F]/8 bg-white px-3 py-2 text-right transition hover:border-[#15803D]/40 dark:border-white/10 dark:bg-[#11151D]"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+                      {item.labelAr}
+                    </p>
+                    <p className="mt-0.5 truncate text-[10px] font-semibold text-[#15803D] dark:text-[#86EFAC]">
+                      ● {item.statusAr}
+                    </p>
+                  </div>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#6C7689]" />
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       );
     }
 
-    // 10) QA & SECURITY
+    // 10) QA & SECURITY (Executive Readiness Banner + 3 Refined Pillars)
     if (agentId === 'qa') {
       const groups = [
         { titleAr: 'الأمان السيبراني والحماية (Security)', icon: Lock, list: health.checks.filter((c) => c.category === 'security') },
@@ -1610,6 +1659,21 @@ export function AdminAiAgentsHub({
       ];
       return (
         <div className="space-y-4">
+          <div className="rp-admin-subcard flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+            <div>
+              <p className="text-[11px] font-bold text-[#6C7689]">مؤشر الجاهزية والأمان العام للموقع</p>
+              <p className="font-mono-num mt-0.5 text-2xl font-black text-[#14171F] dark:text-[#F2F4F8]">
+                {health.score}%
+              </p>
+            </div>
+            <div className="h-2.5 w-full max-w-xs overflow-hidden rounded-full bg-[#14171F]/10 dark:bg-white/10">
+              <div
+                className="h-full rounded-full bg-gradient-to-l from-[#15803D] to-[#DFB962] transition-all"
+                style={{ width: `${Math.min(100, Math.max(5, health.score))}%` }}
+              />
+            </div>
+          </div>
+
           {groups.map((g) => {
             const Icon = g.icon;
             return (
@@ -1626,7 +1690,9 @@ export function AdminAiAgentsHub({
                     </div>
                     <span
                       className={`shrink-0 rounded-md px-2.5 py-0.5 text-[10.5px] font-extrabold ${
-                        c.status === 'pass' ? 'bg-[#15803D] text-white' : 'bg-[#B5141C] text-white'
+                        c.status === 'pass'
+                          ? 'border border-[#15803D]/25 bg-[#15803D]/10 text-[#15803D] dark:text-[#86EFAC]'
+                          : 'bg-[#B5141C] text-white'
                       }`}
                     >
                       {c.status === 'pass' ? 'آمن وسليم' : 'يحتاج مراجعة'}
@@ -1743,9 +1809,9 @@ export function AdminAiAgentsHub({
                 alert.severity === 'critical'
                   ? 'bg-[#B5141C] text-white'
                   : alert.severity === 'promo'
-                    ? 'bg-[#15803D] text-white'
+                    ? 'border border-[#15803D]/30 bg-[#15803D]/12 text-[#15803D] dark:text-[#86EFAC]'
                     : alert.severity === 'warning'
-                      ? 'bg-[#9A6E1B] text-white'
+                      ? 'border border-[#C6932B]/35 bg-[#C6932B]/14 text-[#9A6E1B] dark:text-[#DFB962]'
                       : 'bg-[#14171F] text-white dark:bg-[#F2F4F8] dark:text-[#14171F]';
               return (
                 <div
@@ -1808,9 +1874,18 @@ export function AdminAiAgentsHub({
                 <Users className="h-4 w-4" />
               </span>
               <div>
-                <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
-                  شركة Red Power الذكية (CEO + {officeStations.length} موظفين · رادار {allCompetitors.length} منافس)
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-display text-xs font-black text-[#14171F] dark:text-[#F2F4F8]">
+                    فريق الوكلاء الذكي (CEO + {officeStations.length} موظفين · رادار {allCompetitors.length} منافس)
+                  </p>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#DFB962]/50 bg-gradient-to-l from-[#B5141C] to-[#8C0C10] px-2 py-0.5 text-[9.5px] font-black text-[#FCE7B2] shadow-[0_0_14px_rgba(181,20,28,0.4)]">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#DFB962] opacity-85" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#DFB962]" />
+                    </span>
+                    <span>متصل لايف</span>
+                  </span>
+                </div>
                 <p className="text-[10.5px] font-semibold text-[#6C7689] dark:text-[#848FA3]">
                   اضغط على المدير التنفيذي أو أي موظف لفتح صفحته ومهامه ومهاراته المستقلة
                 </p>

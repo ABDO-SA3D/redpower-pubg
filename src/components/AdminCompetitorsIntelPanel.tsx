@@ -14,6 +14,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import {
+  formatEgpExact,
   parseBulkCompetitorUrls,
   type CompetitivePriceRow,
   type CompetitorSegment,
@@ -379,7 +380,7 @@ export function AdminCompetitorsIntelPanel({
                       تكلفة Midasbuy{row.midasbuyDiscountPct > 0 ? ` (-${row.midasbuyDiscountPct}%)` : ''}:
                     </span>
                     <p className="font-mono-num font-extrabold">
-                      {formatEgp(row.midasbuyCostEgp)}
+                      {formatEgpExact(row.midasbuyCostEgp)}
                       {row.midasbuyDiscountPct > 0 && (
                         <span className="mr-1 text-[10px] font-normal text-[#6C7689] line-through">
                           {row.baseMidasbuyCostEgp}

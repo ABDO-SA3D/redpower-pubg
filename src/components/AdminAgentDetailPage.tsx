@@ -21,7 +21,7 @@ import {
   type CeoTaskItem,
   type CustomHiredAgent,
 } from '../services/aiAgentsService';
-import { UniqueAgentAvatarSvg } from './AdminAiOfficeCanvas';
+import { UniqueAgentAvatarSvg, getRoleIcon } from './AdminAiOfficeCanvas';
 
 interface AdminAgentDetailPageProps {
   agentId: AgentId;
@@ -72,6 +72,7 @@ export function AdminAgentDetailPage({
       ? CORE_AGENT_DEFINITIONS[agentId as keyof typeof CORE_AGENT_DEFINITIONS]
       : undefined;
 
+  const RoleIcon = getRoleIcon(agentId);
   const roleTitleAr = customAgent?.roleTitleAr ?? coreDef?.roleTitleAr ?? 'موظف متخصص';
   const departmentAr = customAgent?.departmentAr ?? coreDef?.departmentAr ?? 'قسم التوسع';
   const missionAr =
@@ -80,6 +81,7 @@ export function AdminAgentDetailPage({
     'إدارة التسعير والعروض والمحتوى لهذا القسم داخل Red Power Egypt.';
 
   const openTasks = tasks.filter((t) => !t.done).length;
+  const doneTasks = tasks.filter((t) => t.done).length;
   const enabledSkills = skills.filter((s) => s.enabled).length;
 
   const handleSubmitTask = () => {
@@ -112,12 +114,12 @@ export function AdminAgentDetailPage({
 
   return (
     <div data-testid={`agent-detail-page-${agentId}`} className="space-y-4">
-      {/* Top Breadcrumb Back to HQ */}
+      {/* Top Executive Navigation Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBackToHq}
-          className="rp-admin-surface tap-press inline-flex min-h-[38px] items-center gap-2 rounded-xl px-4 text-xs font-extrabold text-[#14171F] hover:border-[#B5141C]/40 dark:text-[#F2F4F8]"
+          className="rp-admin-surface tap-press inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-xs font-extrabold text-[#14171F] transition hover:border-[#B5141C]/45 dark:text-[#F2F4F8]"
         >
           <ArrowRight className="h-4 w-4 text-[#B5141C]" />
           <span>العودة إلى مقر الشركة وكل الموظفين</span>
@@ -127,7 +129,7 @@ export function AdminAgentDetailPage({
           <button
             type="button"
             onClick={() => onDeleteCustomAgent(customAgent.id)}
-            className="tap-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#B5141C]/12 px-3 text-xs font-bold text-[#8C0C10] hover:bg-[#B5141C] hover:text-white dark:text-[#F28489]"
+            className="tap-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#B5141C]/25 bg-[#B5141C]/10 px-3.5 text-xs font-bold text-[#B5141C] transition hover:bg-[#B5141C] hover:text-white dark:text-[#F28489]"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span>إنهاء خدمة هذا الموظف</span>
@@ -135,36 +137,77 @@ export function AdminAgentDetailPage({
         )}
       </div>
 
-      {/* Dedicated Agent Executive Profile Header */}
-      <div className="rp-admin-surface overflow-hidden rounded-[22px] p-4 sm:p-5">
-        <div className="flex flex-col items-center gap-4 sm:flex-row">
-          <div className="w-36 shrink-0 rounded-2xl bg-[#F7F8FA] p-2 dark:bg-[#11151D]">
-            <UniqueAgentAvatarSvg agentId={agentId} working sizeClass="h-[88px] w-full" />
+      {/* Luxury Obsidian-Crimson Executive Agent Hero Header */}
+      <div className="relative overflow-hidden rounded-[24px] border border-[#B5141C]/25 bg-gradient-to-l from-[#121620] via-[#171C28] to-[#281117] p-5 text-white shadow-[0_18px_40px_-24px_rgba(181,20,28,0.45)] sm:p-6">
+        {/* Subtle Architectural Grid + Crimson Radial Accent */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #FFFFFF 1px, transparent 1px), linear-gradient(to bottom, #FFFFFF 1px, transparent 1px)',
+            backgroundSize: '26px 26px',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -left-16 h-56 w-56 rounded-full bg-[#B5141C]/28 blur-3xl"
+        />
+
+        <div className="relative flex flex-col items-center gap-5 lg:flex-row">
+          {/* Sculpted Avatar Podium */}
+          <div className="relative w-40 shrink-0 rounded-2xl border border-white/12 bg-white/[0.06] p-2.5 backdrop-blur-sm">
+            <UniqueAgentAvatarSvg agentId={agentId} highlighted working sizeClass="h-[92px] w-full" />
+            <div className="mt-1 flex items-center justify-center gap-1.5 text-[10px] font-extrabold text-[#DFB962]">
+              <RoleIcon className="h-3 w-3" />
+              <span>مكتب خاص نشط</span>
+            </div>
           </div>
 
-          <div className="min-w-0 flex-1 text-center sm:text-right">
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <h2 className="font-display text-base font-black text-[#14171F] sm:text-lg dark:text-[#F2F4F8]">
+          <div className="min-w-0 flex-1 text-center lg:text-right">
+            <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+              <h2 className="font-display text-lg font-black tracking-tight text-white sm:text-xl">
                 {roleTitleAr}
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#15803D]/15 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#15803D] dark:text-[#86EFAC]">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
-                LIVE · متصل بالمتجر
+              {/* Luminous Live Glow Pill */}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DFB962]/40 bg-[#B5141C]/35 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#FCE7B2] shadow-[0_0_16px_rgba(223,185,98,0.28)]">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#DFB962] opacity-80" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#DFB962]" />
+                </span>
+                <span>متصل · LIVE</span>
               </span>
             </div>
-            <p className="mt-0.5 text-xs font-bold text-[#B5141C]">{departmentAr}</p>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#475061] dark:text-[#B4BCCB]">
+
+            <p className="mt-1 text-xs font-extrabold text-[#DFB962]">{departmentAr}</p>
+            <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-white/80">
               {missionAr}
             </p>
 
-            {/* 4 Clean Sub-Page Tabs */}
-            <div className="mt-3.5 flex flex-wrap justify-center gap-2 sm:justify-start">
+            {/* Quick Executive Stats Strip */}
+            <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+              <span className="rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10.5px] font-bold text-white/90">
+                المهام المفتوحة: <strong className="font-mono-num text-[#DFB962]">{openTasks}</strong>
+              </span>
+              <span className="rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10.5px] font-bold text-white/90">
+                المنجزة: <strong className="font-mono-num text-[#86EFAC]">{doneTasks}</strong>
+              </span>
+              <span className="rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10.5px] font-bold text-white/90">
+                المهارات المفعّلة: <strong className="font-mono-num text-white">{enabledSkills}</strong>
+              </span>
+              <span className="rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10.5px] font-bold text-white/90">
+                الأدوات المربوطة: <strong className="font-mono-num text-white">{tools.length}</strong>
+              </span>
+            </div>
+
+            {/* 4 Segmented Glass Navigation Tabs */}
+            <div className="mt-4 flex flex-wrap justify-center gap-2 border-t border-white/10 pt-3.5 lg:justify-start">
               {(
                 [
                   { id: 'workspace', label: 'المكتب والأدوات الحية', icon: Sparkles },
                   { id: 'tasks', label: `المهام (${openTasks})`, icon: ClipboardCheck },
                   { id: 'skills', label: `المهارات والأدوات (${enabledSkills})`, icon: Wrench },
-                  { id: 'news', label: 'النشاط والأخبار (Live)', icon: Newspaper },
+                  { id: 'news', label: 'النشاط والأخبار', icon: Newspaper },
                 ] as const
               ).map((tab) => {
                 const Icon = tab.icon;
@@ -174,10 +217,10 @@ export function AdminAgentDetailPage({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`tap-press inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors ${
+                    className={`tap-press inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-all ${
                       active
-                        ? 'btn-crimson-gradient text-white shadow-xs'
-                        : 'bg-[#F7F8FA] text-[#475061] hover:text-[#14171F] dark:bg-[#1B202D] dark:text-[#B4BCCB]'
+                        ? 'bg-gradient-to-l from-[#B5141C] to-[#8C0C10] text-white shadow-[0_8px_20px_-8px_rgba(181,20,28,0.85)] ring-1 ring-[#DFB962]/40'
+                        : 'border border-white/12 bg-white/[0.06] text-white/80 hover:bg-white/[0.12] hover:text-white'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -192,21 +235,24 @@ export function AdminAgentDetailPage({
 
       {/* TAB 1: DEDICATED LIVE WORKSPACE */}
       {activeTab === 'workspace' && (
-        <div className="rp-admin-surface rounded-[22px] p-5">{workspaceContent}</div>
+        <div className="rp-admin-surface rounded-[24px] p-5 sm:p-6">{workspaceContent}</div>
       )}
 
       {/* TAB 2: ASSIGNED TASKS FROM CEO */}
       {activeTab === 'tasks' && (
-        <div className="rp-admin-surface space-y-4 rounded-[22px] p-5">
+        <div className="rp-admin-surface space-y-4 rounded-[24px] p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#14171F]/8 pb-3 dark:border-white/10">
             <div>
-              <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+              <h3 className="font-display text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
                 مهام القسم المكلّف بها من المدير التنفيذي
               </h3>
               <p className="text-[11px] text-[#6C7689]">
                 تابع تنفيذ مهام اليوم أو أضف تكليفاً جديداً لهذا الموظف
               </p>
             </div>
+            <span className="rounded-lg bg-[#B5141C]/10 px-2.5 py-1 text-[11px] font-extrabold text-[#B5141C]">
+              {openTasks} مفتوحة · {doneTasks} مكتملة
+            </span>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -215,12 +261,12 @@ export function AdminAgentDetailPage({
               value={newTaskTitle}
               onChange={(e) => setNewTaskTitle(e.target.value)}
               placeholder="اكتب مهمة جديدة لهذا الموظف..."
-              className="min-h-[40px] flex-1 rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 text-xs font-semibold text-[#14171F] focus-visible:border-[#8C0C10] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+              className="min-h-[42px] flex-1 rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3.5 text-xs font-semibold text-[#14171F] focus-visible:border-[#B5141C] focus-visible:outline-none dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
             />
             <select
               value={newTaskPriority}
               onChange={(e) => setNewTaskPriority(e.target.value as CeoTaskItem['priority'])}
-              className="min-h-[40px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs font-bold text-[#14171F] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
+              className="min-h-[42px] rounded-xl border border-[#14171F]/12 bg-[#F7F8FA] px-3 text-xs font-bold text-[#14171F] dark:border-white/12 dark:bg-[#1B202D] dark:text-[#F2F4F8]"
             >
               <option value="عاجل">أولوية عاجلة</option>
               <option value="عالي">أولوية عالية</option>
@@ -229,7 +275,7 @@ export function AdminAgentDetailPage({
             <button
               type="button"
               onClick={handleSubmitTask}
-              className="tap-press btn-crimson-gradient inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white"
+              className="tap-press btn-crimson-gradient inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>إسناد مهمة</span>
@@ -247,7 +293,7 @@ export function AdminAgentDetailPage({
                   key={task.id}
                   type="button"
                   onClick={() => onToggleTask(task.id)}
-                  className="rp-admin-subcard tap-press flex w-full items-center justify-between gap-3 rounded-2xl p-3.5 text-right"
+                  className="rp-admin-subcard tap-press flex w-full items-center justify-between gap-3 rounded-2xl p-3.5 text-right transition hover:border-[#B5141C]/35"
                 >
                   <div className="flex items-center gap-3">
                     <span
@@ -273,11 +319,11 @@ export function AdminAgentDetailPage({
                     </div>
                   </div>
                   <span
-                    className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                    className={`shrink-0 rounded-md px-2.5 py-0.5 text-[10px] font-extrabold ${
                       task.priority === 'عاجل'
                         ? 'bg-[#B5141C] text-white'
                         : task.priority === 'عالي'
-                          ? 'bg-[#9A6E1B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
+                          ? 'bg-[#C6932B]/15 text-[#9A6E1B] dark:bg-[#DFB962]/15 dark:text-[#DFB962]'
                           : 'bg-[#14171F]/10 text-[#475061] dark:bg-white/10 dark:text-[#B4BCCB]'
                     }`}
                   >
@@ -294,9 +340,9 @@ export function AdminAgentDetailPage({
       {activeTab === 'skills' && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Skills Column */}
-          <div className="rp-admin-surface space-y-4 rounded-[22px] p-5">
+          <div className="rp-admin-surface space-y-4 rounded-[24px] p-5">
             <div className="border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-              <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+              <h3 className="font-display text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
                 مهارات الموظف (Skills)
               </h3>
               <p className="text-[11px] text-[#6C7689]">فعّل أو أضف مهارات جديدة يتقنها هذا القسم</p>
@@ -321,8 +367,8 @@ export function AdminAgentDetailPage({
                     onClick={() => onToggleSkill(skill.id)}
                     className={`tap-press shrink-0 rounded-lg px-2.5 py-1 text-[10.5px] font-extrabold ${
                       skill.enabled
-                        ? 'bg-[#15803D] text-white'
-                        : 'bg-[#14171F]/10 text-[#6C7689] dark:bg-white/10'
+                        ? 'border border-[#15803D]/30 bg-[#15803D]/12 text-[#15803D] dark:text-[#86EFAC]'
+                        : 'bg-[#14171F]/8 text-[#6C7689] dark:bg-white/10'
                     }`}
                   >
                     {skill.enabled ? 'مفعّلة' : 'متوقفة'}
@@ -361,9 +407,9 @@ export function AdminAgentDetailPage({
           </div>
 
           {/* Helper Tools Column */}
-          <div className="rp-admin-surface space-y-4 rounded-[22px] p-5">
+          <div className="rp-admin-surface space-y-4 rounded-[24px] p-5">
             <div className="border-b border-[#14171F]/8 pb-3 dark:border-white/10">
-              <h3 className="font-display text-sm font-extrabold text-[#14171F] dark:text-[#F2F4F8]">
+              <h3 className="font-display text-sm font-black text-[#14171F] dark:text-[#F2F4F8]">
                 الأدوات المساعدة المربوطة بالقسم (Tools)
               </h3>
               <p className="text-[11px] text-[#6C7689]">أدوات سريعة يستخدمها الموظف — ويمكنك إضافة أدواتك الخاصة</p>
@@ -384,7 +430,7 @@ export function AdminAgentDetailPage({
                       href={tool.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="tap-press inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#14171F] px-3 py-1.5 text-[11px] font-bold text-white dark:bg-[#F2F4F8] dark:text-[#14171F]"
+                      className="tap-press inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#14171F] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#B5141C] dark:bg-[#F2F4F8] dark:text-[#14171F] dark:hover:bg-[#B5141C] dark:hover:text-white"
                     >
                       <span>فتح</span>
                       <ExternalLink className="h-3 w-3" />
@@ -436,8 +482,8 @@ export function AdminAgentDetailPage({
       {/* TAB 4: LIVE ACTIVITY & NEWS FEED */}
       {activeTab === 'news' && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <div className="rp-admin-surface space-y-3 rounded-[22px] p-5">
-            <h3 className="font-display border-b border-[#14171F]/8 pb-2.5 text-sm font-extrabold text-[#14171F] dark:border-white/10 dark:text-[#F2F4F8]">
+          <div className="rp-admin-surface space-y-3 rounded-[24px] p-5">
+            <h3 className="font-display border-b border-[#14171F]/8 pb-2.5 text-sm font-black text-[#14171F] dark:border-white/10 dark:text-[#F2F4F8]">
               السجل المباشر لهذا الموظف (Live Log)
             </h3>
             {liveEvents.length === 0 ? (
@@ -460,8 +506,8 @@ export function AdminAgentDetailPage({
             )}
           </div>
 
-          <div className="rp-admin-surface space-y-3 rounded-[22px] p-5">
-            <h3 className="font-display border-b border-[#14171F]/8 pb-2.5 text-sm font-extrabold text-[#14171F] dark:border-white/10 dark:text-[#F2F4F8]">
+          <div className="rp-admin-surface space-y-3 rounded-[24px] p-5">
+            <h3 className="font-display border-b border-[#14171F]/8 pb-2.5 text-sm font-black text-[#14171F] dark:border-white/10 dark:text-[#F2F4F8]">
               مصادر أخبار ببجي والتحديثات الرسمية
             </h3>
             {PUBG_OFFICIAL_NEWS_SOURCES.map((src) => (
