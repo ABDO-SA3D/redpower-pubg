@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Crown, Sparkles, X } from 'lucide-react';
 import {
   PricingEngine,
@@ -6,6 +6,7 @@ import {
   WORKFORCE_AGENT_PROFILES,
   createInitialWorkspaceState,
   type AgentHandoff,
+  type CommandRoutingOutcome,
   type HeartbeatPhase,
   type PendingApprovalItem,
   type PricingEngineConfig,
@@ -51,6 +52,7 @@ import {
   regenerateDailyStandupTasks,
   resolveWorkforceApproval,
   runWorkforceChain,
+  runWorkforceExecutiveCommand,
   runWorkforceHeartbeat,
   updateWorkforceHandoffStatus,
   updateWorkforceOwnerContext,
@@ -69,22 +71,57 @@ import {
   type SidebarAlertItem,
   type SidebarLogItem,
 } from './AdminAiAlertsLogsSidebar';
-import { AdminCompetitorsIntelPanel } from './AdminCompetitorsIntelPanel';
 import {
   fetchLatestCloudHeartbeatTelemetry,
   subscribeWorkforceCloudState,
   type CloudHeartbeatTelemetry,
 } from '../services/workforceCloudSync';
-import { AdminAccountsSlaPanel } from './workforce/AdminAccountsSlaPanel';
 import { AdminCeoMissionBoard } from './workforce/AdminCeoMissionBoard';
-import { AdminCreativeStudioPanel } from './workforce/AdminCreativeStudioPanel';
 import { AdminLiveMeshVisualizer } from './workforce/AdminLiveMeshVisualizer';
-import { AdminNewsRadarStudioPanel } from './workforce/AdminNewsRadarStudioPanel';
-import { AdminQaSecurityPanel } from './workforce/AdminQaSecurityPanel';
-import { AdminSeoGeoStudioPanel } from './workforce/AdminSeoGeoStudioPanel';
-import { AdminSideBySidePricingStudio } from './workforce/AdminSideBySidePricingStudio';
-import { AdminSocialCampaignStudio } from './workforce/AdminSocialCampaignStudio';
 import { AdminWorkforceAgentView } from './workforce/AdminWorkforceAgentView';
+import { AdminWorkforceCommandConsole } from './workforce/AdminWorkforceCommandConsole';
+
+const LazyAdminCompetitorsIntelPanel = lazy(() =>
+  import('./AdminCompetitorsIntelPanel').then((m) => ({ default: m.AdminCompetitorsIntelPanel })),
+);
+const LazyAdminAccountsSlaPanel = lazy(() =>
+  import('./workforce/AdminAccountsSlaPanel').then((m) => ({ default: m.AdminAccountsSlaPanel })),
+);
+const LazyAdminCreativeStudioPanel = lazy(() =>
+  import('./workforce/AdminCreativeStudioPanel').then((m) => ({ default: m.AdminCreativeStudioPanel })),
+);
+const LazyAdminExecutiveAnalyticsPanel = lazy(() =>
+  import('./workforce/AdminExecutiveAnalyticsPanel').then((m) => ({
+    default: m.AdminExecutiveAnalyticsPanel,
+  })),
+);
+const LazyAdminNewsRadarStudioPanel = lazy(() =>
+  import('./workforce/AdminNewsRadarStudioPanel').then((m) => ({
+    default: m.AdminNewsRadarStudioPanel,
+  })),
+);
+const LazyAdminQaSecurityPanel = lazy(() =>
+  import('./workforce/AdminQaSecurityPanel').then((m) => ({ default: m.AdminQaSecurityPanel })),
+);
+const LazyAdminSeoGeoStudioPanel = lazy(() =>
+  import('./workforce/AdminSeoGeoStudioPanel').then((m) => ({ default: m.AdminSeoGeoStudioPanel })),
+);
+const LazyAdminSideBySidePricingStudio = lazy(() =>
+  import('./workforce/AdminSideBySidePricingStudio').then((m) => ({
+    default: m.AdminSideBySidePricingStudio,
+  })),
+);
+const LazyAdminSocialCampaignStudio = lazy(() =>
+  import('./workforce/AdminSocialCampaignStudio').then((m) => ({
+    default: m.AdminSocialCampaignStudio,
+  })),
+);
+
+const StudioLoadingFallback = (
+  <div className="flex min-h-[180px] items-center justify-center rounded-[22px] border border-[#14171F]/10 bg-white/85 p-6 text-xs font-extrabold text-[#5A6476] backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/85 dark:text-[#A4AEBF]">
+    جاري تحميل استوديو القسم...
+  </div>
+);
 import {
   UC_CATALOG,
   formatEgp,
@@ -157,6 +194,10 @@ export function AdminAiAgentsHub({
     titleAr: string;
     steps: ReadonlyArray<{ agentId: WorkforceAgentId; labelAr: string; done: boolean }>;
   } | null>(null);
+  const [lastCommandOutcome, setLastCommandOutcome] = useState<Omit<
+    CommandRoutingOutcome,
+    'state'
+  > | null>(null);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Hire Custom Game/Subscription Agent Modal
@@ -504,6 +545,24 @@ export function AdminAiAgentsHub({
         type: 'success',
         text: `المدير التنفيذي ولّد ${res.state.tasks.length} مهمة يومية جديدة موزعة على كل الأقسام.`,
       });
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleRunExecutiveCommand = async (command: string) => {
+    setBusyKey('command');
+    try {
+      const res = await runWorkforceExecutiveCommand(workforceState, liveContext, command);
+      setWorkforceState(res.state);
+      setBackendConnected(res.backendConnected);
+      if (res.extra?.outcome) {
+        setLastCommandOutcome(res.extra.outcome);
+        setNotice({
+          type: 'success',
+          text: `${WORKFORCE_AGENT_PROFILES[res.extra.outcome.routedAgentId].shortTitleAr}: ${res.extra.outcome.headlineAr}`,
+        });
+      }
     } finally {
       setBusyKey(null);
     }
@@ -909,23 +968,31 @@ export function AdminAiAgentsHub({
     }));
   }, [workforceState.events]);
 
-  // --- Specialized Department Workspace Content ---
+  // --- Specialized Department Workspace Content (Code-Split Lazy Studios) ---
   const renderSpecializedWorkspace = (id: WorkforceAgentId) => {
     if (id === 'ceo') {
       return (
-        <AdminCeoMissionBoard
-          state={workforceState}
-          busyKey={busyKey}
-          backendConnected={backendConnected}
-          onRunStandup={(goal, count) => void handleRunStandup(goal, count)}
-          onRunHeartbeat={(phase) => void handleRunHeartbeat(phase)}
-          onRunChain={(chainId) => void handleRunChain(chainId)}
-          onExecuteTaskSkill={(task) => void handleExecuteTaskSkill(task)}
-          onToggleTaskStatus={(taskId, st) => void handleToggleTaskStatus(taskId, st)}
-          onResolveApproval={(item, dec) => void handleResolveApproval(item, dec)}
-          onUpdateOwnerFocus={(f, g) => void handleUpdateOwnerFocus(f, g)}
-          onOpenAgent={(target) => setActiveAgentId(target)}
-        />
+        <div className="space-y-4">
+          <Suspense fallback={StudioLoadingFallback}>
+            <LazyAdminExecutiveAnalyticsPanel
+              liveContext={liveContext}
+              pricingConfig={workforceState.pricingConfig}
+            />
+          </Suspense>
+          <AdminCeoMissionBoard
+            state={workforceState}
+            busyKey={busyKey}
+            backendConnected={backendConnected}
+            onRunStandup={(goal, count) => void handleRunStandup(goal, count)}
+            onRunHeartbeat={(phase) => void handleRunHeartbeat(phase)}
+            onRunChain={(chainId) => void handleRunChain(chainId)}
+            onExecuteTaskSkill={(task) => void handleExecuteTaskSkill(task)}
+            onToggleTaskStatus={(taskId, st) => void handleToggleTaskStatus(taskId, st)}
+            onResolveApproval={(item, dec) => void handleResolveApproval(item, dec)}
+            onUpdateOwnerFocus={(f, g) => void handleUpdateOwnerFocus(f, g)}
+            onOpenAgent={(target) => setActiveAgentId(target)}
+          />
+        </div>
       );
     }
 
@@ -960,38 +1027,40 @@ export function AdminAiAgentsHub({
             </div>
           </div>
 
-          {pricingViewMode === 'side_by_side' ? (
-            <AdminSideBySidePricingStudio
-              liveContext={liveContext}
-              pricingConfig={workforceState.pricingConfig}
-              onUpdateConfig={(patch) => void handleUpdateWorkforcePricingConfig(patch)}
-              onApplySinglePrice={(packId, price) => handleApplySinglePrice(packId, price)}
-              onApplyAllPrices={handleApplyBatchPrices}
-              onHandoffToCreative={(matrix: readonly SideBySidePricingRow[]) =>
-                void handleDispatchHandoff(
-                  'pricing',
-                  'graphic',
-                  'تسليم مصفوفة الأسعار المدققة لتصميم العروض',
-                  `تم اعتماد ${matrix.length} باقات — جاهز لإنتاج تصاميم بألوان غير مكررة ومنشورات الذروة.`,
-                  { matrixCount: matrix.length },
-                )
-              }
-            />
-          ) : (
-            <AdminCompetitorsIntelPanel
-              pricingRows={pricingRows}
-              pricingSettings={pricingSettings}
-              competitors={allCompetitors}
-              scanningUrls={scanningUrls}
-              onUpdatePricingConfig={handleUpdateLegacyPricingSettings}
-              onApplyRecommendedPrice={handleApplySinglePrice}
-              onApplyAllRecommendedPrices={handleApplyAllRecommendedFromMatrix}
-              onAddCompetitors={handleAddCompetitors}
-              onUpdateCompetitorPrice={handleUpdateCompetitorPrice}
-              onDeleteCompetitor={handleDeleteCompetitor}
-              onScanCompetitorUrls={handleScanCompetitorUrls}
-            />
-          )}
+          <Suspense fallback={StudioLoadingFallback}>
+            {pricingViewMode === 'side_by_side' ? (
+              <LazyAdminSideBySidePricingStudio
+                liveContext={liveContext}
+                pricingConfig={workforceState.pricingConfig}
+                onUpdateConfig={(patch) => void handleUpdateWorkforcePricingConfig(patch)}
+                onApplySinglePrice={(packId, price) => handleApplySinglePrice(packId, price)}
+                onApplyAllPrices={handleApplyBatchPrices}
+                onHandoffToCreative={(matrix: readonly SideBySidePricingRow[]) =>
+                  void handleDispatchHandoff(
+                    'pricing',
+                    'graphic',
+                    'تسليم مصفوفة الأسعار المدققة لتصميم العروض',
+                    `تم اعتماد ${matrix.length} باقات — جاهز لإنتاج تصاميم بألوان غير مكررة ومنشورات الذروة.`,
+                    { matrixCount: matrix.length },
+                  )
+                }
+              />
+            ) : (
+              <LazyAdminCompetitorsIntelPanel
+                pricingRows={pricingRows}
+                pricingSettings={pricingSettings}
+                competitors={allCompetitors}
+                scanningUrls={scanningUrls}
+                onUpdatePricingConfig={handleUpdateLegacyPricingSettings}
+                onApplyRecommendedPrice={handleApplySinglePrice}
+                onApplyAllRecommendedPrices={handleApplyAllRecommendedFromMatrix}
+                onAddCompetitors={handleAddCompetitors}
+                onUpdateCompetitorPrice={handleUpdateCompetitorPrice}
+                onDeleteCompetitor={handleDeleteCompetitor}
+                onScanCompetitorUrls={handleScanCompetitorUrls}
+              />
+            )}
+          </Suspense>
         </div>
       );
     }
@@ -1014,87 +1083,105 @@ export function AdminAiAgentsHub({
 
     if (id === 'accounts') {
       return (
-        <AdminAccountsSlaPanel
-          orders={orders}
-          liveContext={liveContext}
-          pricingConfig={workforceState.pricingConfig}
-          autoApproveReassurance={workforceState.autoApproveRoutineReassurance}
-          onToggleAutoReassurance={(enabled) => {
-            void updateWorkforceSettings(workforceState, {
-              autoApproveRoutineReassurance: enabled,
-            }).then((res) => setWorkforceState(res.state));
-          }}
-          onJumpToOrder={onJumpToOrder}
-          onRunChainB={() => void handleRunChain('delayed_order_rescue')}
-        />
+        <Suspense fallback={StudioLoadingFallback}>
+          <div className="space-y-4">
+            <LazyAdminAccountsSlaPanel
+              orders={orders}
+              liveContext={liveContext}
+              pricingConfig={workforceState.pricingConfig}
+              autoApproveReassurance={workforceState.autoApproveRoutineReassurance}
+              onToggleAutoReassurance={(enabled) => {
+                void updateWorkforceSettings(workforceState, {
+                  autoApproveRoutineReassurance: enabled,
+                }).then((res) => setWorkforceState(res.state));
+              }}
+              onJumpToOrder={onJumpToOrder}
+              onRunChainB={() => void handleRunChain('delayed_order_rescue')}
+            />
+            <LazyAdminExecutiveAnalyticsPanel
+              liveContext={liveContext}
+              pricingConfig={workforceState.pricingConfig}
+            />
+          </div>
+        </Suspense>
       );
     }
 
     if (id === 'graphic') {
       return (
-        <AdminCreativeStudioPanel
-          liveContext={liveContext}
-          pricingConfig={workforceState.pricingConfig}
-          onApplyBanner={handleApplyBannerText}
-          onHandoffToSocial={(summaryAr, payload) =>
-            void handleDispatchHandoff(
-              'graphic',
-              'social',
-              'تسليم بوستر HD جاهز للنشر من الاستوديو الإبداعي',
-              summaryAr,
-              payload,
-            )
-          }
-        />
+        <Suspense fallback={StudioLoadingFallback}>
+          <LazyAdminCreativeStudioPanel
+            liveContext={liveContext}
+            pricingConfig={workforceState.pricingConfig}
+            onApplyBanner={handleApplyBannerText}
+            onHandoffToSocial={(summaryAr, payload) =>
+              void handleDispatchHandoff(
+                'graphic',
+                'social',
+                'تسليم بوستر HD جاهز للنشر من الاستوديو الإبداعي',
+                summaryAr,
+                payload,
+              )
+            }
+          />
+        </Suspense>
       );
     }
 
     if (id === 'social') {
       return (
-        <AdminSocialCampaignStudio
-          liveContext={liveContext}
-          pricingConfig={workforceState.pricingConfig}
-          onSaveCoupon={onSaveCoupon}
-        />
+        <Suspense fallback={StudioLoadingFallback}>
+          <LazyAdminSocialCampaignStudio
+            liveContext={liveContext}
+            pricingConfig={workforceState.pricingConfig}
+            onSaveCoupon={onSaveCoupon}
+          />
+        </Suspense>
       );
     }
 
     if (id === 'news_radar') {
       return (
-        <AdminNewsRadarStudioPanel
-          state={workforceState}
-          busyKey={busyKey}
-          onBroadcastBreakingNews={(eventTitle, urgency) =>
-            void handleExecuteSkill(
-              'news_radar',
-              'broadcast_breaking_event_trigger',
-              { eventTitle, urgency },
-              false,
-            )
-          }
-        />
+        <Suspense fallback={StudioLoadingFallback}>
+          <LazyAdminNewsRadarStudioPanel
+            state={workforceState}
+            busyKey={busyKey}
+            onBroadcastBreakingNews={(eventTitle, urgency) =>
+              void handleExecuteSkill(
+                'news_radar',
+                'broadcast_breaking_event_trigger',
+                { eventTitle, urgency },
+                false,
+              )
+            }
+          />
+        </Suspense>
       );
     }
 
     if (id === 'seo_geo') {
       return (
-        <AdminSeoGeoStudioPanel
-          liveContext={liveContext}
-          pricingConfig={workforceState.pricingConfig}
-        />
+        <Suspense fallback={StudioLoadingFallback}>
+          <LazyAdminSeoGeoStudioPanel
+            liveContext={liveContext}
+            pricingConfig={workforceState.pricingConfig}
+          />
+        </Suspense>
       );
     }
 
     if (id === 'qa_security') {
       return (
-        <AdminQaSecurityPanel
-          orders={orders}
-          liveContext={liveContext}
-          pricingConfig={workforceState.pricingConfig}
-          githubRuns={githubRuns}
-          onJumpToOrder={onJumpToOrder}
-          onFixAllPrices={handleApplyAllRecommendedFromMatrix}
-        />
+        <Suspense fallback={StudioLoadingFallback}>
+          <LazyAdminQaSecurityPanel
+            orders={orders}
+            liveContext={liveContext}
+            pricingConfig={workforceState.pricingConfig}
+            githubRuns={githubRuns}
+            onJumpToOrder={onJumpToOrder}
+            onFixAllPrices={handleApplyAllRecommendedFromMatrix}
+          />
+        </Suspense>
       );
     }
 
@@ -1138,6 +1225,14 @@ export function AdminAiAgentsHub({
                 onRefresh={() => void refreshCloudTelemetry(true)}
                 onOpenAgent={(id) => setActiveAgentId(id)}
                 onOpenHireModal={() => setShowHireModal(true)}
+              />
+
+              {/* Phase 4: Unified Executive Command Console (Natural Arabic/English Router across all 9 Agents) */}
+              <AdminWorkforceCommandConsole
+                busy={busyKey !== null}
+                lastOutcome={lastCommandOutcome}
+                onSubmitCommand={(cmd) => void handleRunExecutiveCommand(cmd)}
+                onOpenAgent={(target) => setActiveAgentId(target)}
               />
 
               {/* Phase 2: Live Inter-Agent Mesh Visualizer + 24/7 Cloud Heartbeat & Auto-SLA Status */}

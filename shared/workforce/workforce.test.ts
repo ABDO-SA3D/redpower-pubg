@@ -7,8 +7,10 @@ import {
   PricingEngine,
   WORKFORCE_AGENT_ORDER,
   WORKFORCE_AGENT_PROFILES,
+  WorkforceAnalyticsEngine,
   createDefaultLiveStoreContext,
   createInitialWorkspaceState,
+  executeExecutiveCommand,
   generateAutonomousCeoMasterPlan,
   getTotalExecutableSkillsCount,
   hasExecutableHandler,
@@ -198,4 +200,87 @@ test('End-to-End Multi-Agent Chains A, B, C and all 4 Heartbeat phases succeed c
     assert.equal(hb.state.heartbeat.lastPhase, phase);
     state = hb.state;
   }
+});
+
+test('WorkforceAnalyticsEngine computes exact P&L, repeat rate, and CSV injection-safe export', () => {
+  const nowIso = new Date().toISOString();
+  const live = {
+    ...createDefaultLiveStoreContext(),
+    orders: [
+      {
+        orderNumber: 'RP-AN-001',
+        customerName: 'كريم',
+        createdAtIso: nowIso,
+        gameTitleAr: 'ببجي العالمية',
+        playerId: '5111222333',
+        playerName: '=SUM(A1:A2)',
+        packageId: 'uc-660',
+        totalUc: 660,
+        totalEgp: 530,
+        itemsSummaryAr: '660 UC',
+        paymentMethod: 'instapay' as const,
+        walletProvider: 'إنستا باي',
+        senderAccount: 'kareem@instapay',
+        transferRef: 'IP-101',
+        status: 'completed' as const,
+      },
+      {
+        orderNumber: 'RP-AN-002',
+        customerName: 'كريم',
+        createdAtIso: nowIso,
+        gameTitleAr: 'ببجي العالمية',
+        playerId: '5111222333',
+        playerName: 'Kareem',
+        packageId: 'uc-60',
+        totalUc: 60,
+        totalEgp: 60,
+        itemsSummaryAr: '60 UC',
+        paymentMethod: 'ewallet' as const,
+        walletProvider: 'فودافون كاش',
+        senderAccount: '01012345678',
+        transferRef: 'VF-102',
+        status: 'completed' as const,
+      },
+    ],
+  };
+
+  const report = WorkforceAnalyticsEngine.buildReport(live, DEFAULT_PRICING_ENGINE_CONFIG);
+  assert.equal(report.completedOrders, 2);
+  assert.equal(report.grossRevenueEgp, 590);
+  assert.equal(report.estimatedMidasbuySpendEgp, 527.98); // 479.99 + 47.99
+  assert.equal(report.walletFeesEgp, 0.6); // 1% of 60 EGP
+  assert.equal(report.netProfitEgp, 61.42); // 590 - 527.98 - 0.60
+  assert.equal(report.uniquePlayersCount, 1);
+  assert.equal(report.repeatPlayersCount, 1);
+  assert.equal(report.repeatRatePct, 100);
+  assert.equal(report.last7Days.length, 7);
+
+  const csv = WorkforceAnalyticsEngine.buildAccountingCsv(live, DEFAULT_PRICING_ENGINE_CONFIG);
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.ok(csv.includes('"\'=SUM(A1:A2)"'), 'Formula injection prefix must be neutralized');
+});
+
+test('Executive Command Router dispatches Arabic/English directives to exact agents and chains', () => {
+  const live = createDefaultLiveStoreContext();
+  let state = createInitialWorkspaceState(live);
+
+  const rPrice = executeExecutiveCommand(state, live, 'احسب ربح 660 UC بسعر 535 جنيه');
+  assert.equal(rPrice.routedAgentId, 'pricing');
+  assert.equal(rPrice.skillId, 'custom_price_profit_and_pitch_advisor');
+  assert.ok(rPrice.headlineAr.includes('535'));
+  state = rPrice.state;
+
+  const rChainA = executeExecutiveCommand(state, live, 'أطلق حملة كاملة على 660 UC');
+  assert.equal(rChainA.executedKind, 'chain');
+  assert.equal(rChainA.chainId, 'midasbuy_promo_to_campaign');
+  state = rChainA.state;
+
+  const rSla = executeExecutiveCommand(state, live, 'افحص الطلبات المتأخرة SLA وطمئن العملاء');
+  assert.equal(rSla.executedKind, 'chain');
+  assert.equal(rSla.chainId, 'delayed_order_rescue');
+  state = rSla.state;
+
+  const rPoster = executeExecutiveCommand(state, live, 'صمم بوستر لباقة 1800 UC');
+  assert.equal(rPoster.routedAgentId, 'graphic');
+  assert.equal(rPoster.skillId, 'hyper_detailed_image_prompt_engineer');
 });

@@ -3,7 +3,9 @@ import {
   OperationsOrchestrator,
   PricingEngine,
   createInitialWorkspaceState,
+  executeExecutiveCommand,
   type AgentHandoff,
+  type CommandRoutingOutcome,
   type HeartbeatPhase,
   type LiveStoreContextSnapshot,
   type PricingEngineConfig,
@@ -556,4 +558,24 @@ export async function updateWorkforceSettings(
   };
   saveLocalFallbackState(next);
   return { state: next, backendConnected: false };
+}
+
+export async function runWorkforceExecutiveCommand(
+  current: SharedWorkspaceState,
+  live: LiveStoreContextSnapshot,
+  command: string,
+): Promise<WorkforceClientResponse<{ outcome: Omit<CommandRoutingOutcome, 'state'> }>> {
+  const remote = await callBackendApi<CommandRoutingOutcome>('/command', {
+    method: 'POST',
+    body: JSON.stringify({ command, liveContext: live }),
+  });
+  if (remote.ok) {
+    saveLocalFallbackState(remote.data.state);
+    const { state, ...rest } = remote.data;
+    return { state, backendConnected: true, extra: { outcome: rest } };
+  }
+  const local = executeExecutiveCommand(current, live, command);
+  saveLocalFallbackState(local.state);
+  const { state, ...rest } = local;
+  return { state, backendConnected: false, extra: { outcome: rest } };
 }

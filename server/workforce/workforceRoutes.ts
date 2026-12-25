@@ -8,7 +8,9 @@ import {
   PricingEngine,
   WORKFORCE_AGENT_ORDER,
   WORKFORCE_AGENT_PROFILES,
+  WorkforceAnalyticsEngine,
   createDefaultLiveStoreContext,
+  executeExecutiveCommand,
   getSuggestedCairoHeartbeatPhase,
   getTotalExecutableSkillsCount,
   type HeartbeatPhase,
@@ -450,6 +452,49 @@ export function createWorkforceRouter(deps: WorkforceRouterDependencies): expres
       },
     });
     res.json({ ok: true, state: next });
+  });
+
+  router.get('/analytics', async (_req, res) => {
+    const live = await deps.getLiveStoreContext();
+    const state = loadWorkforceState(live);
+    const report = WorkforceAnalyticsEngine.buildReport(live, state.pricingConfig);
+    res.json({ ok: true, report });
+  });
+
+  router.post('/analytics', async (req, res) => {
+    const body = (req.body ?? {}) as { liveContext?: Partial<LiveStoreContextSnapshot> };
+    const live = await deps.getLiveStoreContext(body.liveContext);
+    const state = loadWorkforceState(live);
+    const report = WorkforceAnalyticsEngine.buildReport(live, state.pricingConfig);
+    res.json({ ok: true, report });
+  });
+
+  router.post('/command', async (req, res) => {
+    const body = (req.body ?? {}) as {
+      command?: string;
+      liveContext?: Partial<LiveStoreContextSnapshot>;
+    };
+    const cmd = typeof body.command === 'string' ? body.command.trim() : '';
+    if (!cmd || cmd.length > 500) {
+      res.status(400).json({ ok: false, errorAr: 'اكتب أمراً تنفيذياً واضحاً (حتى 500 حرف).' });
+      return;
+    }
+    const live = await deps.getLiveStoreContext(body.liveContext);
+    const current = loadWorkforceState(live);
+    const outcome = executeExecutiveCommand(current, live, cmd);
+    saveWorkforceState(outcome.state);
+    res.json({
+      ok: true,
+      matchedIntentAr: outcome.matchedIntentAr,
+      routedAgentId: outcome.routedAgentId,
+      executedKind: outcome.executedKind,
+      skillId: outcome.skillId,
+      chainId: outcome.chainId,
+      headlineAr: outcome.headlineAr,
+      summaryAr: outcome.summaryAr,
+      log: outcome.log,
+      state: outcome.state,
+    });
   });
 
   return router;

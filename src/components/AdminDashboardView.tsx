@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
@@ -56,9 +56,12 @@ import bannedStampRed from '../assets/stamps/banned-stamp-red.png';
 import bannedStampWhite from '../assets/stamps/banned-stamp-white.png';
 import { RedPowerRibbonLogo } from './RedPowerLogo';
 import { AdminCouponsStudio } from './AdminCouponsStudio';
-import { AdminAiAgentsHub } from './AdminAiAgentsHub';
 import { AdminAccountsPanel, AdminPricesPanel } from './AdminSiteCmsPanels';
 import { AdminWebStudio } from './AdminWebStudio';
+
+const LazyAdminAiAgentsHub = lazy(() =>
+  import('./AdminAiAgentsHub').then((m) => ({ default: m.AdminAiAgentsHub })),
+);
 import {
   renderOrderReceiptCardBlob,
   resolveOrderCustomerPhone,
@@ -2894,16 +2897,24 @@ export function AdminDashboardView({
           )}
 
           {adminTab === 'ai_team' && (
-            <AdminAiAgentsHub
-              orders={orders}
-              coupons={coupons}
-              reviews={reviews}
-              storeSettings={storeSettings}
-              siteContent={siteContent}
-              onJumpToOrder={handleJumpToOrder}
-              onSaveCoupon={onSaveCoupon}
-              onSaveSiteContent={onSaveSiteContent}
-            />
+            <Suspense
+              fallback={
+                <div className="flex min-h-[260px] items-center justify-center rounded-[22px] border border-[#14171F]/10 bg-white/85 p-8 text-xs font-extrabold text-[#5A6476] backdrop-blur-md dark:border-white/10 dark:bg-[#141822]/85 dark:text-[#A4AEBF]">
+                  جاري تحميل غرفة عمليات الوكلاء الذكية...
+                </div>
+              }
+            >
+              <LazyAdminAiAgentsHub
+                orders={orders}
+                coupons={coupons}
+                reviews={reviews}
+                storeSettings={storeSettings}
+                siteContent={siteContent}
+                onJumpToOrder={handleJumpToOrder}
+                onSaveCoupon={onSaveCoupon}
+                onSaveSiteContent={onSaveSiteContent}
+              />
+            </Suspense>
           )}
         </div>
       </main>
