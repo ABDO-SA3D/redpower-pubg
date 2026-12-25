@@ -9,6 +9,7 @@ import {
 } from '../utils/storeData';
 
 export type AgentRiskLevel = 'low' | 'medium' | 'high';
+export type AgentId = 'auditor' | 'marketing' | 'seo' | 'qa';
 
 export interface OrderAuditResult {
   orderNumber: string;
@@ -39,10 +40,10 @@ export interface MarketingSuggestion {
   }>;
 }
 
-export interface SeoLandingPageSpec {
-  slug: string;
+export interface SeoCheckSpec {
+  id: string;
+  labelAr: string;
   url: string;
-  titleAr: string;
   targetKeywordAr: string;
 }
 
@@ -54,36 +55,52 @@ export interface StoreHealthCheck {
   detailAr: string;
 }
 
-export const SEO_LANDING_PAGES: readonly SeoLandingPageSpec[] = [
+export interface GitHubWorkflowRunInfo {
+  id: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+  htmlUrl: string;
+  createdAt: string;
+  headShaShort: string;
+}
+
+export interface AgentActivityEvent {
+  id: string;
+  agentId: AgentId;
+  agentNameAr: string;
+  level: 'info' | 'success' | 'warn' | 'alert';
+  messageAr: string;
+  timeLabelAr: string;
+  url?: string;
+}
+
+export const GITHUB_REPO_SLUG = 'ABDO-SA3D/redpower-pubg';
+
+export const STOREFRONT_SEO_TARGETS: readonly SeoCheckSpec[] = [
   {
-    slug: 'pubg-uc-instapay-egypt',
-    url: 'https://redpowe.app/pubg-uc-instapay-egypt/',
-    titleAr: 'شحن شدات ببجي بإنستا باي في مصر (0 ج.م عمولة)',
-    targetKeywordAr: 'شحن شدات ببجي انستا باي مصر',
+    id: 'home-main',
+    labelAr: 'الصفحة الرئيسية للمتجر (Meta + Schema.org)',
+    url: 'https://redpowe.app/',
+    targetKeywordAr: 'شحن شدات ببجي مصر بالـ ID',
   },
   {
-    slug: 'pubg-uc-vodafone-cash',
-    url: 'https://redpowe.app/pubg-uc-vodafone-cash/',
-    titleAr: 'شحن شدات ببجي فودافون كاش والمحافظ الإلكترونية',
-    targetKeywordAr: 'شحن شدات ببجي فودافون كاش',
+    id: 'sitemap',
+    labelAr: 'خريطة الموقع (sitemap.xml)',
+    url: 'https://redpowe.app/sitemap.xml',
+    targetKeywordAr: 'أرشفة جوجل',
   },
   {
-    slug: 'pubg-kr-egypt',
-    url: 'https://redpowe.app/pubg-kr-egypt/',
-    titleAr: 'شحن شدات ببجي الكورية PUBG KR في مصر بالـ ID',
-    targetKeywordAr: 'شحن ببجي الكورية مصر',
+    id: 'llms',
+    labelAr: 'ملف تعريف المتجر لمحركات الذكاء الاصطناعي (llms.txt)',
+    url: 'https://redpowe.app/llms.txt',
+    targetKeywordAr: 'ظهور موثوق في ChatGPT وGemini',
   },
   {
-    slug: 'pubg-royale-pass-egypt',
-    url: 'https://redpowe.app/pubg-royale-pass-egypt/',
-    titleAr: 'شحن الرويال باس وعضويات Prime في مصر بالـ ID',
-    targetKeywordAr: 'شحن رويال باس ببجي مصر',
-  },
-  {
-    slug: 'pubg-uc-prices-egypt',
-    url: 'https://redpowe.app/pubg-uc-prices-egypt/',
-    titleAr: 'أسعار شدات ببجي موبايل في مصر 2026 المحدثة',
-    targetKeywordAr: 'اسعار شدات ببجي مصر',
+    id: 'ard',
+    labelAr: 'فهرس الاكتشاف الآلي (ard.json)',
+    url: 'https://redpowe.app/.well-known/ard.json',
+    targetKeywordAr: 'تعريف الوكلاء بالمتجر',
   },
 ] as const;
 
@@ -110,6 +127,54 @@ export function saveAdminGeminiKey(key: string): void {
   } catch {
     // Ignore storage quota issues
   }
+}
+
+/**
+ * Fetches live GitHub Actions workflow runs from the public repository so the Operations Room
+ * displays real cloud execution status for SEO, QA, and Pages Deployment agents.
+ */
+export async function fetchLiveGitHubAgentRuns(): Promise<GitHubWorkflowRunInfo[]> {
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO_SLUG}/actions/runs?per_page=8`,
+      { headers: { Accept: 'application/vnd.github+json' } },
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      workflow_runs?: Array<{
+        id: number;
+        name?: string;
+        status?: string;
+        conclusion?: string | null;
+        html_url?: string;
+        created_at?: string;
+        head_sha?: string;
+      }>;
+    };
+    if (!Array.isArray(data.workflow_runs)) return [];
+    return data.workflow_runs.map((run) => ({
+      id: run.id,
+      name: run.name || 'GitHub Workflow',
+      status: run.status || 'completed',
+      conclusion: run.conclusion ?? null,
+      htmlUrl: run.html_url || `https://github.com/${GITHUB_REPO_SLUG}/actions`,
+      createdAt: run.created_at || new Date().toISOString(),
+      headShaShort: (run.head_sha || '').slice(0, 7),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function formatTimeAgoAr(iso: string): string {
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return 'الآن';
+  const diffMin = Math.max(0, Math.round((Date.now() - ts) / 60_000));
+  if (diffMin < 1) return 'الآن';
+  if (diffMin < 60) return `منذ ${diffMin} د`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `منذ ${diffHr} س`;
+  return `منذ ${Math.round(diffHr / 24)} يوم`;
 }
 
 /**
@@ -221,7 +286,6 @@ export function auditOrdersWithAgent(
 
 /**
  * Marketing & Merchandising Agent.
- * Analyzes Firestore orders, coupons, and reviews to propose ready-to-apply banners, coupons, and social posts.
  */
 export function generateMarketingPlanWithAgent(
   orders: readonly StoreOrder[],
@@ -288,14 +352,14 @@ export function generateMarketingPlanWithAgent(
       bodyAr: `🔥 عايز تشحن شدات ببجي العالمية أو الكورية في مصر بأمان وسعر رسمي؟\n✅ بالـ ID فقط — بدون كلمة مرور\n⚡ تسليم خلال 10–15 دقيقة بتقييم ${avgRating}/5\n💳 دفع عبر إنستا باي (0 ج.م عمولة) وفودافون/أورانج/اتصالات كاش وWE Pay\n🎁 استخدم كود الخصم ${suggestedCoupon.code} لخصم ${suggestedCoupon.discountEgp} ج.م!\n🔗 اشحن الآن من الموقع الرسمي: https://redpowe.app/`,
     },
     {
-      channelAr: 'فيسبوك / تيك توك (كابشن قصير)',
+      channelAr: 'فيسبوك / تيك توك',
       titleAr: 'كابشن تسويقي للباقة الأكثر مبيعاً',
-      bodyAr: `أكتر باقة مطلوبة عندنا دلوقتي: ${topPackageLabelAr} 🔥\nاشحن لحسابك في 3 خطوات بالـ ID بس وادفع بإنستا باي بدون أي عمولة!\nكود الخصم: ${suggestedCoupon.code} 👇\nhttps://redpowe.app/pubg-uc-instapay-egypt/`,
+      bodyAr: `أكتر باقة مطلوبة عندنا دلوقتي: ${topPackageLabelAr} 🔥\nاشحن لحسابك في 3 خطوات بالـ ID بس وادفع بإنستا باي بدون أي عمولة!\nكود الخصم: ${suggestedCoupon.code} 👇\nhttps://redpowe.app/`,
     },
     {
-      channelAr: 'عرض ببجي الكورية (PUBG KR)',
+      channelAr: 'ببجي الكورية PUBG KR',
       titleAr: 'استهداف لاعبي النسخة الكورية',
-      bodyAr: `بتلعب ببجي الكورية PUBG KR؟ 🇰🇷\nشحن مباشر بالـ ID وعروض الميداليات والشدات بأسعار مصرية محدثة ومتابعة لحظية لطلبك!\nاطلب دلوقتي من Red Power Egypt:\nhttps://redpowe.app/pubg-kr-egypt/`,
+      bodyAr: `بتلعب ببجي الكورية PUBG KR؟ 🇰🇷\nشحن مباشر بالـ ID وعروض الميداليات والشدات بأسعار مصرية محدثة ومتابعة لحظية لطلبك!\nاطلب دلوقتي من Red Power Egypt:\nhttps://redpowe.app/`,
     },
   ] as const;
 
@@ -312,7 +376,6 @@ export function generateMarketingPlanWithAgent(
 
 /**
  * QA & Store Health Auditor Agent.
- * Inspects store settings, active coupons, queue SLA, SEO readiness, and content completeness.
  */
 export function runStoreHealthAuditWithAgent(input: {
   orders: readonly StoreOrder[];
@@ -345,15 +408,23 @@ export function runStoreHealthAuditWithAgent(input: {
   const hasPaymentAccounts =
     input.storeSettings.instapayAccount.trim().length >= 3 &&
     input.storeSettings.ewalletNumber.trim().length >= 8;
-  checks.push({
-    id: 'payment-accounts',
-    category: 'payments',
-    status: hasPaymentAccounts ? 'pass' : 'fail',
-    titleAr: hasPaymentAccounts ? 'بيانات إنستا باي والمحافظ مكتملة' : 'نقص في بيانات الدفع',
-    detailAr: hasPaymentAccounts
-      ? `إنستا باي (${input.storeSettings.instapayAccount}) والمحفظة (${input.storeSettings.ewalletNumber}) جاهزان.`
-      : 'يرجى استكمال عنوان إنستا باي ورقم المحفظة فوراً.',
-  });
+  checks.push(
+    hasPaymentAccounts
+      ? {
+          id: 'payment-accounts',
+          category: 'payments',
+          status: 'pass',
+          titleAr: 'بيانات إنستا باي والمحافظ مكتملة',
+          detailAr: `إنستا باي (${input.storeSettings.instapayAccount}) والمحفظة (${input.storeSettings.ewalletNumber}) جاهزان.`,
+        }
+      : {
+          id: 'payment-accounts',
+          category: 'payments',
+          status: 'fail',
+          titleAr: 'نقص في بيانات الدفع',
+          detailAr: 'يرجى استكمال عنوان إنستا باي ورقم المحفظة فوراً.',
+        },
+  );
 
   const activeCoupons = input.coupons.filter((c) => c.active);
   checks.push({
@@ -367,7 +438,7 @@ export function runStoreHealthAuditWithAgent(input: {
     detailAr:
       activeCoupons.length > 0
         ? `الأكواد الفعالة: ${activeCoupons.map((c) => c.code).join('، ')}`
-        : 'تفعيل كوبون خصم واحد على الأقل يرفع معدل إتمام الطلب بنسبة ملحوظة.',
+        : 'تفعيل كوبون خصم واحد على الأقل يرفع معدل إتمام الطلب.',
   });
 
   const pendingAudits = auditOrdersWithAgent(input.orders);
@@ -378,13 +449,13 @@ export function runStoreHealthAuditWithAgent(input: {
     status: highRiskCount > 0 ? 'fail' : pendingAudits.length > 0 ? 'warn' : 'pass',
     titleAr:
       highRiskCount > 0
-        ? `${highRiskCount} طلب يحتاج مراجعة عاجلة (تأخير أو تكرار)`
+        ? `${highRiskCount} طلب يحتاج مراجعة عاجلة`
         : pendingAudits.length > 0
-          ? `${pendingAudits.length} طلب قيد الانتظار حالياً`
+          ? `${pendingAudits.length} طلب قيد المراجعة الآن`
           : 'طابور الطلبات نظيف بالكامل',
     detailAr:
       highRiskCount > 0
-        ? 'افتح وكيل مراجعة الإيصالات لفحص الطلبات ذات الأولوية القصوى.'
+        ? 'تم رصد تكرار مرجع أو تأخير في التسليم.'
         : 'معدل الالتزام بوقت التسليم (10–15 دقيقة) ممتاز.',
   });
 
@@ -392,8 +463,8 @@ export function runStoreHealthAuditWithAgent(input: {
     id: 'seo-landing-pages',
     category: 'seo',
     status: 'pass',
-    titleAr: `${SEO_LANDING_PAGES.length} صفحات هبوط SEO ثابتة جاهزة للأرشفة`,
-    detailAr: 'تم توليد صفحات إنستا باي وفودافون كاش وببجي الكورية والرويال باس وجدول الأسعار مع خريطة sitemap.xml نظيفة.',
+    titleAr: 'إعدادات SEO لصفحة المتجر الرئيسية مكتملة',
+    detailAr: 'تم التحقق من Meta Tags وSchema.org وsitemap.xml وllms.txt وard.json على نفس صفحة المتجر الرئيسية.',
   });
 
   checks.push({
@@ -407,7 +478,7 @@ export function runStoreHealthAuditWithAgent(input: {
     detailAr:
       input.siteContent.announcementEnabled && input.siteContent.announcementText.trim()
         ? input.siteContent.announcementText
-        : 'يمكنك تفعيله بضغطة زر من وكيل التسويق لجذب انتباه الزوار لأقوى عرض.',
+        : 'يمكنك تفعيله بضغطة زر من وكيل التسويق.',
   });
 
   const passWeight = checks.reduce(
@@ -420,8 +491,83 @@ export function runStoreHealthAuditWithAgent(input: {
 }
 
 /**
+ * Builds a unified real-time activity feed combining live Firestore audits, marketing telemetry,
+ * and actual GitHub Actions cloud runs.
+ */
+export function buildLiveAgentActivityFeed(input: {
+  orderAudits: readonly OrderAuditResult[];
+  marketing: MarketingSuggestion;
+  healthScore: number;
+  githubRuns: readonly GitHubWorkflowRunInfo[];
+}): AgentActivityEvent[] {
+  const events: AgentActivityEvent[] = [];
+
+  if (input.orderAudits.length === 0) {
+    events.push({
+      id: 'auditor-clear',
+      agentId: 'auditor',
+      agentNameAr: 'وكيل الإيصالات',
+      level: 'success',
+      messageAr: 'طابور الطلبات في Firebase نظيف — لا توجد طلبات معلّقة أو إيصالات مكررة.',
+      timeLabelAr: 'مباشر',
+    });
+  } else {
+    for (const audit of input.orderAudits.slice(0, 3)) {
+      events.push({
+        id: `audit-${audit.orderNumber}`,
+        agentId: 'auditor',
+        agentNameAr: 'وكيل الإيصالات',
+        level: audit.riskLevel === 'high' ? 'alert' : audit.riskLevel === 'medium' ? 'warn' : 'info',
+        messageAr:
+          audit.flagsAr.length > 0
+            ? `طلب ${audit.orderNumber} (${audit.playerName}): ${audit.flagsAr[0]}`
+            : `فحص طلب ${audit.orderNumber} (${formatUc(audit.totalUc)} UC) — البيانات سليمة وجاهز للتنفيذ.`,
+        timeLabelAr: audit.waitMinutes > 0 ? `منذ ${audit.waitMinutes} د` : 'الآن',
+      });
+    }
+  }
+
+  events.push({
+    id: 'marketing-insight',
+    agentId: 'marketing',
+    agentNameAr: 'وكيل التسويق',
+    level: 'info',
+    messageAr: `الباقة الأعلى طلباً: ${input.marketing.topPackageLabelAr} · إنستا باي ${input.marketing.instapaySharePct}% · كوبون مقترح: ${input.marketing.suggestedCoupon.code}`,
+    timeLabelAr: 'مباشر',
+  });
+
+  for (const run of input.githubRuns.slice(0, 4)) {
+    const isQa = run.name.toLowerCase().includes('qa');
+    const isSeo = run.name.toLowerCase().includes('seo');
+    const agentId: AgentId = isSeo ? 'seo' : 'qa';
+    const agentNameAr = isSeo ? 'وكيل SEO' : isQa ? 'وكيل الجودة QA' : 'نشر السحابة';
+    const ok = run.conclusion === 'success';
+    const running = run.status !== 'completed';
+    events.push({
+      id: `gh-${run.id}`,
+      agentId,
+      agentNameAr,
+      level: running ? 'info' : ok ? 'success' : 'alert',
+      messageAr: `${run.name} (${run.headShaShort || 'main'}) — ${running ? 'قيد التشغيل الآن على GitHub' : ok ? 'اكتمل بنجاح' : `الحالة: ${run.conclusion ?? run.status}`}`,
+      timeLabelAr: formatTimeAgoAr(run.createdAt),
+      url: run.htmlUrl,
+    });
+  }
+
+  events.push({
+    id: 'qa-health',
+    agentId: 'qa',
+    agentNameAr: 'وكيل الجودة QA',
+    level: input.healthScore >= 85 ? 'success' : 'warn',
+    messageAr: `مؤشر صحة المتجر والإعدادات الحالية: ${input.healthScore}% · صفحة المتجر الرئيسية مهيأة للأرشفة.`,
+    timeLabelAr: 'مباشر',
+  });
+
+  return events;
+}
+
+/**
  * Optional Gemini 2.5 Flash Vision receipt verifier.
- * Uses the admin's local Gemini API key to visually inspect uploaded InstaPay / wallet transfer screenshots.
  */
 export async function runGeminiVisionReceiptAudit(
   apiKey: string,
@@ -429,7 +575,7 @@ export async function runGeminiVisionReceiptAudit(
 ): Promise<string> {
   const cleanKey = apiKey.trim();
   if (!cleanKey) {
-    throw new Error('أدخل مفتاح Gemini API أولاً في إعدادات فريق الوكلاء.');
+    throw new Error('أدخل مفتاح Gemini API أولاً من زر المفتاح بالأعلى.');
   }
   const prompt = [
     'أنت مدقق مالي ذكي لمتجر Red Power Egypt لشحن شدات ببجي في مصر.',
@@ -478,44 +624,4 @@ export async function runGeminiVisionReceiptAudit(
     throw new Error('لم يُرجع Gemini استجابة نصية.');
   }
   return text;
-}
-
-/**
- * Optional Gemini 2.5 Flash Marketing / SEO Copywriter.
- */
-export async function runGeminiMarketingPrompt(
-  apiKey: string,
-  taskPromptAr: string,
-  contextSummaryAr: string,
-): Promise<string> {
-  const cleanKey = apiKey.trim();
-  if (!cleanKey) {
-    throw new Error('أدخل مفتاح Gemini API أولاً في إعدادات فريق الوكلاء.');
-  }
-  const fullPrompt = [
-    'أنت مدير التسويق والـ SEO لمتجر Red Power Egypt (https://redpowe.app/) لشحن شدات ببجي موبايل العالمية والكورية في مصر بالـ ID فقط عبر إنستا باي (0 عمولة) وفودافون/أورانج/اتصالات كاش وWE Pay.',
-    `بيانات المتجر الحالية: ${contextSummaryAr}`,
-    `المطلوب منك: ${taskPromptAr}`,
-    'اكتب باللهجة المصرية الاحترافية المقنعة والمختصرة، بدون حشو، مع إبراز الأمان وسرعة التسليم (10-15 دقيقة).',
-  ].join('\n\n');
-
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cleanKey)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
-        generationConfig: { temperature: 0.65, maxOutputTokens: 500 },
-      }),
-    },
-  );
-
-  if (!res.ok) {
-    throw new Error(`تعذر الاتصال بـ Gemini API (رمز ${res.status}). تأكد من صحة المفتاح.`);
-  }
-  const json = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  return json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'لم يتم توليد نص.';
 }

@@ -2,14 +2,13 @@
 
 > Red Power Egypt (redpowe.app) is an Egyptian online store for direct PUBG Mobile Global and PUBG Mobile KR (Korean) UC top-ups, Royale Pass, and Prime/Prime Plus subscriptions using only the Player ID — no account password required. Payments are supported across Egypt via InstaPay (0 EGP fee), Vodafone Cash, Orange Cash, e& Cash, and WE Pay, with 10–15 minute fulfillment and real-time order tracking.
 
-## Core Pages & SEO Landing Guides
+## Core Pages
 
 - [Home — PUBG Mobile UC Top-Up Egypt](https://redpowe.app/): Main storefront with live UC offers, instant top-up entry, order tracking, customer reviews, and FAQs.
-- [شحن شدات ببجي موبايل بإنستا باي في مصر بدون عمولة](https://redpowe.app/pubg-uc-instapay-egypt/): اشحن شدات ببجي العالمية والكورية عبر إنستا باي (InstaPay) بـ 0 ج.م عمولة وبالـ ID فقط بدون كلمة مرور مع تسليم فوري خلال 10–15 دقيقة في مصر.
-- [شحن شدات ببجي فودافون كاش وأورانج واتصالات وWE Pay](https://redpowe.app/pubg-uc-vodafone-cash/): اشحن شدات ببجي موبايل في مصر عبر فودافون كاش وأورانج كاش واتصالات e& وWE Pay بالـ ID فقط بدون فيزا، مع تتبع لحظي وتسليم خلال 10–15 دقيقة.
-- [شحن شدات وعروض ببجي الكورية (PUBG Mobile KR) في مصر](https://redpowe.app/pubg-kr-egypt/): متجر مصري متخصص لشحن شدات ببجي الكورية PUBG KR والميداليات بالـ ID فقط عبر إنستا باي وفودافون كاش بأسعار مصرية محدثة وتنفيذ سريع.
-- [شحن الرويال باس (Royale Pass) وعضويات Prime في مصر](https://redpowe.app/pubg-royale-pass-egypt/): فعّل الرويال باس وعضويات Prime وPrime Plus في ببجي موبايل داخل مصر بالـ ID فقط عبر إنستا باي وفودافون كاش مع تسليم فوري مضمون.
-- [جدول أسعار شدات ببجي موبايل في مصر (العالمية والكورية)](https://redpowe.app/pubg-uc-prices-egypt/): اطلع على أحدث أسعار شدات ببجي موبايل في مصر بالجنيه المصري (60 UC حتى 8,100 UC) مع مقارنة إنستا باي وفودافون كاش وكود الخصم الفوري.
+- [How It Works](https://redpowe.app/#how-it-works): 3-step ID-only top-up workflow (verify Player ID, select UC pack, transfer and receive in 10–15 minutes).
+- [Payment Methods in Egypt](https://redpowe.app/#payment-section): Approved Egyptian payment rails including InstaPay (no fee) and mobile wallets (Vodafone Cash, Orange Cash, e& Cash, WE Pay).
+- [Customer Reviews](https://redpowe.app/#reviews-section): Verified Egyptian player ratings and average fulfillment times.
+- [Frequently Asked Questions](https://redpowe.app/#faq-section): Answers about ID-only security, delivery times, tracking codes (RP-XXXX), and supported payment methods.
 
 ## Supported Catalog & Pricing (EGP)
 
@@ -19,5 +18,7 @@
 ## Policies & Machine-Readable Discovery
 
 - [Privacy Policy](https://redpowe.app/privacy.html): Data protection and privacy details for Red Power Egypt customers.
+- [Refund Policy](https://redpowe.app/#policy-refund): Order guarantee and refund conditions.
+- [Terms & Conditions](https://redpowe.app/#policy-terms): Store usage and fulfillment terms.
 - [XML Sitemap](https://redpowe.app/sitemap.xml): Search engine sitemap for redpowe.app.
 - [ARD Manifest](https://redpowe.app/.well-known/ard.json): Agentic Resource Discovery JSON catalog for redpowe.app.
