@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-26T01:32:35.128Z",
-  "cairoTimeLabel": "٢٦‏/١٢، ٠٣:٣٢ ص",
-  "phase": "nightly_wrapup",
+  "generatedAt": "2026-12-26T13:58:03.725Z",
+  "cairoTimeLabel": "٢٦‏/١٢، ٠٣:٥٨ م",
+  "phase": "midday_pulse",
   "midasbuyLiveReachable": false,
   "detectedDiscountPct": 5.88,
   "lossAlertsCount": 4,
   "price60Egp": 47.99,
   "price660Egp": 479.99,
-  "summaryAr": "ملخص نهاية اليوم التنفيذي: تم تجهيز تقرير P&L والأمان وملخص الـ 60 ثانية للمالك.",
+  "summaryAr": "نبضة منتصف اليوم: تم فحص SLA الطلبات وأرخص مصدر شراء ودقة الأسعار.",
   "topPrioritiesAr": [
     "ترتيب الاعتماديات وكشف أي مهمة معلّقة أو قسم خامل (09:45 ص)",
     "بناء ملخص الـ 60 ثانية للمالك ورفع القرارات المعلقة فقط (10:30 م)",
