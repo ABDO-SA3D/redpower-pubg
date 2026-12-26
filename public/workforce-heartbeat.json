@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-26T13:58:03.725Z",
-  "cairoTimeLabel": "٢٦‏/١٢، ٠٣:٥٨ م",
-  "phase": "midday_pulse",
+  "generatedAt": "2026-12-26T17:00:21.683Z",
+  "cairoTimeLabel": "٢٦‏/١٢، ٠٧:٠٠ م",
+  "phase": "egypt_peak_evening",
   "midasbuyLiveReachable": false,
   "detectedDiscountPct": 5.88,
   "lossAlertsCount": 4,
   "price60Egp": 47.99,
   "price660Egp": 479.99,
-  "summaryAr": "نبضة منتصف اليوم: تم فحص SLA الطلبات وأرخص مصدر شراء ودقة الأسعار.",
+  "summaryAr": "دفعة ذروة المساء بتوقيت مصر: تم تجهيز عروض الذروة وواتساب وتأكيد السيولة.",
   "topPrioritiesAr": [
     "ترتيب الاعتماديات وكشف أي مهمة معلّقة أو قسم خامل (09:45 ص)",
     "بناء ملخص الـ 60 ثانية للمالك ورفع القرارات المعلقة فقط (10:30 م)",
