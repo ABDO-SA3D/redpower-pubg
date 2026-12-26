@@ -7,7 +7,7 @@
     "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm",
     "httpStatus": 200,
     "reachable": true,
-    "checkedAt": "2026-12-25T22:17:04.892Z",
+    "checkedAt": "2026-12-26T03:45:40.156Z",
     "detectedGlobalDiscountPct": 5.88,
     "priceChangeStatus": "discount_detected",
     "liveItemsCount": 0,
@@ -17,9 +17,9 @@
     "url": "https://www.midasbuy.com/midasbuy/eg/buy/pubgm",
     "httpStatus": 200,
     "reachable": true,
-    "checkedAt": "2026-12-25T22:17:04.892Z"
+    "checkedAt": "2026-12-26T03:45:40.156Z"
   },
-  "updatedAt": "2026-12-25T22:17:13.024Z",
+  "updatedAt": "2026-12-26T03:45:48.024Z",
   "notesAr": "تم مسح 20 منافس (15 متصل، 1 قراءة سعر حي مباشرة) وفصل Midasbuy مصر كمرجع تكلفة رسمي مستقل.",
   "tiers": [
     {
@@ -187,7 +187,7 @@
       "httpStatus": 403,
       "reachable": false,
       "scanStatus": "benchmark_cached",
-      "lastCheckedAt": "2026-12-25T22:17:05.028Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.202Z"
     },
     {
       "id": "comp-eshenly",
@@ -208,7 +208,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.029Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.204Z"
     },
     {
       "id": "comp-xbavly",
@@ -229,7 +229,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.031Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.205Z"
     },
     {
       "id": "comp-cezma",
@@ -250,7 +250,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.032Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.206Z"
     },
     {
       "id": "comp-zedashop",
@@ -271,7 +271,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.033Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.207Z"
     },
     {
       "id": "comp-oldstore",
@@ -292,7 +292,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.034Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.207Z"
     },
     {
       "id": "comp-zocards",
@@ -313,7 +313,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.035Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.208Z"
     },
     {
       "id": "comp-zstore",
@@ -334,7 +334,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.036Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.209Z"
     },
     {
       "id": "comp-egy4gamers",
@@ -355,7 +355,7 @@
       "httpStatus": 403,
       "reachable": false,
       "scanStatus": "benchmark_cached",
-      "lastCheckedAt": "2026-12-25T22:17:05.038Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.211Z"
     },
     {
       "id": "comp-egycomputers",
@@ -376,7 +376,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.039Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.212Z"
     },
     {
       "id": "comp-codashop",
@@ -404,7 +404,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "live_parsed",
-      "lastCheckedAt": "2026-12-25T22:17:05.039Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.213Z"
     },
     {
       "id": "comp-likecard",
@@ -425,7 +425,7 @@
       "httpStatus": 403,
       "reachable": false,
       "scanStatus": "benchmark_cached",
-      "lastCheckedAt": "2026-12-25T22:17:05.040Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.213Z"
     },
     {
       "id": "comp-onecard",
@@ -446,7 +446,7 @@
       "httpStatus": 403,
       "reachable": false,
       "scanStatus": "benchmark_cached",
-      "lastCheckedAt": "2026-12-25T22:17:05.040Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.214Z"
     },
     {
       "id": "comp-razergold",
@@ -467,7 +467,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.041Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.214Z"
     },
     {
       "id": "comp-carry1st",
@@ -488,7 +488,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.041Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.214Z"
     },
     {
       "id": "comp-jollymax",
@@ -509,7 +509,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.041Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.215Z"
     },
     {
       "id": "comp-bonoxs",
@@ -530,7 +530,7 @@
       "httpStatus": 202,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.042Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.215Z"
     },
     {
       "id": "comp-seagm",
@@ -551,7 +551,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.042Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.216Z"
     },
     {
       "id": "comp-lootbar",
@@ -572,7 +572,7 @@
       "httpStatus": 200,
       "reachable": true,
       "scanStatus": "reachable_benchmark",
-      "lastCheckedAt": "2026-12-25T22:17:05.043Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.216Z"
     },
     {
       "id": "comp-ldshop",
@@ -593,7 +593,7 @@
       "httpStatus": 403,
       "reachable": false,
       "scanStatus": "benchmark_cached",
-      "lastCheckedAt": "2026-12-25T22:17:05.043Z"
+      "lastCheckedAt": "2026-12-26T03:45:40.217Z"
     }
   ]
 }
