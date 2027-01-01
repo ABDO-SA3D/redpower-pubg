@@ -133,12 +133,12 @@ test('index.html ProductGroup JSON-LD is valid and live reviews schema computes 
     '1,225 EGP',
     '2,450 EGP',
     '4,900 EGP',
-    '65 EGP',
-    '205 EGP',
-    '650 EGP',
-    '1,650 EGP',
-    '3,250 EGP',
-    '6,350 EGP',
+    '60 EGP',
+    '155 EGP',
+    '499 EGP',
+    '1,225 EGP',
+    '2,399 EGP',
+    '4,750 EGP',
   ]) {
     assert.ok(llmsContent.includes(expectedPrice), `public/llms.txt must include ${expectedPrice}`);
   }

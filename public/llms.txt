@@ -27,12 +27,12 @@
 
 | Pack | Breakdown | Price (EGP) |
 | --- | --- | --- |
-| 60 UC KR | 60 UC | 65 EGP |
-| 195 UC KR | 180 + 15 bonus UC | 205 EGP |
-| 680 UC KR | 600 + 80 bonus UC | 650 EGP |
-| 1,850 UC KR | 1,500 + 350 bonus UC | 1,650 EGP |
-| 3,950 UC KR | 2,950 + 1,000 bonus UC | 3,250 EGP |
-| 8,300 UC KR | 5,900 + 2,400 bonus UC | 6,350 EGP |
+| 60 UC KR | 60 UC | 60 EGP |
+| 195 UC KR | 180 + 15 bonus UC | 155 EGP |
+| 680 UC KR | 600 + 80 bonus UC | 499 EGP |
+| 1,850 UC KR | 1,500 + 350 bonus UC | 1,225 EGP |
+| 3,950 UC KR | 2,950 + 1,000 bonus UC | 2,399 EGP |
+| 8,300 UC KR | 5,900 + 2,400 bonus UC | 4,750 EGP |
 
 ### Additional Subscriptions & Offers (EGP)
 
