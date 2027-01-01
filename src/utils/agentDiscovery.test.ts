@@ -90,12 +90,57 @@ test('index.html ProductGroup JSON-LD is valid and live reviews schema computes 
   const jsonLd = JSON.parse(match[1]) as { '@graph': Array<Record<string, unknown>> };
   const productGroup = jsonLd['@graph'].find((n) => n['@type'] === 'ProductGroup');
   assert.ok(productGroup, 'JSON-LD @graph must include ProductGroup');
-  const variants = productGroup.hasVariant as Array<Record<string, unknown>>;
+  const variants = productGroup.hasVariant as Array<{
+    '@type'?: string;
+    sku?: string;
+    image?: string;
+    description?: string;
+    offers?: { price?: string; priceCurrency?: string };
+  }>;
   assert.equal(Array.isArray(variants), true);
-  assert.equal(variants.length, 5);
+  assert.equal(variants.length, 12);
+  const expectedSkus = [
+    'RP-UC-60',
+    'RP-UC-325',
+    'RP-UC-660',
+    'RP-UC-1800',
+    'RP-UC-3850',
+    'RP-UC-8100',
+    'RP-KR-60',
+    'RP-KR-195',
+    'RP-KR-680',
+    'RP-KR-1850',
+    'RP-KR-3950',
+    'RP-KR-8300',
+  ];
+  assert.deepEqual(
+    variants.map((v) => v.sku),
+    expectedSkus,
+  );
   for (const variant of variants) {
     assert.equal(variant['@type'], 'Product');
     assert.ok(variant.sku && variant.image && variant.description && variant.offers);
+    assert.equal(variant.offers?.priceCurrency, 'EGP');
+    assert.match(variant.offers?.price || '', /^[0-9]+$/);
+  }
+
+  // Ensure llms.txt includes explicit EGP prices for all 12 Global & KR UC packs
+  const llmsContent = fs.readFileSync(path.join(ROOT, 'public', 'llms.txt'), 'utf8');
+  for (const expectedPrice of [
+    '55 EGP',
+    '250 EGP',
+    '495 EGP',
+    '1,225 EGP',
+    '2,450 EGP',
+    '4,900 EGP',
+    '65 EGP',
+    '205 EGP',
+    '650 EGP',
+    '1,650 EGP',
+    '3,250 EGP',
+    '6,350 EGP',
+  ]) {
+    assert.ok(llmsContent.includes(expectedPrice), `public/llms.txt must include ${expectedPrice}`);
   }
 
   // Empty reviews must never emit fake ratings

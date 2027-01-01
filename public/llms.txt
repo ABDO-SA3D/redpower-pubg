@@ -8,18 +8,46 @@
 - [How It Works](https://redpowe.app/#how-it-works): 3-step ID-only top-up workflow (verify Player ID, select UC pack, transfer and receive in 10–15 minutes).
 - [Payment Methods in Egypt](https://redpowe.app/#payment-section): Approved Egyptian payment rails including InstaPay (no fee) and mobile wallets (Vodafone Cash, Orange Cash, e& Cash, WE Pay).
 - [Customer Reviews](https://redpowe.app/#reviews-section): Verified Egyptian player ratings and average fulfillment times.
-- [Frequently Asked Questions](https://redpowe.app/#faq-section): Answers about ID-only security, delivery times, tracking codes (RP-XXXX), and supported payment methods.
+- [Frequently Asked Questions](https://redpowe.app/faq.html): Answers about ID-only security, delivery times, tracking codes (RP-XXXX), and supported payment methods.
 
 ## Supported Catalog & Pricing (EGP)
 
-- **PUBG Mobile Global UC**: 60 UC (55 EGP), 325 UC (250 EGP), 660 UC (495 EGP), 1,800 UC (1,225 EGP), 3,850 UC, and 8,100 UC packs, plus Royale Pass and Prime / Prime Plus memberships.
-- **PUBG Mobile KR (Korean Version)**: Direct Player ID top-ups including 60, 195, 680, 1,850, 3,950, and 8,300 UC and Korean exclusive offers.
+### PUBG Mobile Global UC
+
+| Pack | Breakdown | Price (EGP) |
+| --- | --- | --- |
+| 60 UC | 60 UC | 55 EGP |
+| 325 UC | 300 + 25 bonus UC | 250 EGP |
+| 660 UC | 600 + 60 bonus UC | 495 EGP |
+| 1,800 UC | 1,500 + 300 bonus UC | 1,225 EGP |
+| 3,850 UC | 3,000 + 850 bonus UC | 2,450 EGP |
+| 8,100 UC | 6,000 + 2,100 bonus UC | 4,900 EGP |
+
+### PUBG Mobile KR (Korean Version) UC
+
+| Pack | Breakdown | Price (EGP) |
+| --- | --- | --- |
+| 60 UC KR | 60 UC | 65 EGP |
+| 195 UC KR | 180 + 15 bonus UC | 205 EGP |
+| 680 UC KR | 600 + 80 bonus UC | 650 EGP |
+| 1,850 UC KR | 1,500 + 350 bonus UC | 1,650 EGP |
+| 3,950 UC KR | 2,950 + 1,000 bonus UC | 3,250 EGP |
+| 8,300 UC KR | 5,900 + 2,400 bonus UC | 6,350 EGP |
+
+### Additional Subscriptions & Offers (EGP)
+
+- **Royale Pass (Global)**: 360 UC (270 EGP), 960 UC Elite Pass Plus (695 EGP), 1,920 UC Season VIP (1,380 EGP).
+- **Prime Membership**: 1 Month (55 EGP), 3 Months (155 EGP), 6 Months (295 EGP).
+- **Prime Plus Membership**: 1 Month (485 EGP), 3 Months (1,390 EGP), 6 Months (2,690 EGP).
+- **WOW Event Packs**: Starter 120+15 UC (95 EGP), Creator 420+45 UC (310 EGP), Elite 1,200+150 UC (860 EGP).
+- **PUBG Mobile KR Exclusive Offers**: 90+80 UC Donkatsu Bundle (115 EGP), Starter UC Package 180+60 UC (225 EGP), KR Royale Pass 360+90 UC (450 EGP), Growth UC Package 600+180 UC (765 EGP), Super UC Bundle 1,500+500 UC (1,820 EGP), Mythic Chest 3,000+1,200 UC (3,650 EGP).
 
 ## Policies & Machine-Readable Discovery
 
 - **Official Support Email**: saadabdo380@gmail.com
 - [Privacy Policy](https://redpowe.app/privacy.html): Data protection and privacy details for Red Power Egypt customers.
-- [Refund Policy](https://redpowe.app/#policy-refund): Order guarantee and refund conditions.
-- [Terms & Conditions](https://redpowe.app/#policy-terms): Store usage and fulfillment terms.
+- [Refund Policy](https://redpowe.app/refund.html): Order guarantee and refund conditions.
+- [Terms & Conditions](https://redpowe.app/terms.html): Store usage and fulfillment terms.
+- [FAQ](https://redpowe.app/faq.html): Frequently asked questions for Red Power Egypt.
 - [XML Sitemap](https://redpowe.app/sitemap.xml): Search engine sitemap for redpowe.app.
 - [ARD Manifest](https://redpowe.app/.well-known/ard.json): Agentic Resource Discovery JSON catalog for redpowe.app.
